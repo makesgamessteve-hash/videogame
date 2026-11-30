@@ -1,0 +1,6 @@
+build/
+/.cache/
+*.info
+__pycache__/
+node_modules/
+tests/web/test-results/

@@ -1,0 +1,94 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-coverage:
+    name: Linux (gcc) · tests · coverage gates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build gcovr libegl-dev libgles-dev libgl-dev libgl1-mesa-dri \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
+            libxtst-dev libpulse-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install -g @fission-ai/openspec@2.2.0
+      - uses: actions/cache@v4
+        with:
+          path: build/coverage/_deps
+          key: sdl-${{ runner.os }}-coverage-${{ hashFiles('CMakeLists.txt') }}
+      - name: Build, test, coverage gates, spec validation
+        env: { OPENSPEC_TELEMETRY: "0" }
+        run: ./tools/check.sh
+      - name: Coverage report
+        if: always()
+        run: gcovr --config gcovr.cfg --object-directory build/coverage --html-details coverage.html --fail-under-line 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage, path: "coverage*.html" }
+
+  linux-clang:
+    name: Linux (clang)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang libegl-dev libgles-dev libgl-dev libgl1-mesa-dri \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
+            libxtst-dev libpulse-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
+      - run: CC=clang cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+        env: { BS_REQUIRE_GL: "1" }
+
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset release
+      - run: cmake --build --preset release
+      - run: ctest --preset release -E smoke  # no GL context on hosted Windows runners
+      - uses: actions/upload-artifact@v4
+        with: { name: bytestorm-windows, path: "build/release/Release/" }
+
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset release -G Ninja
+      - run: cmake --build --preset release
+      - run: ctest --preset release -E smoke  # no offscreen GL on hosted macOS runners
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bytestorm-macos
+          path: |
+            build/release/bytestorm
+            build/release/data
+
+  web:
+    name: Web (emscripten) · Playwright
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: 7.0.1 }
+      - run: sudo apt-get install -y ninja-build
+      - run: cmake --preset web && cmake --build --preset web
+      - run: ./tools/stage_web.sh build/web build/site
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: node tests/web/smoke.mjs build/site build/site
+      - uses: actions/upload-artifact@v4
+        with: { name: web-site, path: build/site }

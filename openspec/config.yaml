@@ -1,0 +1,18 @@
+schema: spec-driven
+
+context: |
+  Byte Storm: first-person retro-3D game about a kid who codes games on the KITE-16 fantasy computer.
+  Approved master plan: docs/PLAN.md (milestones M0-M12). One OpenSpec change per milestone slice.
+  Core engine in C17 + SDL3 + OpenGL 3.3 core / GLES 3.0 (WebGL2); gameplay, UI and content in Lua 5.4 under data/.
+  Targets: Windows, Linux, macOS, Web (emscripten, single-threaded, no SharedArrayBuffer), WebXR, mobile touch.
+  Assets are never baked into the binary; they live in data/ beside it (mods/ overlays data/).
+  Audience: kids (gentle, educational). All player-facing text exists in English and German.
+  Quality gates: >=95% line coverage for C and for Lua separately; automated headless game tests.
+  Commits go straight to main; tools/check.sh must pass before every push.
+  Follow ponytail rules (AGENTS.md): smallest change that works, reuse first, mark shortcuts.
+
+rules:
+  tasks:
+    - Every task that adds logic also adds the tests that keep coverage at or above 95%
+  design:
+    - State how the change is tested headlessly

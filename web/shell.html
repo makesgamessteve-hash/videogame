@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Byte Storm</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080d; color: #cfd6ff; font-family: monospace; overflow: hidden; }
+  #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; touch-action: none; }
+  #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="status">Loading Byte Storm…</div>
+<script>
+  var statusEl = document.getElementById('status');
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    setStatus: function (t) { statusEl.textContent = t; statusEl.style.display = t ? 'block' : 'none'; },
+    monitorRunDependencies: function (left) { if (!left) Module.setStatus(''); },
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); }
+  };
+  window.addEventListener('error', function () { Module.setStatus('Something went wrong – see the browser console.'); });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

@@ -1,0 +1,57 @@
+#include "core/vfs.h"
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static char *g_mounts[BS_VFS_MAX_MOUNTS];
+static int g_count;
+
+void bs_vfs_reset(void) {
+    for (int i = 0; i < g_count; i++) SDL_free(g_mounts[i]);
+    g_count = 0;
+}
+
+int bs_vfs_mount(const char *dir) {
+    if (g_count == BS_VFS_MAX_MOUNTS) return -1;
+    g_mounts[g_count++] = SDL_strdup(dir);
+    return 0;
+}
+
+int bs_vfs_mount_count(void) { return g_count; }
+
+static int cmp_str(const void *a, const void *b) {
+    return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+int bs_vfs_mount_mods(const char *mods_dir) {
+    int n = 0, mounted = 0;
+    char **names = SDL_GlobDirectory(mods_dir, "*", 0, &n);
+    if (!names) return 0;
+    qsort(names, (size_t)n, sizeof *names, cmp_str);
+    for (int i = 0; i < n; i++) {
+        char full[1024];
+        SDL_PathInfo info;
+        snprintf(full, sizeof full, "%s/%s", mods_dir, names[i]);
+        if (SDL_GetPathInfo(full, &info) && info.type == SDL_PATHTYPE_DIRECTORY &&
+            bs_vfs_mount(full) == 0)
+            mounted++;
+    }
+    SDL_free(names);
+    return mounted;
+}
+
+int bs_vfs_resolve(const char *path, char *out, size_t outsz) {
+    if (strstr(path, "..")) return -1; /* never escape a mount */
+    for (int i = g_count - 1; i >= 0; i--) {
+        snprintf(out, outsz, "%s/%s", g_mounts[i], path);
+        if (SDL_GetPathInfo(out, NULL)) return 0;
+    }
+    return -1;
+}
+
+void *bs_vfs_read(const char *path, size_t *size) {
+    char real[1024];
+    if (bs_vfs_resolve(path, real, sizeof real) != 0) return NULL;
+    return SDL_LoadFile(real, size);
+}
