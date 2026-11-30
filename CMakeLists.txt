@@ -67,7 +67,8 @@ if(EMSCRIPTEN)
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
     -lidbfs.js -sEXPORTED_RUNTIME_METHODS=ccall,FS,addRunDependency,removeRunDependency,HEAPF32,GL
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
-    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/share.js
+    "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js"
+    "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/share.js"
     -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_bs_xr_begin,_bs_xr_end,_bs_xr_input,_bs_xr_frame
     --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
 else()
