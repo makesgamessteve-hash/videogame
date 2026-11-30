@@ -19,7 +19,9 @@ function shop.theme_unlocked(theme)
 end
 
 function shop.buy(item)
-  return progress.buy(item.id, item.price)
+  local ok = progress.buy(item.id, item.price)
+  if ok then require("story").event("bought") end
+  return ok
 end
 
 return shop

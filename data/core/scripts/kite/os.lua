@@ -10,10 +10,12 @@ local seq = require("audio.sequencer")
 
 local APPS = { art = "kite.apps.sprites", anim = "kite.apps.anim", level = "kite.apps.level",
                sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library",
-               net = "kite.apps.net", voxel = "kite.apps.voxel" }
+               net = "kite.apps.net", voxel = "kite.apps.voxel", messages = "kite.apps.messages" }
+local NO_CART = { net = true, messages = true }
 
 local kos = { W = 480, H = 270 }
 
+local CART_ROWS = 15 -- carts per page in the cartridge list
 local BG, BAR, TEXT, DIM, ACCENT, GOOD, BAD = 0x101828FF, 0x1D2B53FF, 0xE8E8E8FF, 0x7E8C99FF, 0xFFA300FF, 0x00E436FF, 0xFF004DFF
 
 function kos.init()
@@ -35,8 +37,11 @@ local function status(msg, color)
   kos.message, kos.message_color = msg, color or DIM
 end
 
+function kos.notify(text) status(text, GOOD) end
+
 function kos.open_app(name)
-  if not kos.cart and name ~= "net" then return status(i18n.t("os.no_cart"), BAD) end
+  if not kos.cart and not NO_CART[name] then return status(i18n.t("os.no_cart"), BAD) end
+  if not NO_CART[name] then require("story").event("edited:" .. name) end
   kos.app_name, kos.app = name, require(APPS[name])
   kos.app.open(kos.cart)
   kos.view = "app"
@@ -70,6 +75,7 @@ local function select_cart(entry)
   if not c then return status(err, BAD) end
   open_editor(c)
   status(c.info.title or c.id)
+  require("story").event("opened:" .. c.id)
 end
 
 local function show_error(err, line, where, block)
@@ -93,7 +99,11 @@ function kos.run()
   local ok, err, line, block = cart.boot(kos.machine, kos.cart, kos.source())
   if not ok then return show_error(err, line, err:find("^Game Kit") and "kit" or "cart", block) end
   kos.view = "run"
-  kos.player = nil
+  kos.player, kos.run_frames = nil, 0
+  local story = require("story")
+  story.event("ran")
+  story.event("ran:" .. kos.cart.id)
+  story.event("ran_lang:" .. kos.cart.lang)
   local missing = cart.checklist(kos.cart)
   if #missing > 0 then status(i18n.t("os.checklist", { list = table.concat(missing, ", ") }), ACCENT)
   else status(i18n.t("os.ready"), GOOD) end
@@ -104,6 +114,7 @@ function kos.save()
   if cart.save_code(kos.cart, kos.editor and kos.editor:text() or kos.cart.code) then
     kos.editor.dirty = false
     status(i18n.t("os.saved"), GOOD)
+    require("story").event("saved")
   else
     status(i18n.t("os.save_failed"), BAD)
   end
@@ -151,7 +162,7 @@ local function buttons()
                     { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
                     { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
                     { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end },
-                    { "os.voxel", app("voxel") } }
+                    { "os.voxel", app("voxel") }, { "os.messages", app("messages") } }
     for i, ic in ipairs(icons) do add(ic[1], ic[2], 14 + ((i - 1) % 6) * 76, 80 + ((i - 1) // 6) * 64, 70, 50) end
   else
     local x = kos.W
@@ -163,9 +174,17 @@ local function buttons()
       right("os.run", kos.run)
     elseif kos.view == "blocks" then
       right("blk.convert", kos.convert)
-      right(kos.editor.show_python and "blk.blocks" or "blk.python", function() kos.editor:toggle_python() end)
+      right(kos.editor.show_python and "blk.blocks" or "blk.python", function()
+        kos.editor:toggle_python()
+        if kos.editor.show_python then require("story").event("python_view") end
+      end)
       right("os.save", kos.save)
       right("os.run", kos.run)
+    elseif kos.view == "carts" and #kos.carts > CART_ROWS then
+      local pages = math.ceil(#kos.carts / CART_ROWS)
+      local function page(d) return function() kos.selected = ((kos.selected - 1) // CART_ROWS + d) % pages * CART_ROWS + 1 end end
+      right("os.page_next", page(1))
+      right("os.page_prev", page(-1))
     elseif kos.view == "app" then
       right("os.save", kos.save)
       right("os.run", kos.run)
@@ -188,8 +207,8 @@ function kos.click(x, y)
     if inside(b, x, y) then b.fn(); return true end
   end
   if kos.view == "carts" then
-    local i = math.floor((y - 30) / 14) + 1
-    if kos.carts[i] then select_cart(kos.carts[i]); return true end
+    local i = math.floor((y - 30) / 14) + 1 + (kos.selected - 1) // CART_ROWS * CART_ROWS
+    if y >= 27 and kos.carts[i] then select_cart(kos.carts[i]); return true end
   elseif kos.view == "editor" then
     if kos.touch and y >= kos.H - keyboard.h then
       local k = keyboard.hit(keyboard.layout(0, kos.H - keyboard.h, kos.W), x, y)
@@ -233,6 +252,7 @@ function kos.update(dt, pad, touch_active)
     if p.pressed and kos.click(p.x, p.y) then p.pressed = false end
     if kos.view == "app" then kos.app.update(dt, p) end
     if kos.app.message == "peek" then kos.peek_level = (kos.app.level or 1) - 1 end
+    if kos.app.storm then kos.storm_request, kos.app.storm = kos.app.storm, nil end
     kos.app.message = nil
   elseif kos.view == "desktop" then
     if bs.key_pressed("Return") then kos.view = "carts"; kos.carts = cart.list() end
@@ -259,6 +279,9 @@ function kos.update(dt, pad, touch_active)
     if kos.player then seq.update(kos.player, dt) end
     local st, err, line, where = kos.machine:status()
     if st == "error" then show_error(err, line, where) end
+    kos.run_frames = (kos.run_frames or 0) + 1
+    -- the KITE's own boot screen runs on without hanging: Grandma's bug is fixed
+    if kos.run_frames == 240 and kos.cart.id == "kite_boot" and st ~= "error" then require("story").event("boot_fixed") end
   end
   return handled
 end
@@ -296,8 +319,9 @@ function kos.draw()
     cv:text(kos.cart and (kos.cart.info.title or kos.cart.id) or "", 30, 60, ACCENT)
   elseif kos.view == "carts" then
     draw_bar(i18n.t("os.carts"))
-    for i, c in ipairs(kos.carts) do
-      local y = 30 + (i - 1) * 14
+    local first = (kos.selected - 1) // CART_ROWS * CART_ROWS
+    for i = first + 1, math.min(#kos.carts, first + CART_ROWS) do
+      local c, y = kos.carts[i], 30 + (i - first - 1) * 14
       if i == kos.selected then cv:fill(0, y - 3, kos.W, 13, BAR) end
       cv:text(c.id .. "  (" .. i18n.t(c.source == "user" and "os.mine" or "os.sample") .. ")", 12, y, TEXT)
     end

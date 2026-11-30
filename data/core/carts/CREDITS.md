@@ -13,3 +13,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `crystal_caves` | `cart.json`, `main.c`, `levels/mine.json`, `levels/geode.json`, `sprites.png` (library dungeon sheet) |
 | `fractal_forest` | `cart.json`, `main.scm`, `levels/grove.json`, `sprites.png` (from `scripts/tools/assets.lua`) |
 | `clock_tower` | `cart.json`, `main.hs`, `levels/gears.json`, `sprites.png` (library dungeon sheet) |
+| `kite_boot` | `cart.json`, `main.asm` |

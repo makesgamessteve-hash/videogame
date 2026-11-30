@@ -1,5 +1,6 @@
--- Willowbrook (Weidenbach): the street outside your house and the park, built procedurally.
--- Metres; x runs east 0..48, z runs south 0..36. Your front door is at (9, 12).
+-- Willowbrook (Weidenbach), built procedurally: the street outside your house, the park, the river
+-- with its bridge, the clock tower and the village square. Metres; x runs east 0..64, z runs south
+-- 0..52. Your front door is at (9, 12). Each district has its own places where storm rifts open.
 local shapes = require("lib.shapes")
 
 local village = { spawn = { x = 9, y = 0, z = 13.4, yaw = math.pi }, door = { x = 9, z = 12.3 } }
@@ -13,12 +14,42 @@ village.houses = {
   { x0 = 6, z0 = 24, x1 = 14, z1 = 32, h = 4.5, mat = "brick" },
   { x0 = 34, z0 = 24, x1 = 44, z1 = 32, h = 5.5, mat = "stucco" },
 }
-village.trees = { { 19, 23, "tree" }, { 28, 24, "pine" }, { 20, 33, "tree" }, { 29, 32, "pine" }, { 31, 27, "bush" },
+village.trees = { { 19, 23, "tree" }, { 28, 24, "pine" }, { 20, 33, "tree" }, { 29, 32, "pine" }, { 18, 26, "bush" },
                   { 2, 20, "pine" }, { 46, 20, "tree" }, { 16, 13, "bush" }, { 40, 13, "bush" } }
 village.lamps = { { 6, 13 }, { 18, 13 }, { 30, 13 }, { 42, 13 }, { 12, 21 }, { 36, 21 } }
 village.pond = { 22, 27, 27, 31 }
 village.slide = { x = 25, z = 23.5 }
 village.rifts = { { x = 24, z = 17 }, { x = 40, z = 28 }, { x = 4, z = 22 }, { x = 32, z = 16 } }
+
+local function rifts(list) local out = {} for i, r in ipairs(list) do out[i] = { x = r[1], z = r[2] } end return out end
+village.districts = {
+  street = { rifts = village.rifts, start = { x = 9, z = 14 } },
+  park = { start = { x = 24.5, z = 21 }, rifts = rifts({ { 22, 24 }, { 29, 33 }, { 18, 30 }, { 31, 25 } }), lava = { { 23.5, 21.5, 26.5, 22.5 }, { 18, 27, 20, 29 }, { 28, 29.5, 30, 31 } } },
+  river = { start = { x = 32, z = 35 }, rifts = rifts({ { 10, 47 }, { 40, 47 }, { 56, 46 }, { 24, 49 } }) },
+  tower = { start = { x = 46, z = 17 }, rifts = rifts({ { 52, 15 }, { 60, 8 }, { 46, 10 }, { 58, 18 } }) },
+  square = { start = { x = 50, z = 21 }, rifts = rifts({ { 52, 26 }, { 60, 33 }, { 50, 34 }, { 62, 24 } }) },
+}
+village.river = { z0 = 38, z1 = 44 }
+village.bridge = { x0 = 30, x1 = 34 }
+village.tower = { x0 = 50, z0 = 4, x1 = 58, z1 = 12, h = 18 }
+village.square = { x0 = 48, z0 = 22, x1 = 64, z1 = 36 }
+village.fountain = { 55, 28, 59, 32 }
+village.screen = { x0 = 51, x1 = 61, z = 22.4, y0 = 2, y1 = 7.5 }
+-- the people of Willowbrook: id, position, the library sheet and cell their picture comes from
+village.npcs = {
+  { id = "mo", x = 21, z = 12.8, sheet = "city", cell = 29 },
+  { id = "baker", x = 33, z = 12.8, sheet = "candy", cell = 29 },
+  { id = "gardener", x = 27, z = 27, sheet = "forest", cell = 29 },
+  { id = "fisher", x = 36, z = 45.5, sheet = "ocean", cell = 29 },
+  { id = "clockkeeper", x = 48, z = 13, sheet = "desert", cell = 29 },
+  { id = "mayor", x = 53, z = 25, sheet = "volcano", cell = 29 },
+}
+village.trees[#village.trees + 1] = { 8, 48, "pine" }
+village.trees[#village.trees + 1] = { 44, 49, "tree" }
+village.trees[#village.trees + 1] = { 62, 47, "pine" }
+village.trees[#village.trees + 1] = { 15, 50, "tree" }
+village.lamps[#village.lamps + 1] = { 50, 21 }
+village.lamps[#village.lamps + 1] = { 62, 21 }
 village.puddles = { { 10, 15, 12, 16.2 }, { 27, 17.5, 29.5, 18.6 }, { 38, 14.8, 39.6, 16 } }
 
 village.materials = {
@@ -36,11 +67,18 @@ function village.colliders()
   out[#out + 1] = box(village.slide.x - 0.5, 0, village.slide.z - 1.5, village.slide.x + 0.5, 1.6, village.slide.z + 1.5)
   local p = village.pond
   out[#out + 1] = box(p[1], -1, p[2], p[3], 0.3, p[4])
-  out[#out + 1] = box(-20, -1, -20, 68, 0, 56) -- the ground
-  out[#out + 1] = box(-1, 0, -1, 0, 5, 37)
-  out[#out + 1] = box(48, 0, -1, 49, 5, 37)
-  out[#out + 1] = box(-1, 0, -1, 49, 5, 0)
-  out[#out + 1] = box(-1, 0, 36, 49, 5, 37)
+  out[#out + 1] = box(-20, -1, -20, 84, 0, 72) -- the ground
+  out[#out + 1] = box(-1, 0, -1, 0, 5, 53)         -- the edge of the world
+  out[#out + 1] = box(64, 0, -1, 65, 5, 53)
+  out[#out + 1] = box(-1, 0, -1, 65, 5, 0)
+  out[#out + 1] = box(-1, 0, 52, 65, 5, 53)
+  local r, b = village.river, village.bridge          -- the river, except where the bridge is
+  out[#out + 1] = box(-1, 0, r.z0, b.x0, 0.6, r.z1)
+  out[#out + 1] = box(b.x1, 0, r.z0, 65, 0.6, r.z1)
+  local t = village.tower
+  out[#out + 1] = box(t.x0, 0, t.z0, t.x1, t.h, t.z1)
+  local f = village.fountain
+  out[#out + 1] = box(f[1], 0, f[2], f[3], 0.8, f[4])
   return out
 end
 
@@ -58,6 +96,22 @@ function village.build()
   B.grass:quad({ -20, 0, 56 }, { 68, 0, 56 }, { 68, 0, -20 }, { -20, 0, -20 }, { 0, 1, 0 }, { 0, 0, 44, 0, 44, 38, 0, 38 })
   B.asphalt:box(-20, 0, 14, 68, 0.02, 20.5, { "bottom" })
   B.asphalt:box(18, 0, 20.5, 30, 0.02, 21.5, { "bottom" })
+  B.asphalt:box(30.5, 0, 20.5, 33.5, 0.02, 38, { "bottom" })      -- the path down to the bridge
+  local sq = village.square
+  B.asphalt:box(sq.x0, 0, sq.z0, sq.x1, 0.03, sq.z1, { "bottom" }) -- the square
+  local br = village.bridge                                        -- bridge deck and rails
+  B.wood:box(br.x0, 0, village.river.z0 - 0.5, br.x1, 0.15, village.river.z1 + 0.5, { "bottom" })
+  B.wood:box(br.x0, 0.15, village.river.z0, br.x0 + 0.15, 1, village.river.z1)
+  B.wood:box(br.x1 - 0.15, 0.15, village.river.z0, br.x1, 1, village.river.z1)
+  local t = village.tower                                          -- the clock tower
+  B.brick:box(t.x0, 0, t.z0, t.x1, t.h, t.z1, { "bottom" })
+  B.roof:box(t.x0 - 0.5, t.h, t.z0 - 0.5, t.x1 + 0.5, t.h + 0.6, t.z1 + 0.5, { "bottom" })
+  local f = village.fountain
+  B.stucco:box(f[1], 0, f[2], f[3], 0.8, f[4], { "bottom" })
+  B.stucco:box((f[1] + f[3]) / 2 - 0.3, 0.8, (f[2] + f[4]) / 2 - 0.3, (f[1] + f[3]) / 2 + 0.3, 2.2, (f[2] + f[4]) / 2 + 0.3, { "bottom" })
+  local sc = village.screen                                        -- posts of the big screen
+  B.wood:box(sc.x0 - 0.3, 0, sc.z - 0.2, sc.x0, sc.y1, sc.z + 0.2)
+  B.wood:box(sc.x1, 0, sc.z - 0.2, sc.x1 + 0.3, sc.y1, sc.z + 0.2)
   for _, h in ipairs(village.houses) do
     B[h.mat]:box(h.x0, 0, h.z0, h.x1, h.h, h.z1, { "top", "bottom" })
     roof(B.roof, h)

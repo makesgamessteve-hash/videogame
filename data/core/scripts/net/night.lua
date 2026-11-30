@@ -63,6 +63,7 @@ function night.publish(c)
   for _, ref in ipairs(d.pending) do if ref.id == c.id then return true end end
   d.pending[#d.pending + 1] = { id = c.id, source = c.source }
   progress.save()
+  require("story").event("published")
   return true
 end
 

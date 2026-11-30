@@ -55,6 +55,7 @@ local actions = {
     game.mode = "book"
     game.captured = false
     reader.open(i18n.lang())
+    story.event("read_book")
   end,
   door = function()
     game.go_outside()
@@ -64,24 +65,40 @@ local actions = {
       hud.show(i18n.t("story.storm"), 4)
       return
     end
-    if story.storm_tonight() then
-      game.storm_pending = true
-      game.clock = 23
+    local t = story.tonight()
+    local kind = t and t.kind
+    if kind == "storm" then game.storm(t.district)
+    elseif kind == "lightning" or kind == "sample" or kind == "own" or kind == "finale" then
+      game.mode, game.lightning_time, game.dream = "lightning", 0, kind
       bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
-      hud.show(i18n.t("story.storm"), 6)
-      return
-    end
-    if story.lightning_tonight() then
-      game.mode, game.lightning_time = "lightning", 0
-      bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
-      return
-    end
-    game.start_sleep()
+    elseif kind == "festival" then game.mode, game.festival_time = "festival", 0
+    else game.start_sleep() end
   end,
 }
 
+game.actions = actions
+
+-- A storm night: the sky turns colourful and the glitchlings wait in `district`.
+function game.storm(district)
+  game.storm_pending = district
+  game.clock = 23
+  bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
+  hud.show(i18n.t(district == "square" and "story.finale_storm" or "story.storm"), 6)
+end
+
+-- The game a dream night pulls you into.
+function game.dream_cart(kind)
+  if kind == "sample" then return assert(cart.read("dungeon_dash", "sample")) end
+  local ready = kos.cart and kos.cart.info.levels and #cart.checklist(kos.cart) == 0 and kos.cart
+  if kind == "lightning" then return ready or assert(cart.read("garden_blocks", "sample")), ready and kos.editor and kos.editor:text() end
+  -- shortcut: the finale plays your newest published game, not a mix of all of them; stitch levels once carts share tiles
+  local pub = progress.get().published
+  local newest = pub[#pub] and cart.read(pub[#pub].id, pub[#pub].source)
+  return newest or ready or assert(cart.read("pixel_garden", "sample"))
+end
+
 function game.go_outside()
-  outside.start(game.storm_pending == true, story.storm_level())
+  outside.start(game.storm_pending ~= nil, story.storm_level(), game.storm_pending)
   game.mode = "outside"
   game.captured = true
 end
@@ -91,9 +108,9 @@ function game.come_back()
   local s = bedroom.spawn
   game.player.x, game.player.z, game.player.yaw = 0.95, 3.0, math.pi
   if outside.result == "won" then
-    game.storm_pending = false
-    story.after_storm()
-    game.story_saved = true
+    game.story_saved = "story.saved_" .. outside.district
+    game.storm_pending = nil
+    story.after_storm(outside.district)
     game.start_sleep()
   end
 end
@@ -122,9 +139,18 @@ function game.leave_inside()
   if (inside.collected or 0) > 0 then msg = msg .. " " .. i18n.t("enter.backpack", { n = inside.collected }) end
   hud.show(msg, 5)
   inside.collected = 0
-  if game.after_inside == "sleep" then
+  if r == "won" then story.event("won_game") end
+  local after = game.after_inside
+  if after == "lightning" then
     story.after_lightning()
     game.story_morning = true
+    game.start_sleep()
+  elseif after == "finale" then -- you wake up in your room: the Big Glitch is on the square!
+    game.mode = "room"
+    game.storm("square")
+  elseif after == "sample" or after == "own" then
+    story.night_done()
+    game.story_morning = "story.woke_" .. after
     game.start_sleep()
   else
     game.mode = "computer"
@@ -212,8 +238,9 @@ function game.update(dt)
       game.mode = "room"
       local d = progress.get()
       hud.show(reviews > 0 and i18n.t("sleep.morning", { day = d.day, reviews = reviews }) or i18n.t("sleep.quiet", { day = d.day }), 5)
-      if game.story_morning then hud.show(i18n.t("story.woke"), 6); game.story_morning = false end
-      if game.story_saved then hud.show(i18n.t("story.saved"), 8); game.story_saved = false end
+      if game.story_morning then hud.show(i18n.t(game.story_morning == true and "story.woke" or game.story_morning), 6) end
+      if game.story_saved then hud.show(i18n.t(game.story_saved), 8) end
+      game.story_morning, game.story_saved = nil, nil
     end
     input.end_step()
     return
@@ -221,9 +248,17 @@ function game.update(dt)
   if game.mode == "lightning" then
     game.lightning_time = game.lightning_time + dt
     if game.lightning_time > 3 then
-      local c = kos.cart and kos.cart.info.levels and #cart.checklist(kos.cart) == 0 and kos.cart
-                or assert(cart.read("garden_blocks", "sample")) -- day 1 is the Blocks garden
-      game.enter(c, kos.cart == c and kos.editor and kos.editor:text() or nil, "sleep")
+      local c, code = game.dream_cart(game.dream)
+      game.enter(c, code, game.dream)
+    end
+    input.end_step()
+    return
+  end
+  if game.mode == "festival" then
+    game.festival_time = game.festival_time + dt
+    if game.festival_time > 40 or (game.festival_time > 2 and input.pressed("interact")) then
+      story.finish()
+      game.start_sleep()
     end
     input.end_step()
     return
@@ -253,6 +288,11 @@ function game.update(dt)
       local n = kos.peek_level
       kos.peek_level = nil
       game.enter(kos.cart, kos.editor and kos.editor:text(), "computer", n)
+    end
+    if kos.storm_request then -- the Storm Machine: replay any district's night
+      game.mode = "room"
+      game.storm(kos.storm_request)
+      kos.storm_request = nil
     end
     if kos.enter_requested then
       kos.enter_requested = false
@@ -334,8 +374,12 @@ function game.draw()
     local t = game.lightning_time
     local flash = (t < 0.15 or (t > 0.5 and t < 0.6) or t > 2.4) and 230 or 0
     bs.rect(0, 0, w, h, 0xE0E8FF00 | flash)
-    local text = i18n.t(t < 1.5 and "story.lightning" or "story.pulled")
+    local text = i18n.t(t >= 1.5 and "story.pulled" or game.dream == "lightning" and "story.lightning" or "story.dream_" .. game.dream)
     bs.text(text, (w - bs.text_width(text)) / 2, h - 50, 0xFFFFFFFF)
+    return
+  end
+  if game.mode == "festival" then
+    game.draw_festival()
     return
   end
   if game.mode == "sleep" then
@@ -351,6 +395,44 @@ function game.draw()
   local hint = not game.captured and not touch.active and bs.last_device() ~= "gamepad" and i18n.t("hud.click_to_look")
   hud.draw(prompt, hint or nil)
   touch.draw()
+end
+
+-- The festival on the square: fireworks, and the credits roll with everyone's games in them.
+function game.festival_lines()
+  local lines = { i18n.t("festival.title"), "", i18n.t("festival.games") }
+  for _, p in ipairs(progress.get().published) do lines[#lines + 1] = p.title end
+  for i = 1, 8 do lines[#lines + 1] = "" ; lines[#lines + 1] = i18n.t("credits." .. i) end
+  return lines
+end
+
+function game.draw_festival()
+  local w, h = bs.screen_size()
+  local t = game.festival_time
+  bs.rect(0, 0, w, h, 0x0B0B22FF)
+  for i = 0, 5 do -- fireworks: rings of sparks, each with its own rhythm
+    local age = (t * 0.6 + i * 0.37) % 1.6
+    local cx, cy = (i * 97 + 40) % w, 30 + (i * 53) % (h // 2)
+    for k = 0, 11 do
+      local a = k / 12 * math.pi * 2
+      local col = ({ 0xFF004DFF, 0xFFA300FF, 0xFFEC27FF, 0x00E436FF, 0x29ADFFFF, 0xFF77A8FF })[i + 1]
+      bs.rect(cx + math.cos(a) * age * 40, cy + math.sin(a) * age * 40, 2, 2, col)
+    end
+  end
+  for i, line in ipairs(game.festival_lines()) do
+    local y = h - t * 18 + (i - 1) * 12
+    if y > -10 and y < h then bs.text(line, (w - bs.text_width(line)) / 2, y, i == 1 and 0xFFEC27FF or 0xFFF1E8FF) end
+  end
+end
+
+-- Little notes when a task, challenge or trophy is done (in the room and on the KITE screen).
+function story.on_new(list)
+  local parts = {}
+  for _, n in ipairs(list) do
+    parts[#parts + 1] = i18n.t("toast." .. n.kind, { name = i18n.t(n.kind .. "." .. n.id), coins = n.coins })
+  end
+  local text = table.concat(parts, "  ")
+  hud.show(text, 5)
+  kos.notify(text)
 end
 
 game.start()
