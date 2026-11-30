@@ -19,6 +19,7 @@
 | 8 | Coverage | **≥95% lines for C and for Lua, each enforced separately.** Only a documented list of thin platform glue is excluded. |
 | 9 | First milestone | **Vertical slice** of the whole loop on all platforms. |
 | 10 | Text languages | **English + German** from the start, including the help books. |
+| 11 | Beginners (added after the v0.1 play-test) | **KITE Blocks**, a Scratch-like visual language, is the first language. Blocks compile to KITE Python, which you can always look at. |
 
 ---
 
@@ -75,12 +76,15 @@ The whole game is first-person 3D. The bedroom is the hub. Everything in it is d
 
 **Desktop apps:** Code · Sprites · Voxels · Animator · Levels · Music · Synth · SFX · Library · KITE-Net (publish, reviews, shop) · Settings.
 
-### 1.5 Five languages, one CPU
+### 1.5 Six languages, one CPU
 
-Every language compiles to **K16 bytecode**, and the **assembler is that bytecode's text form**. A **"Show me the assembly"** button sits next to your Python, C, Scheme or Haskell and shows what it compiles to. This one debugger (breakpoints, stepping, variable/register watch) works for all five languages.
+Every language compiles to **K16 bytecode**, and the **assembler is that bytecode's text form**. A **"Show me the assembly"** button sits next to your Python, C, Scheme or Haskell and shows what it compiles to. This one debugger (breakpoints, stepping, variable/register watch) works for all six languages.
+
+**KITE Blocks** is the on-ramp. Programs are snapped together from coloured blocks (events, motion, looks, sound, control, variables, operators, game kit), with no typing, using mouse, touch or gamepad. A blocks program compiles to readable **KITE Python** through the same Game Kit. A **"Show me the Python"** button shows the code side by side and highlights the block under the cursor. **"Convert to Python"** turns a project into a text project when you are ready (one way only).
 
 | Language | Safe real subset (examples) | Files |
 |---|---|---|
+| **KITE Blocks** | Scratch-like blocks: when-events (start, every frame, key/button, touch, bump), move/turn/jump, say, set sprite, play sound, repeat/forever/if/else, wait, variables and lists, maths and comparisons, spawn enemy/loot/boss. Becomes KITE Python. | `.blocks` (JSON) |
 | **KITE Assembler** | K16 ISA: registers, labels, jumps, stack, `SYS` calls, memory-mapped I/O | `.asm` |
 | **KITE Python** | Python 3 subset: functions, if/elif/while/for, lists, dicts, tuples, strings, simple classes, `from kite import *`. No `eval`/`exec`, I/O or other imports. | `.py` |
 | **KITE C** | C99 subset: int/float/char/bool, arrays, structs, functions, control flow, `#include "kite.h"`, `#define` constants. Bounds-checked arrays, no pointer arithmetic, static allocation only. | `.c` |
@@ -88,7 +92,7 @@ Every language compiles to **K16 bytecode**, and the **assembler is that bytecod
 | **KITE Haskell** | Haskell 2010 subset: ADTs, pattern matching, guards, where/let, list comprehensions, Hindley–Milner inference, built-in Num/Eq/Ord/Show only, lazy (call-by-need) evaluation. Games follow a pure `update`/`draw` style. | `.hs` |
 
 - **Kid-friendly errors.** Every error message is in **English or German** and links to the matching book page.
-- **Fidelity guarantee.** A CI job compiles every sample program with the real toolchain to prove the subsets really are subsets: gcc for C, CPython for Python, chibi-scheme for Scheme, GHC for Haskell. Each check runs against a small `kite` stub module.
+- **Fidelity guarantee.** A CI job compiles every sample program with the real toolchain to prove the subsets really are subsets: gcc for C, CPython for Python (including every compiled Blocks sample), chibi-scheme for Scheme, GHC for Haskell. Each check runs against a small `kite` stub module.
 
 ### 1.6 The game model: why every game has levels, loot, enemies and bosses
 
@@ -135,7 +139,7 @@ The **KITE Game Kit** gives every cartridge one structured world model:
 
 In the story, Grandma Ada wrote them, so they have a warm voice. Each book has **tutorial chapters with challenges** and a **reference section**. The challenges are checked automatically: the KITE runs hidden tests against your code.
 
-1. *KITE-16 User Guide* · 2. *KITE Python* · 3. *KITE Assembler* · 4. *KITE C* · 5. *KITE Scheme* · 6. *KITE Haskell* · 7. *Pixels, Voxels & Animation* · 8. *Music & Sound* · 9. *Game Design: Levels, Loot, Enemies & Bosses* (includes balancing) · plus story items such as letters and the diary.
+1. *KITE-16 User Guide* · 1b. *KITE Blocks* (a picture book) · 2. *KITE Python* · 3. *KITE Assembler* · 4. *KITE C* · 5. *KITE Scheme* · 6. *KITE Haskell* · 7. *Pixels, Voxels & Animation* · 8. *Music & Sound* · 9. *Game Design: Levels, Loot, Enemies & Bosses* (includes balancing) · plus story items such as letters and the diary.
 
 - **Search.** Full-text search covers all books, is UTF-8 aware (handles ä/ö/ü/ß) and ranks results.
 - **Tested examples.** Every code example in the books is compiled and run in CI.
@@ -155,8 +159,8 @@ In the story, Grandma Ada wrote them, so they have a warm voice. Each book has *
 
 | Day | Day: learn & build | Night |
 |---|---|---|
-| 1 | Unbox the KITE, read Grandma's letter, remix the sample cart *Pixel Garden* (Python: change numbers, colors, sprites), publish | Lightning hits. You and Pixel get zapped and are pulled into your game: first-person tutorial. You return with the **Patch Wand**. |
-| 2 | Variables & loops: make enemies move. Level editor. First reviews and coins. | Enter a sample cart to recover "lost loot". Loot now crosses worlds. |
+| 1 | Unbox the KITE, read Grandma's letter, remix the sample cart *Pixel Garden* in **Blocks** (change numbers, colours, sprites), publish | Lightning hits. You and Pixel get zapped and are pulled into your game: first-person tutorial. You return with the **Patch Wand**. |
+| 2 | Variables & loops in Blocks, then **"Show me the Python"**: the same game as text. Level editor. First reviews and coins. | Enter a sample cart to recover "lost loot". Loot now crosses worlds. |
 | 3 | Functions & conditions: enemy AI and boss phases. Synth + SFX. First shop upgrade. | Enter *your own* game and fight the boss *you* designed. |
 | 4 | Music editor. The KITE's boot code glitches: a guided fix in **Assembler**. | **The magic storm arrives.** First Glitchlings in your street. |
 | 5 | Lists & state machines. **C** from Grandma's old notes. | Village: park & playground (lava tiles on the slide!), mini-boss. |
@@ -429,22 +433,28 @@ Each milestone is a set of OpenSpec changes, every one ending with green CI and 
 
 > **Checkpoint with you after M7:** play the slice, then adjust tone, difficulty, art direction and priorities before we scale up.
 
-### M8: C + Scheme (L)
+### M8: KITE Blocks (L)
+- Block model (`.blocks` JSON), palette of about 40 blocks in 8 categories, and a drag-and-drop editor on the KITE (mouse, touch, gamepad cursor) with snapping, an EN/DE block text and a trash can.
+- Compiler from Blocks to KITE Python, with a block↔line map for "Show me the Python", errors shown on the block, and step highlighting while the game runs.
+- *Pixel Garden* remade in Blocks, two more Blocks samples, a *KITE Blocks* picture book (EN + DE), day 1–2 story switched to Blocks, and Convert to Python.
+- **Done when:** a kid can build and publish a small game without typing, and every Blocks sample's Python passes the CPython fidelity check.
+
+### M9: C + Scheme (L)
 - C-subset and Scheme-subset compilers, error messages EN/DE, books *KITE C* and *KITE Scheme* (EN + DE), sample carts, fidelity CI (gcc, chibi-scheme).
 
-### M9: Haskell (XL, highest technical risk)
+### M10: Haskell (XL, highest technical risk)
 - HM type inference, ADTs/pattern matching, call-by-need thunks, Elm-style game architecture, book (EN + DE), GHC fidelity job.
 
-### M10: Creative tools II + full library (L)
+### M11: Creative tools II + full library (L)
 - Voxel editor + voxel animation, tracker view, Synth v2 (FM, effects), sprite→voxel extrusion, Level editor full "peek in 3D".
 - **Full v1.0 library** (§1.8 targets), with a curation pass together with you.
 
-### M11: Full campaign (XL)
+### M12: Full campaign (XL)
 - Days 1–9, all village districts (river/bridge, clock tower, square), NPCs and dialogue (EN/DE), Mo's challenges, the finale *Big Glitch*, festival + credits, sandbox/Storm Machine/New Game+, achievements, teacher/parent mode.
 
-### M12: Sharing, mods, polish → v1.0 (L)
+### M13: Sharing, mods, polish → v1.0 (L)
 - Cart export/import, gallery on Pages (PR-moderated), example mod + modding guide + Lua API docs, full WebXR (VR keyboard, comfort options), accessibility pass, performance tiers, final translations review.
-- Release `v1.0`.
+- v1.0 is a milestone on `main` (no tags or GitHub Releases).
 
 ---
 
@@ -470,8 +480,8 @@ Each milestone is a set of OpenSpec changes, every one ending with green CI and 
 1. Working title **Byte Storm**, computer **KITE-16**, village **Willowbrook/Weidenbach**, pet **Pixel**, grandparent **Grandma Ada**, friend **Mo**. All are placeholders.
 2. The protagonist is a kid whose **name and pronouns the player chooses**. They are seen through their hands and sleeves, their reflection, and their shadow.
 3. Internal resolution 480×270 by default (320×180 / 640×360 selectable).
-4. Story language order: Python → Assembler → C → Scheme → Haskell. In sandbox/teacher mode everything is available.
-5. The music editor ships the **piano roll first**; the tracker view comes in M10.
+4. Story language order: Blocks → Python → Assembler → C → Scheme → Haskell. In sandbox/teacher mode everything is available.
+5. The music editor ships the **piano roll first**; the tracker view comes in M11.
 6. The KITE game display is 256×144, and the OS/editors run at 640×360 for readable code.
 7. The bot audience, economy and sharing are fully offline. There are no servers or accounts.
 8. No Python or Node dependency at *runtime*. Asset generators run through the engine's own `--tool` mode in Lua. CI uses Python (gcovr) and Node (Playwright, OpenSpec) as dev tools only.
