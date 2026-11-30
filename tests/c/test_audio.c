@@ -67,4 +67,55 @@ UTEST(mixer, stealing_slide_clip) {
     for (int i = 0; i < 64; i++) ASSERT_LE(fabsf(buf[i]), 1.0f);
     bs_mixer_stop_all(&m);
     ASSERT_EQ(0, bs_mixer_active(&m));
+    bs_mixer_free(&m);
+}
+
+static float energy(const float *buf, int n) {
+    float e = 0;
+    for (int i = 0; i < n; i++) e += buf[i] * buf[i];
+    return e;
+}
+
+UTEST(synth, fm_lfo_filter_crush_change_the_sound) {
+    float plain[400], other[400];
+    bs_mixer m;
+    for (int variant = 0; variant < 5; variant++) {
+        bs_mixer_init(&m, 8000);
+        bs_tone t = bs_tone_default();
+        t.wave = BS_WAVE_SINE;
+        t.duration = 1;
+        bs_mixer_play(&m, &t);
+        bs_mixer_render(&m, plain, 200);
+        bs_mixer_free(&m);
+        bs_mixer_init(&m, 8000);
+        if (variant == 0) { t.fx.fm_ratio = 2; t.fx.fm_depth = 1; }
+        if (variant == 1) { t.fx.fm_ratio = 0; t.fx.fm_depth = 0.5f; } /* ratio 0 means 1 */
+        if (variant == 2) { t.fx.lfo_rate = 6; t.fx.lfo_depth = 1; }
+        if (variant == 3) t.fx.cutoff = 0.9f;
+        if (variant == 4) t.fx.crush = 3;
+        bs_mixer_play(&m, &t);
+        bs_mixer_render(&m, other, 200);
+        bs_mixer_free(&m);
+        int differs = 0;
+        for (int i = 0; i < 400; i++) differs |= fabsf(plain[i] - other[i]) > 1e-4f;
+        ASSERT_TRUE(differs);
+    }
+}
+
+UTEST(synth, echo_and_reverb_ring_after_the_note) {
+    bs_mixer m;
+    bs_mixer_init(&m, 8000);
+    bs_tone t = bs_tone_default();
+    t.duration = 0.02f;
+    t.env = (bs_adsr){0.001f, 0.001f, 1, 0.001f};
+    t.fx.delay = 1;
+    t.fx.reverb = 1;
+    bs_mixer_play(&m, &t);
+    float buf[2 * 4000];
+    bs_mixer_render(&m, buf, 4000); /* half a second */
+    ASSERT_EQ(0, bs_mixer_active(&m));
+    /* the voice ended after ~0.03 s; echo (0.25 s) and reverb still sound later */
+    ASSERT_GT(energy(buf + 2 * 2000, 2 * 400), 1e-4f);
+    bs_mixer_free(&m);
+    bs_mixer_free(&m); /* twice is harmless */
 }

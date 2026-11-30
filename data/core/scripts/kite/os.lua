@@ -10,7 +10,7 @@ local seq = require("audio.sequencer")
 
 local APPS = { art = "kite.apps.sprites", anim = "kite.apps.anim", level = "kite.apps.level",
                sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library",
-               net = "kite.apps.net" }
+               net = "kite.apps.net", voxel = "kite.apps.voxel" }
 
 local kos = { W = 480, H = 270 }
 
@@ -150,7 +150,8 @@ local function buttons()
                     { "os.code", function() if kos.cart then kos.view = kos.code_view() else status(i18n.t("os.no_cart"), BAD) end end },
                     { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
                     { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
-                    { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end } }
+                    { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end },
+                    { "os.voxel", app("voxel") } }
     for i, ic in ipairs(icons) do add(ic[1], ic[2], 14 + ((i - 1) % 6) * 76, 80 + ((i - 1) // 6) * 64, 70, 50) end
   else
     local x = kos.W
@@ -231,7 +232,8 @@ function kos.update(dt, pad, touch_active)
   if kos.view == "app" then
     if p.pressed and kos.click(p.x, p.y) then p.pressed = false end
     if kos.view == "app" then kos.app.update(dt, p) end
-    if kos.app.message then status(i18n.t("os.peek"), ACCENT); kos.app.message = nil end
+    if kos.app.message == "peek" then kos.peek_level = (kos.app.level or 1) - 1 end
+    kos.app.message = nil
   elseif kos.view == "desktop" then
     if bs.key_pressed("Return") then kos.view = "carts"; kos.carts = cart.list() end
   elseif kos.view == "carts" then

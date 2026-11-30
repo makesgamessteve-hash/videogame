@@ -176,6 +176,7 @@ local px = require("tools.gen.pixels")
 local gvox = require("tools.gen.voxels")
 local gsnd = require("tools.gen.sounds")
 local gmusic = require("tools.gen.music")
+local gsamples = require("tools.gen.samples")
 local json = require("lib.json")
 
 local function sheet(cells, rows)
@@ -361,15 +362,13 @@ local function library(out, emit)
   local index = { themes = {} }
   for i, theme in ipairs(px.themes) do
     local cells, idx = px.theme_cells(theme, SEED + i * 1000)
-    emit("library/sprites", theme.name .. ".png", bs.png_write(dir .. "/sprites/" .. theme.name .. ".png", px.sheet(cells, 4)))
+    emit("library/sprites", theme.name .. ".png", bs.png_write(dir .. "/sprites/" .. theme.name .. ".png", px.sheet(cells, px.SHEET_ROWS)))
     idx.name, idx.file = theme.name, theme.name .. ".png"
     index.themes[#index.themes + 1] = idx
   end
   emit("library/sprites", "index.json", bs.write_file(dir .. "/sprites/index.json", json.encode(index)))
   emit("library", "sounds.json", bs.write_file(dir .. "/sounds.json", json.encode(gsnd.effects(SEED))))
-  local inst = {}
-  for name in pairs(gsnd.instruments) do inst[name] = gsnd.instrument(name) end
-  emit("library", "instruments.json", bs.write_file(dir .. "/instruments.json", json.encode(inst)))
+  emit("library", "instruments.json", bs.write_file(dir .. "/instruments.json", json.encode(gsnd.presets())))
   for _, spec in ipairs(gmusic.songs) do
     emit("library/songs", spec.name .. ".json", bs.write_file(dir .. "/songs/" .. spec.name .. ".json", json.encode(gmusic.compose(spec))))
   end
@@ -382,7 +381,58 @@ local function library(out, emit)
     emit("library/voxels", name .. ".vox", bs.write_file(dir .. "/voxels/" .. name .. ".vox", gvox.build_anim(name)))
     vindex.animated[#vindex.animated + 1] = name
   end
+  -- extruded from the sprite library: props and items as models, creatures as 2-frame animations
+  for i, theme in ipairs(px.themes) do
+    local cells, idx = px.theme_cells(theme, SEED + i * 1000)
+    local fixed, animated = 0, 0
+    for _, s in ipairs(idx.sprites) do
+      local fixed_kind = s.cell >= 24 and s.cell < 30 or s.cell >= 32 + 38
+      if fixed_kind and fixed < 27 then
+        local name = theme.name .. "_" .. s.name
+        emit("library/voxels", name .. ".vox", bs.write_file(dir .. "/voxels/" .. name .. ".vox", gvox.extrude({ cells[s.cell] }, px.palette)))
+        vindex.models[#vindex.models + 1] = name
+        fixed = fixed + 1
+      end
+    end
+    for _, a in ipairs(idx.anims) do
+      if animated < 10 then
+        local name = theme.name .. "_" .. a.name
+        local frames = { cells[a.frames[1]], cells[a.frames[2]] }
+        emit("library/voxels", name .. ".vox", bs.write_file(dir .. "/voxels/" .. name .. ".vox", gvox.extrude(frames, px.palette)))
+        vindex.animated[#vindex.animated + 1] = name
+        animated = animated + 1
+      end
+    end
+  end
   emit("library/voxels", "index.json", bs.write_file(dir .. "/voxels/index.json", json.encode(vindex)))
+  -- sample carts: four kinds of game in five languages, plus assembler demos
+  local presets = gsnd.presets()
+  local songs = {}
+  for _, spec in ipairs(gmusic.songs) do songs[spec.name] = gmusic.compose(spec) end
+  for _, s in ipairs(gsamples.carts(px.themes, SEED)) do
+    local base = out .. "/carts/" .. s.id
+    bs.mkdir(base)
+    local info = s.info
+    if info.music then
+      if not songs[info.music] then info.music = "sunny_garden" end -- only 50 songs: not every theme has every mood
+      local song = songs[info.music]
+      info.songs = { [info.music] = song }
+      info.instruments = {}
+      for _, t in ipairs(song.tracks) do info.instruments[t.instrument] = presets[t.instrument] end
+    end
+    emit("carts/" .. s.id, "cart.json", bs.write_file(base .. "/cart.json", json.encode(info)))
+    emit("carts/" .. s.id, info.code, bs.write_file(base .. "/" .. info.code, s.code))
+    if s.levels then
+      bs.mkdir(base .. "/levels")
+      for name, level in pairs(s.levels) do
+        emit("carts/" .. s.id .. "/levels", name .. ".json", bs.write_file(base .. "/levels/" .. name .. ".json", json.encode(level)))
+      end
+      local i = 0
+      for k, t in ipairs(px.themes) do if t == s.theme then i = k end end
+      local cells = px.theme_cells(s.theme, SEED + i * 1000)
+      emit("carts/" .. s.id, "sprites.png", bs.png_write(base .. "/sprites.png", px.sheet(cells, 4)))
+    end
+  end
   -- Dungeon Dash is built from the library's dungeon sheet
   bs.mkdir(out .. "/carts/dungeon_dash")
   local cells = px.theme_cells(px.themes[1], SEED + 1000)

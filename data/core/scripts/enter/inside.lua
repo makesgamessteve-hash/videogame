@@ -13,8 +13,10 @@ local quad = shapes.sprite_quad()
 local cube = bs.mesh_cube(0.5)
 local cat_tex
 
-function inside.start(c, machine, code)
+-- start_level: a level number to begin with (the level editor's "peek in 3D"), default 0
+function inside.start(c, machine, code, start_level)
   inside.cart, inside.m = c, machine
+  inside.voxels = {}
   if c.sheet then c.sprites = bs.png_encode(c.sheet) end
   inside.sheet = c.sprites and bs.png_decode(c.sprites) or bs.texture_new(128, 64)
   local ok, err, line = cart.boot(machine, c, code)
@@ -23,6 +25,7 @@ function inside.start(c, machine, code)
     inside.done, inside.result, inside.error = true, "error", { err, line }
     return false
   end
+  if start_level then machine:set_global("_start_level", start_level) end
   local b = backpack.bonus()
   machine:set_global("_bonus_hp", b.hp)
   machine:set_global("_bonus_speed", b.speed)
@@ -143,6 +146,27 @@ local function sprite_frame(t)
   return a.frames[math.floor(bs.time() * (a.fps or 4)) % #a.frames + 1]
 end
 
+-- The voxel model of a thing whose cart.json entry says "voxel": "name" (cached per cart).
+function inside.voxel_of(t)
+  local info = inside.cart.info.things and inside.cart.info.things[t.code]
+  local name = info and info.voxel
+  if not name then return nil end
+  inside.voxels = inside.voxels or {}
+  if inside.voxels[name] == nil then
+    local bytes = inside.cart.voxel_files and inside.cart.voxel_files[name]
+    local v = bytes and bs.vox_parse(bytes)
+    if v then
+      local n, sx, sy, sz = bs.vox_frames(v)
+      local entry = { frames = {}, pal = bs.vox_palette(v), size = math.max(sx, sy, sz) }
+      for f = 1, n do entry.frames[f] = bs.vox_mesh(v, f) end
+      inside.voxels[name] = entry
+    else
+      inside.voxels[name] = false
+    end
+  end
+  return inside.voxels[name] or nil
+end
+
 function inside.draw()
   local p, w = inside.player, inside.world
   if not p or not w then return end
@@ -178,8 +202,15 @@ function inside.draw()
     if t.alive and t.kind ~= "player" and (t.hurt_timer or 0) // 4 % 2 == 0 then
       local x, z = world3d.to_world(t.x, t.y)
       local size = t.kind == "boss" and world3d.S * 1.6 or world3d.S * 0.9
-      bs.draw(quad, { x = x, y = 0, z = z, scale = size, tex = inside.sheet, billboard = true, alpha_test = true,
-                      uv = world3d.cell_uv(sprite_frame(t), rows), emissive = t.kind == "loot" and 0.6 or 0 })
+      local vox = inside.voxel_of(t)
+      if vox then -- a voxel model stands on the floor and faces where it walks
+        local frame = vox.frames[math.floor(bs.time() * 4) % #vox.frames + 1]
+        bs.draw(frame, { x = x, y = 0, z = z, scale = size / vox.size, yaw = math.atan(t.dir_x or 0, t.dir_y or 1),
+                         tex = vox.pal, emissive = t.kind == "loot" and 0.4 or 0 })
+      else
+        bs.draw(quad, { x = x, y = 0, z = z, scale = size, tex = inside.sheet, billboard = true, alpha_test = true,
+                        uv = world3d.cell_uv(sprite_frame(t), rows), emissive = t.kind == "loot" and 0.6 or 0 })
+      end
     end
   end
   if inside.pet and cat_tex then

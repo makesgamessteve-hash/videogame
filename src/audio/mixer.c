@@ -1,4 +1,5 @@
 #include "audio/mixer.h"
+#include <SDL3/SDL.h>
 #include <math.h>
 #include <string.h>
 
@@ -11,10 +12,24 @@ void bs_mixer_init(bs_mixer *m, int rate) {
     memset(m, 0, sizeof *m);
     m->rate = rate;
     m->master = 0.5f;
+    m->echo_len = rate / 4 < BS_ECHO_MAX ? rate / 4 : BS_ECHO_MAX; /* a quarter second */
+    m->echo = SDL_calloc(2 * BS_ECHO_MAX, sizeof(float));
+    static const float comb_ms[BS_COMBS] = {29.7f, 37.1f, 41.1f, 43.7f};
+    for (int i = 0; i < BS_COMBS; i++) {
+        m->comb_len[i] = (int)(comb_ms[i] * (float)rate / 1000.0f) + 1;
+        m->comb[i] = SDL_calloc((size_t)m->comb_len[i], sizeof(float));
+    }
+}
+
+void bs_mixer_free(bs_mixer *m) {
+    SDL_free(m->echo);
+    for (int i = 0; i < BS_COMBS; i++) SDL_free(m->comb[i]);
+    m->echo = NULL;
+    for (int i = 0; i < BS_COMBS; i++) m->comb[i] = NULL;
 }
 
 bs_tone bs_tone_default(void) {
-    bs_tone t = {BS_WAVE_SQUARE, 440, 0.1f, 0.5f, 0, 0, 0.5f, {0.005f, 0.05f, 0.7f, 0.08f}};
+    bs_tone t = {BS_WAVE_SQUARE, 440, 0.1f, 0.5f, 0, 0, 0.5f, {0.005f, 0.05f, 0.7f, 0.08f}, {0, 0, 0, 0, 0, 0, 0, 0}};
     return t;
 }
 
@@ -63,6 +78,7 @@ int bs_mixer_play(bs_mixer *m, const bs_tone *t) {
     v->duty = t->duty > 0 && t->duty < 1 ? t->duty : 0.5f;
     v->hold = t->duration;
     v->env = t->env;
+    v->fx = t->fx;
     if (v->env.attack <= 0) v->env.attack = 1e-4f;
     if (v->env.decay <= 0) v->env.decay = 1e-4f;
     if (v->env.release <= 0) v->env.release = 1e-4f;
@@ -83,9 +99,42 @@ int bs_mixer_active(const bs_mixer *m) {
     return n;
 }
 
+/* One sample of a voice (before panning), with FM, vibrato, filter and bitcrusher. */
+static float voice_sample(bs_voice *v, float dt) {
+    const bs_synth *fx = &v->fx;
+    float p = v->phase;
+    if (fx->fm_depth > 0) {
+        p += fx->fm_depth * sinf(TWO_PI * v->mod_phase);
+        p -= floorf(p);
+    }
+    float s = bs_wave_sample(v->wave, p, v->duty, &v->noise);
+    if (fx->cutoff > 0) { /* one-pole low-pass: cutoff 1 = darkest */
+        float k = 1.0f - fx->cutoff * 0.98f;
+        v->lp += k * (s - v->lp);
+        s = v->lp;
+    }
+    if (fx->crush >= 1) {
+        float levels = powf(2.0f, fx->crush < 12 ? fx->crush : 12) * 0.5f;
+        s = floorf(s * levels + 0.5f) / levels;
+    }
+    float freq = v->freq + v->slide * v->time;
+    if (fx->lfo_depth > 0) freq *= powf(2.0f, fx->lfo_depth * sinf(TWO_PI * fx->lfo_rate * v->time) / 12.0f);
+    if (freq < 1.0f) freq = 1.0f;
+    v->phase += freq * dt;
+    v->phase -= floorf(v->phase);
+    if (fx->fm_depth > 0) {
+        v->mod_phase += freq * (fx->fm_ratio > 0 ? fx->fm_ratio : 1.0f) * dt;
+        v->mod_phase -= floorf(v->mod_phase);
+    }
+    v->time += dt;
+    return s;
+}
+
 void bs_mixer_render(bs_mixer *m, float *out, int frames) {
     memset(out, 0, sizeof(float) * 2 * (size_t)frames);
     float dt = 1.0f / (float)m->rate;
+    float *sends = SDL_stack_alloc(float, (size_t)frames * 2); /* [echo, reverb] per frame */
+    memset(sends, 0, sizeof(float) * 2 * (size_t)frames);
     for (int i = 0; i < BS_VOICES; i++) {
         bs_voice *v = &m->v[i];
         if (!v->active) continue;
@@ -93,14 +142,34 @@ void bs_mixer_render(bs_mixer *m, float *out, int frames) {
         for (int f = 0; f < frames; f++) {
             float env = bs_adsr_level(&v->env, v->time, v->hold, &v->rel_start_level);
             if (env < 0) { v->active = 0; break; }
-            float s = bs_wave_sample(v->wave, v->phase, v->duty, &v->noise) * env * v->volume * m->master;
+            float s = voice_sample(v, dt) * env * v->volume * m->master;
             out[f * 2] += s * gl;
             out[f * 2 + 1] += s * gr;
-            float freq = v->freq + v->slide * v->time;
-            v->phase += (freq > 1.0f ? freq : 1.0f) * dt;
-            v->phase -= floorf(v->phase);
-            v->time += dt;
+            sends[f * 2] += s * v->fx.delay;
+            sends[f * 2 + 1] += s * v->fx.reverb;
         }
     }
+    if (m->echo) {
+        for (int f = 0; f < frames; f++) {
+            /* echo: a quarter-second ping that fades */
+            float *e = &m->echo[m->echo_pos * 2];
+            float el = e[0], er = e[1];
+            e[0] = sends[f * 2] + er * 0.45f; /* cross-feed for a little ping-pong */
+            e[1] = sends[f * 2] * 0.5f + el * 0.45f;
+            m->echo_pos = (m->echo_pos + 1) % m->echo_len;
+            /* reverb: parallel damped combs */
+            float rv = 0, in = sends[f * 2 + 1];
+            for (int c = 0; c < BS_COMBS; c++) {
+                float y = m->comb[c][m->comb_pos[c]];
+                m->comb_lp[c] += 0.4f * (y - m->comb_lp[c]);
+                m->comb[c][m->comb_pos[c]] = in + m->comb_lp[c] * 0.78f;
+                m->comb_pos[c] = (m->comb_pos[c] + 1) % m->comb_len[c];
+                rv += y;
+            }
+            out[f * 2] += el + rv * 0.25f;
+            out[f * 2 + 1] += er + rv * 0.25f;
+        }
+    }
+    SDL_stack_free(sends);
     for (int f = 0; f < frames * 2; f++) out[f] = out[f] > 1 ? 1 : out[f] < -1 ? -1 : out[f];
 }

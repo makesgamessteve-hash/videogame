@@ -30,3 +30,10 @@ The player SHALL be able to leave the game at any time; winning the cart, or the
 #### Scenario: Crash inside
 - **WHEN** the cart has a runtime error while the player is inside
 - **THEN** the player is returned and told the line and the problem
+
+### Requirement: Voxel things
+A thing whose definition names a voxel model SHALL be drawn as that model (animated through its frames) instead of a sprite billboard.
+
+#### Scenario: Voxel enemy
+- **WHEN** a cart's enemy has a voxel model and the player enters the game
+- **THEN** the enemy appears as the 3D model

@@ -13,7 +13,8 @@ end
 function seq.note(inst, pitch, seconds)
   local i = inst or DEFAULT
   bs.tone({ wave = i.wave or "square", freq = seq.freq(pitch), dur = seconds, vol = i.vol or 0.2,
-            a = i.a, d = i.d, s = i.s, r = i.r, duty = i.duty })
+            a = i.a, d = i.d, s = i.s, r = i.r, duty = i.duty, fm = i.fm, fmdepth = i.fmdepth, lfo = i.lfo,
+            lfodepth = i.lfodepth, cutoff = i.cutoff, crush = i.crush, delay = i.delay, reverb = i.reverb })
 end
 
 function seq.update(p, dt)

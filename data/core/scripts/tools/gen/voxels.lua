@@ -140,4 +140,34 @@ function vox.build_anim(name)
   return vox.file(16, 16, 16, frames, vox.palette)
 end
 
+-- Sprite -> voxel extrusion: each opaque pixel becomes a column whose thickness grows toward the
+-- middle of the shape, so flat pixel art turns into a puffy 3D toy. grids: frames of 16x16 cells
+-- (KITE palette indices, -1 = empty). The .vox palette holds the 32 KITE colours at 1..32.
+function vox.kite_palette(kite_rgb)
+  local pal = {}
+  for i, c in ipairs(kite_rgb) do pal[i] = { (c >> 16) & 255, (c >> 8) & 255, c & 255 } end
+  return pal
+end
+
+function vox.extrude_frame(g)
+  local out = {}
+  local function opaque(x, y) return x >= 0 and y >= 0 and x < 16 and y < 16 and g[y][x] >= 0 end
+  for y = 0, 15 do
+    for x = 0, 15 do
+      if opaque(x, y) then
+        local d = 0 -- distance to the outline, at most 3
+        while d < 3 and opaque(x - d - 1, y) and opaque(x + d + 1, y) and opaque(x, y - d - 1) and opaque(x, y + d + 1) do d = d + 1 end
+        for dy = -d, d do out[#out + 1] = { x, 7 + dy, 15 - y, g[y][x] + 1 } end
+      end
+    end
+  end
+  return out
+end
+
+function vox.extrude(frames, kite_rgb)
+  local list = {}
+  for i, g in ipairs(frames) do list[i] = vox.extrude_frame(g) end
+  return vox.file(16, 16, 16, list, vox.kite_palette(kite_rgb))
+end
+
 return vox

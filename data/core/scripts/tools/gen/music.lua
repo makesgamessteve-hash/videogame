@@ -13,6 +13,29 @@ music.songs = {
   { name = "victory", bpm = 132, root = 62, scale = "major", prog = { 1, 4, 5, 1 }, lead = "chip", seed = 55 },
 }
 
+-- Fifty songs: the five originals plus one per theme and mood.
+local MOODS = {
+  explore = { bpm = { 108, 126 }, scale = "major", progs = { { 1, 5, 6, 4 }, { 1, 4, 5, 4 } }, leads = { "lead", "flute", "pluck_bright" } },
+  battle = { bpm = { 138, 160 }, scale = "minor", progs = { { 1, 6, 7, 5 }, { 1, 7, 6, 7 } }, leads = { "brass", "lead_crunch", "zap" } },
+  boss = { bpm = { 150, 172 }, scale = "minor", progs = { { 1, 1, 6, 7 }, { 1, 2, 1, 7 } }, leads = { "brass_fm", "strings", "organ" } },
+  calm = { bpm = { 78, 94 }, scale = "pent", progs = { { 1, 4, 2, 5 }, { 1, 3, 4, 2 } }, leads = { "bell_hall", "soft_pad", "harp_echo" } },
+  victory = { bpm = { 124, 140 }, scale = "major", progs = { { 1, 4, 5, 1 }, { 4, 5, 1, 1 } }, leads = { "chip", "lead_bright", "bell" } },
+}
+local MOOD_ORDER = { "explore", "battle", "boss", "calm", "victory" }
+local THEMES = { "dungeon", "forest", "space", "ocean", "candy", "city", "spooky", "desert", "ice", "volcano" }
+for t, theme in ipairs(THEMES) do
+  for m, mood in ipairs(MOOD_ORDER) do
+    local name = theme .. "_" .. mood
+    local spec = MOODS[mood]
+    local seed = 100 + t * 10 + m
+    if not (theme == "dungeon" and mood == "explore") and #music.songs < 50 then
+      music.songs[#music.songs + 1] = {
+        name = name, bpm = spec.bpm[1] + (seed * 7) % (spec.bpm[2] - spec.bpm[1] + 1), root = 52 + (t * 5) % 12,
+        scale = spec.scale, prog = spec.progs[(t % 2) + 1], lead = spec.leads[(t + m) % #spec.leads + 1], seed = seed }
+    end
+  end
+end
+
 local function degree(scale, d)
   local s = SCALES[scale]
   local octave = (d - 1) // #s

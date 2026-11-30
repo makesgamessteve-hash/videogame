@@ -97,7 +97,8 @@ local ITEMS = {
             "...88888.88888..", "...77777.77777..", "................" },
 }
 
-local function item(theme, name)
+-- recolor: optional {from = to} palette swaps for item variants
+local function item(theme, name, recolor)
   local g = grid(-1)
   for y, row in ipairs(ITEMS[name]) do
     for x = 1, 16 do
@@ -105,10 +106,74 @@ local function item(theme, name)
       if ch ~= "." then
         local c = tonumber(ch, 32)
         if name == "gem" and ch == "c" then c = theme.accent end
+        if recolor and recolor[c] then c = recolor[c] end
         g[y + 3][x - 1] = c
       end
     end
   end
+  return g
+end
+
+-- Item colour variants: name, base item, palette swaps.
+px.item_variants = {
+  { "silver_coin", "coin", { [10] = 6, [9] = 5 } }, { "red_coin", "coin", { [10] = 8, [9] = 2 } },
+  { "blue_gem", "gem", { [12] = 12 }, 12 }, { "green_gem", "gem", {}, 11 }, { "pink_gem", "gem", {}, 14 },
+  { "red_potion", "potion", { [8] = 8, [14] = 14 } }, { "blue_potion", "potion", { [8] = 12, [14] = 28 } },
+  { "green_potion", "potion", { [8] = 11, [14] = 27 } }, { "gold_key", "key", {} }, { "silver_key", "key", { [10] = 6 } },
+  { "red_boots", "boots", { [8] = 8, [7] = 2 } },
+}
+
+-- Props: small symmetric objects built from simple shapes. Each draws into grid g with theme colours.
+local function disc(g, cx, cy, rx, ry, c)
+  for y = 0, 15 do for x = 0, 15 do
+    if ((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2 <= 1 then g[y][x] = c end
+  end end
+end
+local function box(g, x0, y0, x1, y1, c)
+  for y = y0, y1 do for x = x0, x1 do if x >= 0 and x < 16 and y >= 0 and y < 16 then g[y][x] = c end end end
+end
+
+px.props = {
+  rock = function(g, t) disc(g, 7.5, 11, 6, 4, t.wall[3]); disc(g, 6.5, 10, 4, 3, t.wall[1]) end,
+  bush = function(g, t) disc(g, 7.5, 10, 6, 5, t.mob[1][2]); disc(g, 6, 9, 3, 3, t.mob[1][1]) end,
+  crate = function(g, t) box(g, 3, 5, 12, 14, t.wall[1]); box(g, 3, 5, 12, 5, t.wall[3]); box(g, 3, 9, 12, 9, t.wall[3])
+                         box(g, 3, 14, 12, 14, t.wall[3]); box(g, 3, 5, 3, 14, t.wall[3]); box(g, 12, 5, 12, 14, t.wall[3]) end,
+  barrel = function(g, t) disc(g, 7.5, 9.5, 4.5, 5.5, 4); box(g, 3, 6, 12, 6, 5); box(g, 3, 12, 12, 12, 5) end,
+  flower = function(g, t) box(g, 7, 9, 8, 14, 3); disc(g, 7.5, 6.5, 3, 3, t.accent); disc(g, 7.5, 6.5, 1, 1, 10) end,
+  mushroom = function(g, t) box(g, 6, 9, 9, 14, 7); disc(g, 7.5, 7, 6, 3.5, 8); g[5][5], g[6][10], g[7][7] = 7, 7, 7 end,
+  chest = function(g, t) box(g, 2, 7, 13, 14, 4); box(g, 2, 7, 13, 9, 20); box(g, 7, 9, 8, 11, 10) end,
+  sign = function(g, t) box(g, 7, 9, 8, 15, 4); box(g, 2, 3, 13, 9, 15); box(g, 4, 5, 11, 5, 5); box(g, 4, 7, 9, 7, 5) end,
+  lamp = function(g, t) box(g, 7, 6, 8, 15, 5); disc(g, 7.5, 4, 3, 3, 10); disc(g, 7.5, 4, 1.5, 1.5, 7) end,
+  pillar = function(g, t) box(g, 5, 2, 10, 15, t.wall[1]); box(g, 4, 2, 11, 3, t.wall[3]); box(g, 4, 14, 11, 15, t.wall[3]) end,
+  fence = function(g, t) box(g, 2, 5, 3, 15, 4); box(g, 12, 5, 13, 15, 4); box(g, 0, 7, 15, 8, 4); box(g, 0, 11, 15, 12, 4) end,
+  crystal = function(g, t) for y = 2, 14 do local w = math.floor(6 - math.abs(y - 8) * 0.8); box(g, 8 - w, y, 7 + w, y, t.accent) end
+                           box(g, 7, 4, 7, 12, 7) end,
+  torch = function(g, t) box(g, 7, 7, 8, 15, 4); disc(g, 7.5, 5, 2.5, 3.5, 9); disc(g, 7.5, 5.5, 1.2, 1.8, 10) end,
+  heart = function(g, t) disc(g, 5, 6, 3, 3, 8); disc(g, 10, 6, 3, 3, 8); for y = 7, 13 do local w = 13 - y; box(g, 7 - w, y, 8 + w, y, 8) end end,
+  star = function(g, t) disc(g, 7.5, 8, 3, 3, 10); box(g, 7, 1, 8, 14, 10); box(g, 1, 6, 14, 7, 10); g[7][7] = 7 end,
+  shield = function(g, t) box(g, 3, 2, 12, 9, 12); for y = 10, 14 do local w = 14 - y; box(g, 7 - w, y, 8 + w, y, 12) end; box(g, 7, 3, 8, 12, 10) end,
+  bag = function(g, t) disc(g, 7.5, 10, 5, 4.5, 4); box(g, 6, 3, 9, 6, 4); box(g, 5, 5, 10, 5, 10) end,
+  cloud = function(g, t) disc(g, 5, 9, 4, 3, 7); disc(g, 10, 8, 4, 4, 7); disc(g, 7.5, 10, 6, 2.5, 6) end,
+  door = function(g, t) box(g, 3, 1, 12, 15, 4); box(g, 4, 2, 11, 15, 20); g[9][10] = 10 end,
+  ladder = function(g, t) box(g, 3, 0, 4, 15, 4); box(g, 11, 0, 12, 15, 4); for y = 1, 15, 3 do box(g, 3, y, 12, y, 4) end end,
+  flag = function(g, t) box(g, 3, 1, 4, 15, 5); for y = 2, 8 do box(g, 5, y, 5 + (8 - math.abs(y - 5)), y, t.accent) end end,
+  trophy = function(g, t) disc(g, 7.5, 5, 4.5, 4, 10); box(g, 7, 9, 8, 12, 10); box(g, 4, 13, 11, 14, 9) end,
+  balloon = function(g, t) disc(g, 7.5, 6, 4.5, 5.5, t.accent); box(g, 7, 12, 7, 15, 6); g[3][6] = 7 end,
+  wand = function(g, t) for i = 2, 13 do g[i][15 - i] = 4 end; disc(g, 12, 3, 2, 2, 10); g[3][12] = 7 end,
+  bridge = function(g, t) box(g, 0, 8, 15, 11, 4); for x = 0, 15, 3 do box(g, x, 6, x, 12, 20) end end,
+  stump = function(g, t) disc(g, 7.5, 11, 5.5, 4, 4); disc(g, 7.5, 9, 5.5, 2, 15); disc(g, 7.5, 9, 2, 1, 4) end,
+  well = function(g, t) box(g, 3, 9, 12, 15, t.wall[1]); box(g, 4, 9, 11, 10, 1); box(g, 3, 2, 4, 9, 4); box(g, 11, 2, 12, 9, 4); box(g, 2, 1, 13, 2, 20) end,
+  pot = function(g, t) disc(g, 7.5, 10, 5, 4.5, 25); box(g, 5, 4, 10, 6, 25); box(g, 4, 4, 11, 4, 4) end,
+  snowman = function(g, t) disc(g, 7.5, 11, 4.5, 4, 7); disc(g, 7.5, 5, 3, 3, 7); g[4][6], g[4][9], g[6][7] = 0, 0, 9 end,
+  cactus = function(g, t) box(g, 6, 2, 9, 15, 3); box(g, 2, 6, 4, 10, 3); box(g, 2, 10, 6, 11, 3); box(g, 11, 4, 13, 8, 3); box(g, 9, 8, 13, 9, 3) end,
+}
+px.prop_names = {}
+for name in pairs(px.props) do px.prop_names[#px.prop_names + 1] = name end
+table.sort(px.prop_names)
+
+function px.prop(theme, name)
+  local g = grid(-1)
+  px.props[name](g, theme)
   return g
 end
 
@@ -130,8 +195,33 @@ function px.theme_cells(t, seed)
     cells[24 + i - 1] = item(t, k)
     index.sprites[#index.sprites + 1] = { name = k, cell = 24 + i - 1 }
   end
+  -- v1.0 library: rows 4+ (the first four rows keep their places for older carts)
+  local cell = 32
+  local function put(name, g) cells[cell] = g; index.sprites[#index.sprites + 1] = { name = name, cell = cell }; cell = cell + 1 end
+  for _, k in ipairs({ "ground", "path", "wall", "water" }) do
+    for v = 2, 3 do put(k .. "_" .. v, tile(t, k, seed + 50 + v * 7 + #k)) end
+  end
+  local letters = { "b", "c", "d" }
+  for i, k in ipairs(px.mob_names) do
+    for v, l in ipairs(letters) do
+      local s = seed + 300 + i * 10 + v
+      local f1, f2 = cell, cell + 1
+      put(k .. "_" .. l, creature(t, i, s, 1))
+      put(k .. "_" .. l .. "_2", creature(t, i, s, 2))
+      index.anims[#index.anims + 1] = { name = k .. "_" .. l, frames = { f1, f2 }, fps = 4 }
+    end
+  end
+  for _, v in ipairs(px.item_variants) do
+    local rc = {}
+    for a, b in pairs(v[3]) do rc[a] = b end
+    local tt = v[4] and setmetatable({ accent = v[4] }, { __index = t }) or t
+    put(v[1], item(tt, v[2], rc))
+  end
+  for _, name in ipairs(px.prop_names) do put(name, px.prop(t, name)) end
   return cells, index
 end
+
+px.SHEET_ROWS = 14
 
 px.palette = {
   0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8,
@@ -144,12 +234,14 @@ function px.sheet(cells, rows)
   local t = bs.texture_new(128, 16 * rows)
   for cell, g in pairs(cells) do
     local ox, oy = (cell % 8) * 16, (cell // 8) * 16
+    if cell >= rows * 8 then goto next end
     for y = 0, 15 do
       for x = 0, 15 do
         local c = g[y][x]
         if c >= 0 then bs.texture_set(t, ox + x, oy + y, px.palette[c + 1] << 8 | 0xFF) end
       end
     end
+    ::next::
   end
   return t
 end

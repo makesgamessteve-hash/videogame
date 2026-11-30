@@ -201,7 +201,7 @@ static int m_set_global(lua_State *L) {
     kite_machine *m = check_m(L);
     const char *name = luaL_checkstring(L, 2);
     if (lua_isnoneornil(L, 3)) kdict_del(KDICT(m->vm.globals), kvm_str(&m->vm, name));
-    else kvm_set_global(&m->vm, name, kv_float(luaL_checknumber(L, 3)));
+    else kvm_set_global(&m->vm, name, lua_isinteger(L, 3) ? kv_int(lua_tointeger(L, 3)) : kv_float(luaL_checknumber(L, 3)));
     return 0;
 }
 

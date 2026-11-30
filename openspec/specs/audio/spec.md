@@ -23,3 +23,10 @@ The game SHALL run normally when no audio device is available.
 #### Scenario: Headless test run
 - **WHEN** the game runs headless on a CI machine
 - **THEN** sound calls succeed and nothing is played
+
+### Requirement: Synth v2
+Voices SHALL support 2-operator FM, vibrato, a low-pass filter, a bitcrusher and sends to shared echo and reverb effects; all options SHALL default to off.
+
+#### Scenario: Echo
+- **WHEN** a short note with an echo send is played
+- **THEN** sound is still heard after the note has ended

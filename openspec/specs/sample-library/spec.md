@@ -16,3 +16,10 @@ The library SHALL contain themed sprite sheets with animations, sound effects, s
 #### Scenario: Add a song
 - **WHEN** the player adds a library song
 - **THEN** the song and every instrument it uses are added to the cart
+
+### Requirement: v1.0 library size
+The sample library SHALL contain at least 1000 sprites, 200 animated sprite sets, 300 voxel models, 100 animated voxel sets, 300 sound effects, 150 synth presets, 50 songs and 30 sample cartridges.
+
+#### Scenario: Counting the library
+- **WHEN** the library indexes are counted
+- **THEN** every category meets its v1.0 target

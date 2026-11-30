@@ -160,6 +160,7 @@ int bs_app_tick(bs_app *app, double real_dt, int win_w, int win_h) {
 
 void bs_app_shutdown(bs_app *app) {
     bs_script_free(&app->script);
+    bs_mixer_free(&app->mixer); /* the audio device is already closed */
     if (app->has_gl) bs_render_shutdown(&app->renderer);
     bs_scene_free(&app->scene);
     if (app->args.lua_cov) {

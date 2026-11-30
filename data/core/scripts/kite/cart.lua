@@ -39,6 +39,11 @@ function cart.read(id, source)
   c.code_file = info.code or cart.FILES[c.lang]
   c.code = read(base .. c.code_file) or ""
   c.sprites = info.sprites and read(base .. info.sprites)
+  -- voxel models: the cart's own (voxels/<name>.vox) or, for library picks, the library's
+  c.voxel_files = {}
+  for _, name in ipairs(info.voxels or {}) do
+    c.voxel_files[name] = read(base .. "voxels/" .. name .. ".vox") or bs.read("library/voxels/" .. name .. ".vox")
+  end
   for _, name in ipairs(info.levels or {}) do
     local lt = read(base .. "levels/" .. name .. ".json")
     local level = lt and json.decode(lt)
@@ -108,6 +113,7 @@ function cart.save_code(c, code)
     bs.user_write(base .. c.info.sprites, c.sprites)
   end
   for name, level in pairs(c.levels) do bs.user_write(base .. "levels/" .. name .. ".json", json.encode(level)) end
+  for name, bytes in pairs(c.voxel_files or {}) do bs.user_write(base .. "voxels/" .. name .. ".vox", bytes) end
   bs.user_write(base .. "cart.json", json.encode(c.info))
   c.code = code
   c.dirty = false

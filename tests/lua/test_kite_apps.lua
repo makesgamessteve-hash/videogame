@@ -190,7 +190,7 @@ describe("music editor", function()
     app.selected = nil
     app.open(c)
     local labels = { "new", "next", "play", "track", "inst", "bpm-", "bpm+", "<", ">" }
-    local function btn(name) for i, l in ipairs(labels) do if l == name then tap(app, 4 + (i - 1) * 52 + 1, 23) end end end
+    local function btn(name) for i, l in ipairs(labels) do if l == name then tap(app, 4 + (i - 1) * 47 + 1, 23) end end end
     app.selected = 1
     tap(app, 37, 41)                              -- add a note
     tap(app, 37, 41)                              -- and remove it again

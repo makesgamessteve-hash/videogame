@@ -105,9 +105,9 @@ function game.start_sleep()
 end
 
 -- Step into a cart: `after` is where you return ("computer" or "sleep").
-function game.enter(c, code, after)
+function game.enter(c, code, after, start_level)
   game.after_inside = after
-  if inside.start(c, kos.machine, code) then
+  if inside.start(c, kos.machine, code, start_level) then
     game.mode = "inside"
     game.captured = true
   else
@@ -249,6 +249,11 @@ function game.update(dt)
                   input.down("kite_a") or input.down("jump") or input.down("interact"), input.down("kite_b") }
     kos.update(dt, pad, touch.active)
     if kos.quit then game.mode = "room" end
+    if kos.peek_level then -- the level editor's "3D": walk through that level right away
+      local n = kos.peek_level
+      kos.peek_level = nil
+      game.enter(kos.cart, kos.editor and kos.editor:text(), "computer", n)
+    end
     if kos.enter_requested then
       kos.enter_requested = false
       game.enter(kos.cart, kos.editor and kos.editor:text(), "computer")

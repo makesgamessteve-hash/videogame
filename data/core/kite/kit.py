@@ -337,7 +337,10 @@ def _kit_update():
         game.started = True
         if cart_get("music", "") != "":
             music(cart_get("music", ""))
-        start_level(0)
+        first = 0
+        if defined("_start_level"):
+            first = _start_level
+        start_level(first)
     if game.won or game.level is None:
         return
     update_player()

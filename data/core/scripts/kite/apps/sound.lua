@@ -6,11 +6,17 @@ local gen = require("tools.gen.sounds")
 local app = { tab = "sounds" }
 
 local WAVES = { "square", "saw", "triangle", "sine", "noise" }
+-- Synth v2: FM, vibrato (lfo), low-pass (cutoff), bitcrusher (crush) and the echo/reverb sends
+local SYNTH = { { "fm", 0, 8 }, { "fmdepth", 0, 2 }, { "lfo", 0, 10 }, { "lfodepth", 0, 2 }, { "cutoff", 0, 1 },
+                { "crush", 0, 12 }, { "delay", 0, 1 }, { "reverb", 0, 1 } }
 local PARAMS = {
   sounds = { { "freq", 40, 2000 }, { "slide", -3000, 3000 }, { "dur", 0.02, 1 }, { "vol", 0, 1 },
-             { "a", 0, 0.5 }, { "d", 0, 0.5 }, { "s", 0, 1 }, { "r", 0, 1 }, { "duty", 0.05, 0.95 } },
-  instruments = { { "vol", 0, 1 }, { "a", 0, 1 }, { "d", 0, 1 }, { "s", 0, 1 }, { "r", 0, 1 }, { "duty", 0.05, 0.95 } },
+             { "a", 0, 0.5 }, { "d", 0, 0.5 }, { "s", 0, 1 }, { "r", 0, 1 }, { "duty", 0.05, 0.95 },
+             SYNTH[1], SYNTH[2], SYNTH[6], SYNTH[7], SYNTH[8] },
+  instruments = { { "vol", 0, 1 }, { "a", 0, 1 }, { "d", 0, 1 }, { "s", 0, 1 }, { "r", 0, 1 }, { "duty", 0.05, 0.95 },
+                  table.unpack(SYNTH) },
 }
+local ROW = 13
 
 function app.open(c)
   app.cart = c
@@ -29,7 +35,8 @@ function app.play()
   local s = current()
   if not s then return end
   if app.tab == "sounds" then
-    bs.tone({ wave = s.wave, freq = s.freq, dur = s.dur, vol = s.vol, slide = s.slide, a = s.a, d = s.d, s = s.s, r = s.r, duty = s.duty })
+    bs.tone({ wave = s.wave, freq = s.freq, dur = s.dur, vol = s.vol, slide = s.slide, a = s.a, d = s.d, s = s.s, r = s.r,
+              duty = s.duty, fm = s.fm, fmdepth = s.fmdepth, crush = s.crush, delay = s.delay, reverb = s.reverb })
   else
     seq.note(s, 60, 0.4)
   end
@@ -81,7 +88,7 @@ function app.update(dt, p)
   local s = current()
   if p.down and s then
     for i, prm in ipairs(PARAMS[app.tab]) do
-      local r = { x = 204, y = 40 + (i - 1) * 18, w = 196, h = 12 }
+      local r = { x = 204, y = 40 + (i - 1) * ROW, w = 196, h = 12 }
       if ui.inside(r, p.x, p.y) then s[prm[1]] = ui.slider_value(r, p.x, prm[2], prm[3]) end
     end
   end
@@ -99,7 +106,7 @@ function app.draw(cv)
   local s = current()
   if s then
     cv:text("wave: " .. (s.wave or "?"), 170, 24, ui.ACCENT)
-    for i, prm in ipairs(PARAMS[app.tab]) do ui.slider(cv, 140, 42 + (i - 1) * 18, 260, prm[1], s[prm[1]] or 0, prm[2], prm[3]) end
+    for i, prm in ipairs(PARAMS[app.tab]) do ui.slider(cv, 140, 42 + (i - 1) * ROW, 260, prm[1], s[prm[1]] or 0, prm[2], prm[3]) end
   end
   if app.tab == "instruments" then cv:text("keys Z..M play notes", 140, 214, ui.DIM) end
   for _, b in ipairs(buttons()) do ui.button(cv, b, b.label == app.tab) end
