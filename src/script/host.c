@@ -3,6 +3,7 @@
 #include "core/log.h"
 #include "core/vfs.h"
 #include "render/mesh.h"
+#include "render/texture.h"
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,14 +12,14 @@
 #include "lualib.h"
 
 #define HOST_KEY "bs.host"
-#define MESH_MT "bs.mesh"
 
-static bs_script *host(lua_State *L) {
+bs_script *bs_script_from(lua_State *L) {
     lua_getfield(L, LUA_REGISTRYINDEX, HOST_KEY);
     bs_script *s = lua_touserdata(L, -1);
     lua_pop(L, 1);
     return s;
 }
+#define host bs_script_from
 
 static int traceback(lua_State *L) {
     luaL_traceback(L, L, lua_tostring(L, 1), 1);
@@ -41,72 +42,6 @@ static int pcall(bs_script *s, int nargs, int nres) {
     }
     return 0;
 }
-
-/* ---- bs.* API ---------------------------------------------------------- */
-static float optf(lua_State *L, int i, float d) { return (float)luaL_optnumber(L, i, d); }
-
-static int l_log(lua_State *L) {
-    BS_INFO("%s", luaL_checkstring(L, 1));
-    return 0;
-}
-
-static int l_time(lua_State *L) { lua_pushnumber(L, host(L)->time); return 1; }
-static int l_frames(lua_State *L) { lua_pushinteger(L, host(L)->frames); return 1; }
-
-static int l_mesh_gc(lua_State *L) {
-    bs_mesh **m = luaL_checkudata(L, 1, MESH_MT);
-    bs_mesh_free(*m);
-    *m = NULL;
-    return 0;
-}
-
-static int l_mesh_cube(lua_State *L) {
-    float half = optf(L, 1, 0.5f);
-    bs_mesh **m = lua_newuserdatauv(L, sizeof *m, 0);
-    *m = bs_mesh_cube(half);
-    luaL_setmetatable(L, MESH_MT);
-    return 1;
-}
-
-/* bs.draw(mesh, x, y, z, yaw, pitch, scale, r, g, b) */
-static int l_draw(lua_State *L) {
-    bs_mesh **m = luaL_checkudata(L, 1, MESH_MT);
-    bs_vec3 pos = bs_v3(optf(L, 2, 0), optf(L, 3, 0), optf(L, 4, 0));
-    float yaw = optf(L, 5, 0), pitch = optf(L, 6, 0), sc = optf(L, 7, 1);
-    bs_mat4 model = bs_m4_mul(bs_m4_translate(pos),
-                    bs_m4_mul(bs_m4_rotate(bs_v3(0, 1, 0), yaw),
-                    bs_m4_mul(bs_m4_rotate(bs_v3(1, 0, 0), pitch), bs_m4_scale(bs_v3(sc, sc, sc)))));
-    bs_scene_add(host(L)->scene, *m, model, optf(L, 8, 1), optf(L, 9, 1), optf(L, 10, 1));
-    return 0;
-}
-
-static int l_draw_count(lua_State *L) { lua_pushinteger(L, host(L)->scene->count); return 1; }
-
-static int l_camera(lua_State *L) {
-    bs_scene *sc = host(L)->scene;
-    sc->eye = bs_v3(optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 0));
-    sc->target = bs_v3(optf(L, 4, 0), optf(L, 5, 0), optf(L, 6, -1));
-    sc->fov_deg = optf(L, 7, 60);
-    return 0;
-}
-
-static int l_light(lua_State *L) {
-    bs_scene *sc = host(L)->scene;
-    sc->light_dir = bs_v3_norm(bs_v3(optf(L, 1, 0), optf(L, 2, -1), optf(L, 3, 0)));
-    sc->light_color = bs_v3(optf(L, 4, 1), optf(L, 5, 1), optf(L, 6, 1));
-    sc->ambient = bs_v3(optf(L, 7, 0.1f), optf(L, 8, 0.1f), optf(L, 9, 0.1f));
-    return 0;
-}
-
-static int l_clear(lua_State *L) {
-    host(L)->scene->clear = bs_v3(optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 0));
-    return 0;
-}
-
-static const luaL_Reg bs_api[] = {
-    {"log", l_log}, {"time", l_time}, {"frames", l_frames}, {"mesh_cube", l_mesh_cube},
-    {"draw", l_draw}, {"draw_count", l_draw_count}, {"camera", l_camera},
-    {"light", l_light}, {"clear", l_clear}, {NULL, NULL}};
 
 /* ---- loading through the VFS ------------------------------------------ */
 int bs_script_loadfile(bs_script *s, const char *vfs_path) {
@@ -140,21 +75,18 @@ static int vfs_searcher(lua_State *L) {
     return 2;
 }
 
-int bs_script_init(bs_script *s, bs_scene *scene) {
+int bs_script_init(bs_script *s, bs_scene *scene, bs_input *input, bs_mixer *mixer) {
     SDL_zerop(s);
     s->scene = scene;
-    s->game_ref = LUA_NOREF;
+    s->input = input;
+    s->mixer = mixer;
+    s->game_ref = s->scenario_ref = LUA_NOREF;
     s->L = luaL_newstate();
     lua_State *L = s->L;
     luaL_openlibs(L);
     lua_pushlightuserdata(L, s);
     lua_setfield(L, LUA_REGISTRYINDEX, HOST_KEY);
-    luaL_newmetatable(L, MESH_MT);
-    lua_pushcfunction(L, l_mesh_gc);
-    lua_setfield(L, -2, "__gc");
-    lua_pop(L, 1);
-    luaL_newlib(L, bs_api);
-    lua_setglobal(L, "bs");
+    bs_api_register(L);
     /* searcher 2 (after preload): data files win over anything on disk */
     lua_getglobal(L, "package");
     lua_getfield(L, -1, "searchers");
@@ -172,6 +104,8 @@ int bs_script_init(bs_script *s, bs_scene *scene) {
 void bs_script_free(bs_script *s) {
     if (s->L) lua_close(s->L);
     s->L = NULL;
+    bs_texture_free(s->font);
+    s->font = NULL;
 }
 
 int bs_script_run_main(bs_script *s) {
@@ -188,6 +122,11 @@ int bs_script_run_main(bs_script *s) {
         s->failed = 1;
         return -1;
     }
+    lua_getglobal(s->L, "package");
+    lua_getfield(s->L, -1, "loaded");
+    lua_pushvalue(s->L, -3);
+    lua_setfield(s->L, -2, "main"); /* scenarios can require("main") to reach the running game */
+    lua_pop(s->L, 2);
     s->game_ref = luaL_ref(s->L, LUA_REGISTRYINDEX);
     return 0;
 }
@@ -247,4 +186,60 @@ int bs_script_run_tests(bs_script *s, const char *test_dir) {
     int failures = (int)lua_tointeger(L, -1);
     lua_pop(L, 1);
     return failures;
+}
+
+static void set_path_for(lua_State *L, const char *file) {
+    char dir[1024];
+    SDL_strlcpy(dir, file, sizeof dir);
+    char *slash = SDL_strrchr(dir, '/');
+    if (slash) *slash = 0; else SDL_strlcpy(dir, ".", sizeof dir);
+    lua_getglobal(L, "package");
+    lua_pushfstring(L, "%s/?.lua", dir);
+    lua_setfield(L, -2, "path");
+    lua_pop(L, 1);
+}
+
+int bs_script_scenario_load(bs_script *s, const char *path) {
+    lua_State *L = s->L;
+    set_path_for(L, path);
+    if (luaL_loadfile(L, path) != LUA_OK) {
+        BS_ERROR("scenario: %s", lua_tostring(L, -1));
+        lua_pop(L, 1);
+        return -1;
+    }
+    if (pcall(s, 0, 1) != 0) return -1;
+    if (!lua_isfunction(L, -1)) {
+        BS_ERROR("scenario %s must return a function", path);
+        lua_pop(L, 1);
+        return -1;
+    }
+    s->scenario = lua_newthread(L);
+    s->scenario_ref = luaL_ref(L, LUA_REGISTRYINDEX); /* keeps the thread alive */
+    lua_xmove(L, s->scenario, 1);                     /* function onto the thread */
+    s->scenario_wait = 0;
+    return 0;
+}
+
+int bs_script_scenario_step(bs_script *s) {
+    if (!s->scenario) return 0;
+    if (s->scenario_wait > 0) {
+        s->scenario_wait--;
+        return 0;
+    }
+    int nres = 0;
+    int rc = lua_resume(s->scenario, s->L, 0, &nres);
+    if (rc == LUA_YIELD) {
+        s->scenario_wait = nres > 0 ? (int)lua_tointeger(s->scenario, -1) : 0;
+        lua_pop(s->scenario, nres);
+        return 0;
+    }
+    if (rc != LUA_OK) {
+        luaL_traceback(s->L, s->scenario, lua_tostring(s->scenario, -1), 0);
+        BS_ERROR("scenario failed: %s", lua_tostring(s->L, -1));
+        lua_pop(s->L, 1);
+        s->scenario = NULL;
+        return -1;
+    }
+    s->scenario = NULL;
+    return 1;
 }

@@ -15,7 +15,7 @@ def main():
         for raw in open(path, encoding="utf-8"):
             raw = raw.strip()
             if raw.startswith("SF:"):
-                current = raw[3:] if "/data/" in raw else None
+                current = raw[3:] if ("/data/" in raw or raw[3:].startswith("data/")) else None
             elif raw.startswith("DA:") and current:
                 line, hits = raw[3:].split(",")
                 lines[current][int(line)] = lines[current].get(int(line), 0) + int(hits)

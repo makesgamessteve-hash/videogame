@@ -4,6 +4,7 @@
 |---|---|---|
 | C unit tests | `tests/c/*.c` with utest.h, run by CTest (`c_unit`) | gcovr ≥95% lines (`gcovr.cfg`) |
 | Lua tests | `tests/lua/test_*.lua`, run inside the engine: `bytestorm --headless --test tests/lua` | engine-measured ≥95% lines of `data/**.lua` (`tools/lua_coverage.py`) |
+| Game scenarios | `tests/game/scenario_*.lua`, run with `bytestorm --headless --scenario <file>`: a coroutine drives the real game frame by frame (inject input, inspect state, `T.shot()` screenshots into `$BS_SHOTS`) | exit code 0, Lua coverage merged |
 | Smoke | `bytestorm --headless --frames 120` on Mesa llvmpipe (SDL offscreen driver) | exit code 0 |
 | Web | `tests/web/smoke.mjs`: headless Chromium (desktop + phone emulation) checks the canvas renders | exit code 0 |
 

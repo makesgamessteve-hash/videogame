@@ -92,7 +92,7 @@ void bs_lcov_totals(int *lines, int *hit) {
 }
 
 int bs_lcov_write(const char *path) {
-    FILE *fp = fopen(path, "w");
+    FILE *fp = fopen(path, "wb"); /* "\n" endings on every OS */
     if (!fp) return -1;
     for (int i = 0; i < g_nfiles; i++) {
         lcov_file *f = &g_files[i];

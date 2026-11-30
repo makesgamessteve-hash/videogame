@@ -1,0 +1,28 @@
+# Spec Delta
+
+## Purpose
+Defines how player input from keyboard, mouse, gamepad and touch screens reaches the game as named actions.
+
+## ADDED Requirements
+
+### Requirement: Named actions
+The game SHALL read input through named actions (for example `forward`, `jump`, `interact`) whose bindings to keys, buttons and axes are defined in data files.
+
+#### Scenario: Keyboard and gamepad drive the same action
+- **WHEN** the player presses W on the keyboard or pushes the gamepad's left stick forward
+- **THEN** the `forward` action is active
+
+#### Scenario: Pressed only once
+- **WHEN** the interact key is held down for several simulation steps
+- **THEN** `interact` reports "pressed" only in the first step
+
+### Requirement: Automatic touch mode
+The game SHALL switch to on-screen touch controls when touch input is received and back to keyboard/mouse controls when keyboard, mouse or gamepad input is received.
+
+#### Scenario: Phone browser
+- **WHEN** the player touches the screen
+- **THEN** a virtual movement stick, a look area and action buttons are shown and work
+
+#### Scenario: Back to the keyboard
+- **WHEN** a key is pressed while touch mode is active
+- **THEN** the on-screen controls are hidden

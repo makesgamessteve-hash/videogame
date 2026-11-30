@@ -96,11 +96,64 @@ UTEST(app, with_gl) {
     bs_app app;
     ASSERT_EQ(0, bs_app_init(&app, &a, 1, es));
     ASSERT_EQ(0, bs_app_tick(&app, 0, 64, 64));
-    ASSERT_EQ(1, app.renderer.last_draws);
+    ASSERT_GT(app.renderer.last_draws, 10); /* the bedroom boxes */
     ASSERT_EQ(1, bs_app_tick(&app, 0, 64, 64));
     bs_app_shutdown(&app);
 
     a.data_dir = FIX("a"); /* no shaders there */
     ASSERT_EQ(-1, bs_app_init(&app, &a, 1, es));
+    bs_app_shutdown(&app);
+}
+
+UTEST(app, scenario_and_reload) {
+    bs_args a = {0};
+    a.data_dir = FIX("a");
+    a.headless = 1;
+    a.scenario = FIX("scen/ok.lua");
+    bs_app app;
+    ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
+    int rc = 0, ticks = 0;
+    while (rc == 0 && ticks < 20) { rc = bs_app_tick(&app, 0, 1, 1); ticks++; }
+    ASSERT_EQ(1, rc);
+    ASSERT_EQ(0, bs_app_reload(&app));
+    bs_app_shutdown(&app);
+
+    a.scenario = FIX("scen/fail.lua");
+    ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
+    ASSERT_EQ(-1, bs_app_tick(&app, 0, 1, 1));
+    bs_app_shutdown(&app);
+
+    a.scenario = FIX("scen/forever.lua");
+    a.frames = 3;
+    ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
+    rc = 0;
+    while (rc == 0) rc = bs_app_tick(&app, 0, 1, 1);
+    ASSERT_EQ(-1, rc); /* timed out */
+    bs_app_shutdown(&app);
+
+    a.scenario = FIX("scen/notfn.lua");
+    ASSERT_EQ(-1, bs_app_init(&app, &a, 0, 0));
+    bs_app_shutdown(&app);
+
+    a.scenario = NULL;
+    a.data_dir = FIX("notable");
+    ASSERT_EQ(-1, bs_app_init(&app, &a, 0, 0));
+    ASSERT_EQ(-1, bs_app_reload(&app));
+    bs_app_shutdown(&app);
+}
+
+UTEST(app, to_internal_and_save_dir) {
+    float x, y;
+    bs_app_to_internal(960, 540, 480, 270, &x, &y);
+    ASSERT_NEAR(240.0f, x, 1e-4f);
+    ASSERT_NEAR(135.0f, y, 1e-4f);
+    bs_app_to_internal(960, 740, 0, 50, &x, &y); /* letterbox bar above the image */
+    ASSERT_LT(y, 0.0f);
+    bs_app_to_internal(0, 0, 0, 0, &x, &y);
+    bs_args a = {0};
+    a.data_dir = FIX("a");
+    a.save_dir = BS_SOURCE_DIR "/build/test_saves2";
+    bs_app app;
+    ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
     bs_app_shutdown(&app);
 }

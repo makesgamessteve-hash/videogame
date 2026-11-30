@@ -63,7 +63,7 @@ if(EMSCRIPTEN)
   set_target_properties(bytestorm PROPERTIES SUFFIX ".html")
   target_link_options(bytestorm PRIVATE
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
-    -sEXPORTED_RUNTIME_METHODS=ccall
+    -lidbfs.js -sEXPORTED_RUNTIME_METHODS=ccall,FS,addRunDependency,removeRunDependency
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
     --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
 else()
@@ -83,7 +83,18 @@ if(BS_TESTS)
   target_compile_definitions(bs_tests PRIVATE BS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   add_test(NAME c_unit COMMAND bs_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
   add_test(NAME smoke COMMAND bytestorm --headless --frames 120 --data ${CMAKE_CURRENT_SOURCE_DIR}/data)
+  set_tests_properties(smoke PROPERTIES LABELS "gl")
   add_test(NAME lua_unit COMMAND bytestorm --headless --data ${CMAKE_CURRENT_SOURCE_DIR}/data
            --test ${CMAKE_CURRENT_SOURCE_DIR}/tests/lua
+           --save-dir ${CMAKE_BINARY_DIR}/test_saves
            --lua-coverage ${CMAKE_BINARY_DIR}/lua.info)
+  # Automated game tests: each scenario plays the real game headlessly (needs GL).
+  file(GLOB SCENARIOS CONFIGURE_DEPENDS tests/game/scenario_*.lua)
+  foreach(sc ${SCENARIOS})
+    get_filename_component(name ${sc} NAME_WE)
+    add_test(NAME ${name} COMMAND bytestorm --headless --frames 36000 --data ${CMAKE_CURRENT_SOURCE_DIR}/data
+             --save-dir ${CMAKE_BINARY_DIR}/test_saves --scenario ${sc}
+             --lua-coverage ${CMAKE_BINARY_DIR}/${name}.info)
+    set_tests_properties(${name} PROPERTIES LABELS "game;gl")
+  endforeach()
 endif()

@@ -54,6 +54,7 @@
     X(void, glUniform3f, (GLint, GLfloat, GLfloat, GLfloat)) \
     X(void, glUniform4f, (GLint, GLfloat, GLfloat, GLfloat, GLfloat)) \
     X(void, glUniform3fv, (GLint, GLsizei, const GLfloat *)) \
+    X(void, glUniform1fv, (GLint, GLsizei, const GLfloat *)) \
     X(void, glUniformMatrix4fv, (GLint, GLsizei, GLboolean, const GLfloat *)) \
     X(void, glGenBuffers, (GLsizei, GLuint *)) \
     X(void, glDeleteBuffers, (GLsizei, const GLuint *)) \
@@ -130,6 +131,7 @@ BS_GL_FUNCS(BS_GL_DECL)
 #define glUniform3f bs_glUniform3f
 #define glUniform4f bs_glUniform4f
 #define glUniform3fv bs_glUniform3fv
+#define glUniform1fv bs_glUniform1fv
 #define glUniformMatrix4fv bs_glUniformMatrix4fv
 #define glGenBuffers bs_glGenBuffers
 #define glDeleteBuffers bs_glDeleteBuffers

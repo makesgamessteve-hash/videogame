@@ -1,6 +1,7 @@
 #include "render/render.h"
 #include "core/log.h"
 #include "core/vfs.h"
+#include "core/image.h"
 #include "platform/gl.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -79,10 +80,32 @@ int bs_render_init(bs_renderer *r, int w, int h, int is_es) {
     SDL_zerop(r);
     r->w = w; r->h = h; r->is_es = is_es;
     r->prog_lit = load_program("shaders/lit.glsl", is_es);
-    if (!r->prog_lit) return -1;
+    r->prog_ui = r->prog_lit ? load_program("shaders/ui.glsl", is_es) : 0;
+    if (!r->prog_ui) {
+        bs_render_shutdown(r);
+        return -1;
+    }
 #define U(name) r->u_##name = glGetUniformLocation(r->prog_lit, "u_" #name)
     U(mvp); U(model); U(color); U(light_dir); U(light_color); U(ambient); U(eye);
+    U(nlights); U(lpos); U(lcolor); U(lrange);
 #undef U
+    r->u_screen = glGetUniformLocation(r->prog_ui, "u_screen");
+    r->u_tex = glGetUniformLocation(r->prog_ui, "u_tex");
+    glGenVertexArrays(1, &r->ui_vao);
+    glBindVertexArray(r->ui_vao);
+    glGenBuffers(1, &r->ui_vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, r->ui_vbo);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(bs_vert2d), (void *)0);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(bs_vert2d), (void *)(sizeof(float) * 2));
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(bs_vert2d), (void *)(sizeof(float) * 4));
+    glBindVertexArray(0);
+    static const unsigned char white[4] = {255, 255, 255, 255};
+    glGenTextures(1, &r->white_tex);
+    glBindTexture(GL_TEXTURE_2D, r->white_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
     glGenTextures(1, &r->color_tex);
     glBindTexture(GL_TEXTURE_2D, r->color_tex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
@@ -111,6 +134,10 @@ void bs_render_shutdown(bs_renderer *r) {
     if (r->depth_rb) glDeleteRenderbuffers(1, &r->depth_rb);
     if (r->color_tex) glDeleteTextures(1, &r->color_tex);
     if (r->prog_lit) glDeleteProgram(r->prog_lit);
+    if (r->prog_ui) glDeleteProgram(r->prog_ui);
+    if (r->ui_vbo) glDeleteBuffers(1, &r->ui_vbo);
+    if (r->ui_vao) glDeleteVertexArrays(1, &r->ui_vao);
+    if (r->white_tex) glDeleteTextures(1, &r->white_tex);
     SDL_zerop(r);
 }
 
@@ -139,6 +166,56 @@ void bs_render_release_mesh(bs_mesh *m) {
     m->vao = m->vbo = m->ibo = 0;
 }
 
+void bs_render_release_texture(bs_texture *t) {
+    if (!t->gl) return;
+    glDeleteTextures(1, &t->gl);
+    t->gl = 0;
+}
+
+static void bind_texture(bs_renderer *r, bs_texture *t) {
+    if (!t) {
+        glBindTexture(GL_TEXTURE_2D, r->white_tex);
+        return;
+    }
+    if (!t->gl) {
+        glGenTextures(1, &t->gl);
+        glBindTexture(GL_TEXTURE_2D, t->gl);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t->w, t->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, t->pixels);
+        t->dirty = 0;
+    }
+    glBindTexture(GL_TEXTURE_2D, t->gl);
+    if (t->dirty) {
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->w, t->h, GL_RGBA, GL_UNSIGNED_BYTE, t->pixels);
+        t->dirty = 0;
+    }
+}
+
+static void draw_2d(bs_renderer *r, bs_scene *s) {
+    r->last_quads = s->nverts / 6;
+    if (!s->nverts) return;
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glUseProgram(r->prog_ui);
+    glUniform2f(r->u_screen, (float)r->w, (float)r->h);
+    glUniform1i(r->u_tex, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindVertexArray(r->ui_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, r->ui_vbo);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(sizeof(bs_vert2d) * s->nverts), s->verts, GL_STREAM_DRAW);
+    for (int i = 0; i < s->ncmds; i++) {
+        bind_texture(r, s->cmds[i].tex);
+        glDrawArrays(GL_TRIANGLES, s->cmds[i].first, s->cmds[i].count);
+    }
+    glBindVertexArray(0);
+    glDisable(GL_BLEND);
+}
+
 void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
     glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
     glViewport(0, 0, r->w, r->h);
@@ -152,6 +229,18 @@ void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
     glUniform3f(r->u_light_color, s->light_color.x, s->light_color.y, s->light_color.z);
     glUniform3f(r->u_ambient, s->ambient.x, s->ambient.y, s->ambient.z);
     glUniform3f(r->u_eye, s->eye.x, s->eye.y, s->eye.z);
+    float lp[3 * BS_MAX_POINT_LIGHTS], lc[3 * BS_MAX_POINT_LIGHTS], lr[BS_MAX_POINT_LIGHTS];
+    for (int i = 0; i < s->nlights; i++) {
+        SDL_memcpy(&lp[i * 3], &s->lights[i].pos, sizeof(float) * 3);
+        SDL_memcpy(&lc[i * 3], &s->lights[i].color, sizeof(float) * 3);
+        lr[i] = s->lights[i].range;
+    }
+    glUniform1i(r->u_nlights, s->nlights);
+    if (s->nlights) {
+        glUniform3fv(r->u_lpos, s->nlights, lp);
+        glUniform3fv(r->u_lcolor, s->nlights, lc);
+        glUniform1fv(r->u_lrange, s->nlights, lr);
+    }
     for (int i = 0; i < s->count; i++) {
         bs_draw_item *it = &s->items[i];
         if (!it->mesh->vao) upload(it->mesh);
@@ -164,6 +253,7 @@ void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
     }
     glBindVertexArray(0);
     r->last_draws = s->count;
+    draw_2d(r, s);
     bs_scene_clear(s);
 
     /* nearest-neighbor upscale into the letterboxed window area */
@@ -182,4 +272,15 @@ void bs_render_read_pixel(bs_renderer *r, int x, int y, unsigned char rgba[4]) {
     glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
     glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+int bs_render_screenshot(bs_renderer *r, const char *path) {
+    unsigned char *px = SDL_malloc((size_t)r->w * (size_t)r->h * 4);
+    glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, r->w, r->h, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    int rc = bs_image_write_png(path, r->w, r->h, px, 1);
+    SDL_free(px);
+    return rc;
 }

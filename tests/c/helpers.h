@@ -3,6 +3,11 @@
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include "platform/gl.h"
+#include "core/input.h"
+#include "audio/mixer.h"
+
+static bs_input g_in;
+static bs_mixer g_mx;
 
 #define FIX(p) BS_SOURCE_DIR "/tests/c/fixtures/" p
 

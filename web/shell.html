@@ -20,7 +20,14 @@
     setStatus: function (t) { statusEl.textContent = t; statusEl.style.display = t ? 'block' : 'none'; },
     monitorRunDependencies: function (left) { if (!left) Module.setStatus(''); },
     print: function (t) { console.log(t); },
-    printErr: function (t) { console.warn(t); }
+    printErr: function (t) { console.warn(t); },
+    preRun: [function () {
+      // Saves live in IndexedDB so they survive page reloads.
+      FS.mkdir('/save');
+      FS.mount(IDBFS, {}, '/save');
+      addRunDependency('syncfs');
+      FS.syncfs(true, function (e) { if (e) console.warn('save load failed', e); removeRunDependency('syncfs'); });
+    }]
   };
   window.addEventListener('error', function () { Module.setStatus('Something went wrong – see the browser console.'); });
 </script>

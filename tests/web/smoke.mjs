@@ -21,14 +21,15 @@ const server = http.createServer((req, res) => {
 const url = `http://127.0.0.1:${server.address().port}/index.html`;
 
 // Red channel of a 1x1 PNG (any filter is a no-op on a single pixel with zero neighbours).
-function centreRed(png) {
+function centreBrightness(png) {
   const idat = [];
   for (let o = 8; o < png.length;) {
     const len = png.readUInt32BE(o), type = png.toString('ascii', o + 4, o + 8);
     if (type === 'IDAT') idat.push(png.subarray(o + 8, o + 8 + len));
     o += 12 + len;
   }
-  return zlib.inflateSync(Buffer.concat(idat))[1];
+  const px = zlib.inflateSync(Buffer.concat(idat));
+  return px[1] + px[2] + px[3];
 }
 
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
@@ -45,11 +46,22 @@ async function run(name, contextOptions) {
   await page.waitForTimeout(1500);
   // Sample the composited page (WebGL buffers are not readable after presenting).
   const vp = page.viewportSize();
-  const lit = centreRed(await page.screenshot({ clip: { x: vp.width / 2, y: vp.height / 2, width: 1, height: 1 } }));
+  const lit = centreBrightness(await page.screenshot({ clip: { x: vp.width / 2, y: vp.height / 2, width: 1, height: 1 } }));
+  if (contextOptions.hasTouch) {
+    // A tap switches the game to on-screen controls: the "Use" button appears bottom right.
+    // centre of the "Use" button (internal 440,188 in the 480x270 image), letterbox aware
+    const sc = Math.min(vp.width / 480, vp.height / 270);
+    const probe = { x: Math.floor((vp.width - 480 * sc) / 2 + 440 * sc), y: Math.floor((vp.height - 270 * sc) / 2 + 180 * sc), width: 1, height: 1 };
+    const before = centreBrightness(await page.screenshot({ clip: probe }));
+    await page.touchscreen.tap(vp.width * 0.3, vp.height * 0.5);
+    await page.waitForTimeout(500);
+    const after = centreBrightness(await page.screenshot({ clip: probe }));
+    if (after === before) fail(`${name}: touch controls did not appear after a tap`);
+  }
   if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`) });
-  if (lit < 40) fail(`${name}: centre of the canvas is not lit (red ${lit})`);
+  if (lit < 60) fail(`${name}: centre of the canvas is too dark (rgb sum ${lit})`);
   else if (errors.length) fail(`${name}: console errors:\n  ${errors.join('\n  ')}`);
-  else console.log(`${name}: ok (centre red ${lit})`);
+  else console.log(`${name}: ok (centre rgb sum ${lit})`);
   await ctx.close();
 }
 
