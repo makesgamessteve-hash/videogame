@@ -44,9 +44,10 @@ end
 
 -- A scratch cart for code from the books ("Try it"); it is not saved unless the player saves it.
 function kos.load_playground(code, lang)
-  kos.cart = { id = "playground", source = "playground", lang = lang == "asm" and "asm" or "python",
+  lang = cart.FILES[lang] and lang ~= "blocks" and lang or "python"
+  kos.cart = { id = "playground", source = "playground", lang = lang,
                info = { title = "Playground", language = lang }, levels = {}, code = code }
-  kos.cart.code_file = kos.cart.lang == "asm" and "main.asm" or "main.py"
+  kos.cart.code_file = cart.FILES[lang]
   kos.editor = editor.new(code, kos.cart.lang)
   kos.view = "editor"
   status(i18n.t("os.welcome"))
@@ -73,6 +74,7 @@ end
 
 local function show_error(err, line, where, block)
   kos.view = kos.code_view()
+  err = i18n.error(err)
   if kos.view == "blocks" then
     kos.editor:mark_error(block or (line and kos.cart.compiled and kos.cart.compiled.map[line]))
     status(err, BAD)

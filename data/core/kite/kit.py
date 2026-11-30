@@ -32,6 +32,10 @@ def play(name, freq, dur, wave):
         sfx(freq, dur, wave)
 
 
+def same(a, b):
+    return a == b
+
+
 def say(text):
     game.message = text
     game.message_timer = 120

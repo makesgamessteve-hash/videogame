@@ -5,6 +5,8 @@
 #include "kite/python.h"
 #include "kite/asm.h"
 #include "kite/kjson.h"
+#include "kite/cc.h"
+#include "kite/scheme.h"
 #include "render/voxel.h"
 #include <SDL3/SDL.h>
 
@@ -28,6 +30,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     int p = kite_compile_python(vm, src, err, sizeof err, &line);
 #elif FUZZ_TARGET == 1
     int p = kite_assemble(vm, src, err, sizeof err, &line);
+#elif FUZZ_TARGET == 4
+    static const char header[] = "typedef struct thing { float x, y; int hp; } thing;\nextern thing *player;\n"
+                                 "void say(const char *s);\n#define TILE 16\nenum { LEFT, RIGHT };\n";
+    int p = kite_compile_c(vm, header, src, err, sizeof err, &line);
+#elif FUZZ_TARGET == 5
+    int p = kite_compile_scheme(vm, src, err, sizeof err, &line);
 #else
     kv out;
     int p = -1;

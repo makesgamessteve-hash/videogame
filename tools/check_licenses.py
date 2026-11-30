@@ -3,7 +3,7 @@
 import pathlib, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent / "data"
-code = {".lua", ".glsl", ".md", ".py", ".asm", ".blocks"}  # source code: MIT
+code = {".lua", ".glsl", ".md", ".py", ".asm", ".blocks", ".c", ".h", ".scm"}  # source code: MIT
 manifests = "".join(p.read_text(encoding="utf-8") for p in root.rglob("CREDITS*.md"))
 missing = [str(p.relative_to(root)) for p in sorted(root.rglob("*"))
            if p.is_file() and p.suffix not in code and p.name not in manifests]

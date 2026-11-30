@@ -317,15 +317,16 @@ char *kite_disassemble(const kvm *vm, int pi) {
         case OP_GETATTR: SDL_snprintf(line, sizeof line, "    GETATTR R%d, R%d.%s", a, b, KSTR(p->k[c])->s); break;
         case OP_SETATTR: SDL_snprintf(line, sizeof line, "    SETATTR R%d.%s, R%d", a, KSTR(p->k[b])->s, c); break;
         case OP_JMP: case OP_JSR: SDL_snprintf(line, sizeof line, "    %s L%d", kop_name(op), i + 1 + K_SBX(ins)); break;
-        case OP_JZ: case OP_JNZ: SDL_snprintf(line, sizeof line, "    %s R%d, L%d", kop_name(op), a, i + 1 + K_SBX(ins)); break;
+        case OP_JZ: case OP_JNZ: case OP_JF: SDL_snprintf(line, sizeof line, "    %s R%d, L%d", kop_name(op), a, i + 1 + K_SBX(ins)); break;
         case OP_CLOSURE: SDL_snprintf(line, sizeof line, "    CLOSURE R%d, %s", a, vm->protos[K_BX(ins)].name); break;
-        case OP_CALL: SDL_snprintf(line, sizeof line, "    CALL R%d, %d", a, b); break;
+        case OP_CALL: case OP_TAILCALL: SDL_snprintf(line, sizeof line, "    %s R%d, %d", kop_name(op), a, b); break;
         case OP_RET: SDL_snprintf(line, sizeof line, b ? "    RET R%d" : "    RET", a); break;
         case OP_LOADBOOL: SDL_snprintf(line, sizeof line, "    LOADBOOL R%d, %s", a, b ? "True" : "False"); break;
         case OP_NEWLIST: case OP_NEWDICT: SDL_snprintf(line, sizeof line, "    %s R%d, R%d, %d", kop_name(op), a, b, c); break;
         case OP_NOP: case OP_RTS: case OP_FRAME: case OP_HALT: SDL_snprintf(line, sizeof line, "    %s", kop_name(op)); break;
         case OP_LOADNIL: case OP_PUSH: case OP_POP: SDL_snprintf(line, sizeof line, "    %s R%d", kop_name(op), a); break;
-        case OP_MOVE: case OP_NOT: case OP_NEG: case OP_LEN: case OP_ITER: case OP_LOAD: case OP_STORE:
+        case OP_GETUP: SDL_snprintf(line, sizeof line, "    GETUP R%d, %d", a, b); break;
+        case OP_MOVE: case OP_NOT: case OP_NEG: case OP_LEN: case OP_ITER: case OP_LOAD: case OP_STORE: case OP_CAPTURE:
             SDL_snprintf(line, sizeof line, "    %s R%d, R%d", kop_name(op), a, b);
             break;
         default: SDL_snprintf(line, sizeof line, "    %s R%d, R%d, R%d", kop_name(op), a, b, c); break;

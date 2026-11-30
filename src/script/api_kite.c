@@ -81,10 +81,14 @@ static int m_json(lua_State *L) {
 }
 
 static int m_load(lua_State *L) {
-    static const char *langs[] = {"python", "asm", NULL};
+    static const char *langs[] = {"python", "asm", "c", "scheme", NULL};
     kite_machine *m = check_m(L);
     int lang = luaL_checkoption(L, 2, "python", langs);
+    char *header = lang == KL_C ? bs_vfs_read("kite/kite.h", NULL) : NULL;
+    m->c_header = header;
     lua_pushboolean(L, kite_machine_load(m, (kite_lang)lang, luaL_checkstring(L, 3), lua_toboolean(L, 4)) == 0);
+    m->c_header = NULL;
+    SDL_free(header);
     return 1;
 }
 

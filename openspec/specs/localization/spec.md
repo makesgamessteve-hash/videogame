@@ -23,3 +23,10 @@ The game SHALL start in the system language when it is German or English (Englis
 #### Scenario: German system
 - **WHEN** the operating system's preferred language is German
 - **THEN** the game starts in German
+
+### Requirement: Translated error messages
+When the game language is German, error messages from the KITE-16 compilers and VM SHALL be shown in German where a translation exists, and in English otherwise.
+
+#### Scenario: German error
+- **WHEN** a German player forgets a ';' in C
+- **THEN** the KITE shows "Hier fehlt ';'"

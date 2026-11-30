@@ -30,6 +30,8 @@ static size_t obj_free(kobj *o) {
         SDL_free(((kdict *)o)->vals);
         break;
     case KT_BOUND: n = sizeof(kbound); break;
+    case KT_PAIR: n = sizeof(kpair); break;
+    case KT_CLOS: n = sizeof(kclos) + sizeof(kv) * (size_t)((kclos *)o)->cap; SDL_free(((kclos *)o)->env); break;
     default: n = sizeof(kiter); break;
     }
     SDL_free(o);
@@ -168,6 +170,27 @@ kv kiter_new(kheap *h, kv src, int64_t pos, int64_t end, int64_t step) {
     return kv_obj(KT_ITER, it);
 }
 
+kv kpair_new(kheap *h, kv car, kv cdr) {
+    kpair *p = alloc(h, KT_PAIR, sizeof(kpair));
+    p->car = car;
+    p->cdr = cdr;
+    return kv_obj(KT_PAIR, p);
+}
+
+kv kclos_new(kheap *h, int proto) {
+    kclos *c = alloc(h, KT_CLOS, sizeof(kclos));
+    c->proto = proto;
+    return kv_obj(KT_CLOS, c);
+}
+
+void kclos_push(kclos *c, kv v) {
+    if (c->n == c->cap) {
+        c->cap = c->cap ? c->cap * 2 : 4;
+        c->env = SDL_realloc(c->env, sizeof(kv) * (size_t)c->cap);
+    }
+    c->env[c->n++] = v;
+}
+
 int kv_truthy(kv v) {
     switch (v.t) {
     case KT_NIL: return 0;
@@ -201,6 +224,7 @@ int kv_equal(kv a, kv b) {
         return 1;
     }
     case KT_FUNC: case KT_NATIVE: return a.u.i == b.u.i;
+    case KT_PAIR: return a.u.o == b.u.o || (kv_equal(KPAIR(a)->car, KPAIR(b)->car) && kv_equal(KPAIR(a)->cdr, KPAIR(b)->cdr));
     default: return a.u.o == b.u.o;
     }
 }
@@ -218,7 +242,7 @@ uint32_t kv_hash(kv v) {
 
 const char *kv_type_name(kv v) {
     static const char *names[] = {"None", "bool", "int", "float", "str", "list", "dict", "object",
-                                  "function", "function", "method", "iterator"};
+                                  "function", "function", "method", "iterator", "function", "pair"};
     return names[v.t];
 }
 
@@ -247,6 +271,18 @@ void kv_format(kv v, char *buf, size_t size, int repr) {
             kv_format(KLIST(v)->a[i], buf, size, 1);
         }
         put(buf, size, "]");
+        break;
+    }
+    case KT_PAIR: {
+        put(buf, size, "(");
+        for (kv x = v; SDL_strlen(buf) < size - 1;) {
+            kv_format(KPAIR(x)->car, buf, size, 1);
+            x = KPAIR(x)->cdr;
+            if (x.t == KT_NIL) break;
+            if (x.t != KT_PAIR) { put(buf, size, " . "); kv_format(x, buf, size, 1); break; }
+            put(buf, size, " ");
+        }
+        put(buf, size, ")");
         break;
     }
     case KT_DICT: case KT_OBJ: {
@@ -283,6 +319,8 @@ void kv_mark(kv v) {
         break;
     case KT_BOUND: kv_mark(((kbound *)o)->self); break;
     case KT_ITER: kv_mark(((kiter *)o)->src); break;
+    case KT_CLOS: for (int i = 0; i < ((kclos *)o)->n; i++) kv_mark(((kclos *)o)->env[i]); break;
+    case KT_PAIR: kv_mark(((kpair *)o)->car); kv_mark(((kpair *)o)->cdr); break;
     default: break;
     }
 }

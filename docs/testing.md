@@ -6,7 +6,7 @@
 | Lua tests | `tests/lua/test_*.lua`, run inside the engine: `bytestorm --headless --test tests/lua` | engine-measured ≥95% lines of `data/**.lua` (`tools/lua_coverage.py`) |
 | Game scenarios | `tests/game/scenario_*.lua`, run with `bytestorm --headless --scenario <file>`: a coroutine drives the real game frame by frame (inject input, inspect state, `T.shot()` screenshots into `$BS_SHOTS`) | exit code 0, Lua coverage merged |
 | Doc-tests | `tests/lua/test_books.lua`: every code example of every book (EN + DE) compiles, runs 5 frames and fits the page | part of `lua_unit` |
-| Fidelity | `tools/fidelity.py`: every KITE Python file is valid CPython syntax | `check.sh` |
+| Fidelity | `tools/fidelity.py`: KITE Python (incl. compiled Blocks samples) is valid CPython; KITE C (carts + book examples) compiles with gcc against `kite.h`; KITE Scheme loads in chibi-scheme | `check.sh` |
 | Fuzzing | `tests/fuzz/`: libFuzzer on the Python compiler, assembler, JSON and `.vox` reader | CI job, 60 s each |
 | Smoke | `bytestorm --headless --frames 120` on Mesa llvmpipe (SDL offscreen driver) | exit code 0 |
 | Web | `tests/web/smoke.mjs`: headless Chromium (desktop + phone emulation) checks the canvas renders | exit code 0 |

@@ -10,6 +10,9 @@ typedef enum {
     OP_JMP, OP_JZ, OP_JNZ, OP_CALL, OP_RET, OP_NEWLIST, OP_NEWDICT, OP_GETI, OP_SETI,
     OP_GETATTR, OP_SETATTR, OP_ITER, OP_NEXT, OP_CLOSURE,
     OP_LOAD, OP_STORE, OP_PUSH, OP_POP, OP_JSR, OP_RTS, OP_FRAME, OP_HALT, OP_IN,
+    OP_CAPTURE, OP_GETUP, /* closures: add R[B] to the function in R[A]; R[A] = captured value B */
+    OP_JF,                /* jump if R[A] is exactly False (Scheme: everything else is true) */
+    OP_TAILCALL,          /* CALL that replaces the current function (Scheme loops); always followed by RET */
     OP_COUNT
 } kop;
 
@@ -35,6 +38,7 @@ typedef struct {
     kv *k;
     int nk, kcap;
     int nparams, nregs;
+    int strict;           /* C: no negative list positions */
     char (*regnames)[16]; /* debug names of registers (locals), nregs entries */
 } kproto;
 
@@ -48,7 +52,7 @@ typedef struct { const char *name; knative_fn fn; void *ud; } knative;
 
 typedef enum { KVM_READY, KVM_RUNNING, KVM_YIELDED, KVM_DONE, KVM_ERROR } kvm_state;
 
-typedef struct { int proto, pc, base, ret_reg; } kframe;
+typedef struct { int proto, pc, base, ret_reg; kclos *clos; } kframe;
 
 struct kvm {
     kheap heap;

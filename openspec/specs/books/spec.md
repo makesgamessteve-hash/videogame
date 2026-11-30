@@ -33,3 +33,10 @@ The bookshelf SHALL contain a *KITE Blocks* book in English and German. It SHALL
 #### Scenario: Read about blocks
 - **WHEN** the player opens the KITE Blocks book
 - **THEN** it explains events, player, looks, sound, control, variables, game and operator blocks
+
+### Requirement: C and Scheme books
+The bookshelf SHALL contain *KITE C* and *KITE Scheme* in English and German. Every example SHALL run on the KITE-16 and SHALL pass the real-language check.
+
+#### Scenario: Examples are real
+- **WHEN** the book examples are checked
+- **THEN** C examples compile with gcc and Scheme examples load in chibi-scheme

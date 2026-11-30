@@ -331,12 +331,55 @@ static void module(kvm *vm, const char *name, const char **names, knative_fn *fn
     kvm_set_global(vm, name, mod);
 }
 
+/* C integer division and remainder: truncate toward zero (Python floors). */
+static int c_int_args(kvm *vm, kv *a, int n, const char *op) {
+    if (n != 2 || (a[0].t != KT_INT && a[0].t != KT_BOOL) || (a[1].t != KT_INT && a[1].t != KT_BOOL))
+        return kvm_error(vm, "%s needs two whole numbers", op);
+    if (a[1].u.i == 0) return kvm_error(vm, "Division by zero");
+    return 0;
+}
+static int b_cdiv(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (c_int_args(vm, a, n, "/")) return -1;
+    *ret = kv_int(a[0].u.i / a[1].u.i);
+    return 0;
+}
+static int b_cmod(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (c_int_args(vm, a, n, "%")) return -1;
+    *ret = kv_int(a[0].u.i % a[1].u.i);
+    return 0;
+}
+
+/* Deep copy of lists and objects (for C arrays and structs, which are values). */
+static kv deep_copy(kvm *vm, kv v) {
+    if (v.t == KT_LIST) {
+        kv out = klist_new(&vm->heap, KLIST(v)->len);
+        for (int i = 0; i < KLIST(v)->len; i++) klist_push(&vm->heap, KLIST(out), deep_copy(vm, KLIST(v)->a[i]));
+        return out;
+    }
+    if (v.t == KT_OBJ) {
+        kv out = kdict_new(&vm->heap, KT_OBJ);
+        for (int i = 0; i < KDICT(v)->cap; i++)
+            if (KDICT(v)->keys[i].t != KT_NIL && KDICT(v)->keys[i].t != KT_BOOL) kdict_set(&vm->heap, KDICT(out), KDICT(v)->keys[i], deep_copy(vm, KDICT(v)->vals[i]));
+        return out;
+    }
+    return v;
+}
+
+/* _array(n, template): a list of n independent copies of template. */
+static int b_array(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (n != 2 || a[0].t != KT_INT || a[0].u.i < 0 || a[0].u.i > 65536) return kvm_error(vm, "Array size must be 0..65536");
+    *ret = klist_new(&vm->heap, (int)a[0].u.i);
+    for (int64_t i = 0; i < a[0].u.i; i++) klist_push(&vm->heap, KLIST(*ret), deep_copy(vm, a[1]));
+    return 0;
+}
+
 void kbuiltins_register(kvm *vm, unsigned seed) {
     g_seed = seed ? seed : 1;
     static const struct { const char *n; knative_fn f; } core[] = {
         {"print", b_print}, {"len", b_len}, {"range", b_range}, {"str", b_str}, {"int", b_int},
         {"float", b_float}, {"bool", b_bool}, {"abs", b_abs}, {"min", b_min}, {"max", b_max},
-        {"round", b_round}, {"list", b_list}, {"obj", b_obj}, {"type", b_type}};
+        {"round", b_round}, {"list", b_list}, {"obj", b_obj}, {"type", b_type},
+        {"_cdiv", b_cdiv}, {"_cmod", b_cmod}, {"_array", b_array}};
     for (size_t i = 0; i < SDL_arraysize(core); i++) kvm_native(vm, core[i].n, core[i].f, NULL);
     const char *rn[] = {"randint", "random", "choice"};
     knative_fn rf[] = {b_randint, b_random, b_choice};
@@ -345,4 +388,5 @@ void kbuiltins_register(kvm *vm, unsigned seed) {
     knative_fn mf[] = {m_sqrt_guard, m_sin, m_cos, m_floor, m_ceil, m_atan2};
     module(vm, "math", mn, mf, 6);
     kdict_set(&vm->heap, KDICT(kvm_get_global(vm, "math")), kvm_str(vm, "pi"), kv_float(3.141592653589793));
+    kscheme_register(vm);
 }

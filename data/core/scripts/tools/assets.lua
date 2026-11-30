@@ -328,6 +328,7 @@ gen.carts = {
   pixel_garden = function() return sheet(GARDEN, 2) end,
   garden_blocks = function() return sheet(GARDEN, 2) end,
   bug_catcher = function() return sheet(BUGS, 2) end,
+  fractal_forest = function() return sheet(GARDEN, 2) end,
 }
 
 -- ---- voxel models (MagicaVoxel .vox) ----

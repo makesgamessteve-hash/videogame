@@ -48,6 +48,21 @@ function i18n.t(key, params)
   return s
 end
 
+-- Error messages from the KITE-16 come in English; show them in the player's language when we can.
+local error_tables = {}
+function i18n.error(msg)
+  msg = tostring(msg)
+  if current == "en" then return msg end
+  if error_tables[current] == nil then
+    local src = bs.read("i18n/errors_" .. current .. ".lua")
+    error_tables[current] = src and assert(load(src, "@i18n/errors_" .. current .. ".lua", "t", {}))() or false
+  end
+  for _, e in ipairs(error_tables[current] or {}) do
+    if msg:find(e[1]) then return (msg:gsub(e[1], e[2], 1)) end
+  end
+  return msg
+end
+
 -- All keys of a language (for completeness tests).
 function i18n.keys(lang)
   local keys = {}

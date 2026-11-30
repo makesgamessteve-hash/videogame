@@ -4,7 +4,7 @@
 #include <stddef.h>
 /* KITE-16 values: small tagged unions; heap objects are tracked for mark & sweep GC. */
 typedef enum { KT_NIL, KT_BOOL, KT_INT, KT_FLOAT, KT_STR, KT_LIST, KT_DICT, KT_OBJ, KT_FUNC, KT_NATIVE,
-               KT_BOUND, KT_ITER } kt_type;
+               KT_BOUND, KT_ITER, KT_CLOS, KT_PAIR } kt_type;
 
 typedef struct kobj { uint8_t type, marked; struct kobj *next; } kobj;
 typedef struct { uint8_t t; union { int64_t i; double f; kobj *o; } u; } kv;
@@ -14,6 +14,9 @@ typedef struct { kobj h; int len, cap; kv *a; } klist;
 typedef struct { kobj h; int count, cap; kv *keys, *vals; } kdict;   /* also KT_OBJ (attribute bag) */
 typedef struct { kobj h; kv self; int method; } kbound;                /* builtin method bound to a value */
 typedef struct { kobj h; kv src; int64_t pos, end, step; } kiter;      /* range / list / dict-key / str */
+typedef struct { kobj h; int proto, n, cap; kv *env; } kclos;          /* function + captured values */
+typedef struct { kobj h; kv car, cdr; } kpair;                         /* Scheme cons cell; '() is None */
+#define KPAIR(v) ((kpair *)(v).u.o)
 
 typedef struct kheap {
     kobj *objects;
@@ -42,6 +45,9 @@ void   kdict_set(kheap *h, kdict *d, kv key, kv val);
 int    kdict_del(kdict *d, kv key);                /* 1 if removed */
 kv     kbound_new(kheap *h, kv self, int method);
 kv     kiter_new(kheap *h, kv src, int64_t pos, int64_t end, int64_t step);
+kv     kclos_new(kheap *h, int proto);
+kv     kpair_new(kheap *h, kv car, kv cdr);
+void   kclos_push(kclos *c, kv v);
 
 int      kv_truthy(kv v);
 int      kv_equal(kv a, kv b);

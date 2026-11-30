@@ -8,13 +8,13 @@ describe("books (doc-tests)", function()
     local count = 0
     for _, lang in ipairs({ "en", "de" }) do
       local books = book.load_all(lang)
-      expect(#books).to_be(7)
+      expect(#books).to_be(9)
       for _, b in ipairs(books) do
         for _, code in ipairs(b.codes) do
           for line in code.text:gmatch("[^\n]+") do
             if utf8.len(line) > book.WIDTH then error(b.file .. ": code line too long: " .. line) end
           end
-          local c = { info = { title = "doc" }, levels = {}, lang = code.lang == "asm" and "asm" or "python", code = code.text }
+          local c = { info = { title = "doc" }, levels = {}, lang = code.lang, code = code.text }
           local ok, err, l = cart.boot(m, c)
           if not ok then error(lang .. "/" .. b.file .. ": " .. err .. " (line " .. tostring(l) .. ")\n" .. code.text) end
           for _ = 1, 5 do m:frame({}) end

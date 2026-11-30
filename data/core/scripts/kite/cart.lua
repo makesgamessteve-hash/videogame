@@ -6,6 +6,9 @@ local i18n = require("i18n")
 
 local cart = {}
 
+-- Languages and their default code file.
+cart.FILES = { python = "main.py", asm = "main.asm", blocks = "main.blocks", c = "main.c", scheme = "main.scm" }
+
 local function reader(source)
   if source == "user" then return bs.user_read end
   return bs.read
@@ -31,8 +34,8 @@ function cart.read(id, source)
   local info, err = json.decode(text)
   if type(info) ~= "table" then return nil, "cart.json: " .. tostring(err) end
   local c = { id = id, source = source, info = info, info_text = text, levels = {} }
-  c.lang = (info.language == "asm" or info.language == "blocks") and info.language or "python"
-  c.code_file = info.code or ({ asm = "main.asm", blocks = "main.blocks" })[c.lang] or "main.py"
+  c.lang = cart.FILES[info.language] and info.language or "python"
+  c.code_file = info.code or cart.FILES[c.lang]
   c.code = read(base .. c.code_file) or ""
   c.sprites = info.sprites and read(base .. info.sprites)
   for _, name in ipairs(info.levels or {}) do
@@ -68,6 +71,11 @@ function cart.boot(m, c, code)
     local _, err, line = m:status()
     return false, "Game Kit: " .. err, line
   end
+  local prelude = c.lang == "scheme" and bs.read("kite/prelude.scm")
+  if prelude and not m:load("scheme", prelude, true) then
+    local _, err, line = m:status()
+    return false, "Game Kit: " .. err, line
+  end
   code = code or c.code
   if c.lang == "blocks" then
     -- blocks become Python first; c.compiled keeps the line -> block map for errors
@@ -77,7 +85,7 @@ function cart.boot(m, c, code)
     if not result then return false, i18n.t(key), nil, block end
     c.compiled, code = result, result.code
   end
-  if not m:load(c.lang == "asm" and "asm" or "python", code) then
+  if not m:load(c.lang == "blocks" and "python" or c.lang, code) then
     local _, err, line = m:status()
     return false, err, line
   end

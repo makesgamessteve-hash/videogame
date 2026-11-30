@@ -23,3 +23,14 @@ Writing a colour number to addresses 0x8000 + y·240 + x SHALL set that pixel of
 #### Scenario: Poke a pixel
 - **WHEN** an assembler program stores 8 at address 32768
 - **THEN** the top-left pixel shows palette colour 8
+
+### Requirement: Closures and tail calls
+The VM SHALL support function values that carry captured values, a jump that only treats the false value as false, and a tail call that reuses the current frame.
+
+#### Scenario: Captured value
+- **WHEN** a closure is created with a captured value and called later
+- **THEN** it can read that value
+
+#### Scenario: Tail call
+- **WHEN** a function tail-calls itself many times
+- **THEN** the number of frames stays the same

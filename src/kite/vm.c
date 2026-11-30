@@ -9,7 +9,8 @@ static const char *op_names[OP_COUNT] = {
     "EQ", "NE", "LT", "LE", "GT", "GE", "NOT", "NEG", "LEN",
     "JMP", "JZ", "JNZ", "CALL", "RET", "NEWLIST", "NEWDICT", "GETI", "SETI",
     "GETATTR", "SETATTR", "ITER", "NEXT", "CLOSURE",
-    "LOAD", "STORE", "PUSH", "POP", "JSR", "RTS", "FRAME", "HALT", "IN"};
+    "LOAD", "STORE", "PUSH", "POP", "JSR", "RTS", "FRAME", "HALT", "IN",
+    "CAPTURE", "GETUP", "JF", "TAILCALL"};
 
 const char *kop_name(kop op) { return op < OP_COUNT ? op_names[op] : "?"; }
 
@@ -137,6 +138,8 @@ void kvm_gc(kvm *vm) {
     }
     for (int i = 0; i < top && i < KITE_STACK; i++) kv_mark(vm->stack[i]);
     for (int i = 0; i < vm->npstack; i++) kv_mark(vm->pstack[i]);
+    for (int i = 0; i < vm->nframes; i++)
+        if (vm->frames[i].clos) kv_mark(kv_obj(KT_CLOS, vm->frames[i].clos));
     for (int p = 0; p < vm->nprotos; p++)
         for (int i = 0; i < vm->protos[p].nk; i++) kv_mark(vm->protos[p].k[i]);
     kheap_sweep(&vm->heap);
@@ -146,7 +149,7 @@ static int push_frame(kvm *vm, int proto, int base, int ret_reg) {
     if (vm->nframes == KITE_FRAMES || base + vm->protos[proto].nregs >= KITE_STACK)
         return kvm_error(vm, "Too many functions inside each other (endless recursion?)");
     for (int i = vm->protos[proto].nparams; i < vm->protos[proto].nregs; i++) vm->stack[base + i] = KNIL;
-    vm->frames[vm->nframes++] = (kframe){proto, 0, base, ret_reg};
+    vm->frames[vm->nframes++] = (kframe){proto, 0, base, ret_reg, NULL};
     return 0;
 }
 
@@ -233,7 +236,8 @@ static int compare(kvm *vm, kop op, kv a, kv b, kv *out) {
 
 static int index_of(kvm *vm, int64_t len, kv idx, int64_t *out) {
     if (idx.t != KT_INT && idx.t != KT_BOOL) return kvm_error(vm, "List positions must be whole numbers, not %s", kv_type_name(idx));
-    int64_t i = idx.u.i < 0 ? idx.u.i + len : idx.u.i;
+    int strict = vm->nframes && vm->protos[vm->frames[vm->nframes - 1].proto].strict;
+    int64_t i = idx.u.i < 0 && !strict ? idx.u.i + len : idx.u.i;
     if (i < 0 || i >= len) return kvm_error(vm, "Position %lld is outside the list (length %lld)", (long long)idx.u.i, (long long)len);
     *out = i;
     return 0;
@@ -331,12 +335,15 @@ static int get_attr(kvm *vm, kv o, kv name, kv *out) {
 /* Call value fn whose arguments are at stack[base+1..]; result goes to stack[ret_abs] (or frame). */
 static int call_value(kvm *vm, kv fn, int abs_a, int nargs) {
     kv *args = &vm->stack[abs_a + 1], ret = KNIL;
-    if (fn.t == KT_FUNC) {
-        kproto *p = &vm->protos[fn.u.i];
+    if (fn.t == KT_FUNC || fn.t == KT_CLOS) {
+        int proto = fn.t == KT_FUNC ? (int)fn.u.i : ((kclos *)fn.u.o)->proto;
+        kproto *p = &vm->protos[proto];
         if (nargs != p->nparams)
             return kvm_error(vm, "%s() needs %d argument(s) but got %d", p->name, p->nparams, nargs);
-        int caller_base = vm->frames[vm->nframes - 1].base;
-        return push_frame(vm, (int)fn.u.i, abs_a + 1, abs_a - caller_base);
+        int caller_base = vm->nframes ? vm->frames[vm->nframes - 1].base : 0;
+        if (push_frame(vm, proto, abs_a + 1, abs_a - caller_base) != 0) return -1;
+        vm->frames[vm->nframes - 1].clos = fn.t == KT_CLOS ? (kclos *)fn.u.o : NULL;
+        return 0;
     }
     int rc;
     if (fn.t == KT_NATIVE) {
@@ -355,6 +362,13 @@ static int call_value(kvm *vm, kv fn, int abs_a, int nargs) {
     vm->stack[abs_a] = ret;
     if (rc == KITE_YIELD) vm->state = KVM_YIELDED;
     return 0;
+}
+
+static void do_ret(kvm *vm, kframe *f, kv r) {
+    int ret_reg = f->ret_reg;
+    vm->nframes--;
+    if (vm->nframes > vm->host_depth && ret_reg >= 0) vm->stack[vm->frames[vm->nframes - 1].base + ret_reg] = r;
+    else vm->stack[f->base - 1 >= 0 ? f->base - 1 : 0] = r;
 }
 
 kvm_state kvm_run(kvm *vm, long budget) {
@@ -427,12 +441,24 @@ kvm_state kvm_run(kvm *vm, long budget) {
         case OP_JZ: if (!kv_truthy(R[a])) f->pc += K_SBX(ins); break;
         case OP_JNZ: if (kv_truthy(R[a])) f->pc += K_SBX(ins); break;
         case OP_CALL: call_value(vm, R[a], f->base + a, b); break;
-        case OP_RET: {
-            kv r = b ? R[a] : KNIL;
-            int ret_reg = f->ret_reg;
-            vm->nframes--;
-            if (vm->nframes > vm->host_depth && ret_reg >= 0) vm->stack[vm->frames[vm->nframes - 1].base + ret_reg] = r;
-            else vm->stack[f->base - 1 >= 0 ? f->base - 1 : 0] = r;
+        case OP_RET: do_ret(vm, f, b ? R[a] : KNIL); break;
+        case OP_JF: if (R[a].t == KT_BOOL && !R[a].u.i) f->pc += K_SBX(ins); break;
+        case OP_TAILCALL: {
+            kv fn = R[a];
+            if ((fn.t == KT_FUNC || fn.t == KT_CLOS) && f->base > 0 && vm->nframes > vm->host_depth) {
+                int proto = fn.t == KT_FUNC ? (int)fn.u.i : ((kclos *)fn.u.o)->proto;
+                kproto *np = &vm->protos[proto];
+                if (b != np->nparams) { kvm_error(vm, "%s() needs %d argument(s) but got %d", np->name, np->nparams, b); break; }
+                if (f->base + np->nregs >= KITE_STACK) { kvm_error(vm, "Out of stack"); break; }
+                kv *dst = &vm->stack[f->base - 1];
+                for (int i = 0; i <= b; i++) dst[i] = R[a + i];
+                for (int i = np->nparams; i < np->nregs; i++) R[i] = KNIL;
+                f->proto = proto;
+                f->pc = 0;
+                f->clos = fn.t == KT_CLOS ? (kclos *)fn.u.o : NULL;
+            } else {
+                call_value(vm, fn, f->base + a, b); /* natives: a plain call; the RET after it returns */
+            }
             break;
         }
         case OP_NEWLIST:
@@ -460,6 +486,15 @@ kvm_state kvm_run(kvm *vm, long budget) {
             break;
         }
         case OP_CLOSURE: R[a].t = KT_FUNC; R[a].u.i = K_BX(ins); break;
+        case OP_CAPTURE:
+            if (R[a].t == KT_FUNC) R[a] = kclos_new(&vm->heap, (int)R[a].u.i);
+            if (R[a].t != KT_CLOS) { kvm_error(vm, "CAPTURE needs a function"); break; }
+            kclos_push((kclos *)R[a].u.o, R[b]);
+            break;
+        case OP_GETUP:
+            if (!f->clos || b >= f->clos->n) { kvm_error(vm, "GETUP %d: no such captured value", b); break; }
+            R[a] = f->clos->env[b];
+            break;
         case OP_LOAD: case OP_STORE: {
             kv addr = K_OP(ins) == OP_LOAD ? R[b] : R[a];
             if (addr.t != KT_INT || addr.u.i < 0 || addr.u.i >= KITE_RAM) {
@@ -518,7 +553,7 @@ kvm_state kvm_run(kvm *vm, long budget) {
 }
 
 int kvm_call(kvm *vm, kv fn, kv *args, int nargs, kv *ret, long budget) {
-    if (fn.t != KT_FUNC) {
+    if (fn.t != KT_FUNC && fn.t != KT_CLOS) {
         kvm_error(vm, "%s is not a function", kv_type_name(fn));
         return -1;
     }

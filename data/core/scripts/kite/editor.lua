@@ -8,7 +8,13 @@ local KEYWORDS = {
   asm = {"MOV", "ADD", "SUB", "MUL", "DIV", "IDIV", "MOD", "POW", "JMP", "JZ", "JNZ", "JEQ", "JNE", "JLT", "JLE",
          "JGT", "JGE", "SYS", "CALL", "LOAD", "STORE", "PUSH", "POP", "JSR", "RTS", "FRAME", "HALT", "NOT", "NEG",
          "LEN", "EQ", "NE", "LT", "LE", "GT", "GE", "NOP", "GETI", "SETI", "NEWLIST", "LOADK"},
+  c = {"int", "float", "double", "char", "bool", "void", "struct", "enum", "typedef", "const", "if", "else", "while",
+       "for", "do", "return", "break", "continue", "switch", "case", "default", "true", "false", "NULL", "include",
+       "define", "unsigned", "extern"},
+  scheme = {"define", "lambda", "if", "cond", "else", "let", "letrec", "begin", "set", "quote", "and", "or", "when",
+            "unless", "case", "not"},
 }
+local COMMENT = { asm = ";", scheme = ";", c = "//" }
 local KW = {}
 for lang, list in pairs(KEYWORDS) do
   KW[lang] = {}
@@ -147,12 +153,12 @@ end
 -- Split a line into coloured pieces {text, colour}.
 function editor:highlight(line)
   local out, c = {}, editor.colors
-  local comment = self.lang == "asm" and ";" or "#"
+  local comment = COMMENT[self.lang] or "#"
   local i = 1
   while i <= #line do
     local ch = line:sub(i, i)
     local piece, color
-    if ch == comment then
+    if line:sub(i, i + #comment - 1) == comment then
       piece, color = line:sub(i), c.comment
     elseif ch == '"' or ch == "'" then
       local j = line:find(ch, i + 1, true) or #line
@@ -161,7 +167,7 @@ function editor:highlight(line)
       piece, color = line:match("^[%x%.xX]+", i), c.number
     elseif ch:match("[%a_]") then
       piece = line:match("^[%w_]+", i)
-      color = KW[self.lang][piece] and c.keyword or c.text
+      color = (KW[self.lang] or KW.python)[piece] and c.keyword or c.text
     else
       piece, color = ch, c.text
     end

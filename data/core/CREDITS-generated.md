@@ -7,6 +7,7 @@ License: CC BY 4.0, Copyright (c) 2026 Steve (see LICENSE-ASSETS.md).
 |---|---|
 | `carts/bug_catcher/sprites.png` | `carts/bug_catcher` |
 | `carts/dungeon_dash/sprites.png` | `carts/dungeon_dash` |
+| `carts/fractal_forest/sprites.png` | `carts/fractal_forest` |
 | `carts/garden_blocks/sprites.png` | `carts/garden_blocks` |
 | `carts/pixel_garden/sprites.png` | `carts/pixel_garden` |
 | `library/instruments.json` | `library` |
