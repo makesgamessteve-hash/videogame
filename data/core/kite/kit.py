@@ -14,6 +14,7 @@ game.score = 0
 game.message = ""
 game.message_timer = 0
 game.won = False
+game.deaths = 0
 game.cam_x = 0
 game.cam_y = 0
 game.background = 1
@@ -309,6 +310,7 @@ def _kit_update():
         elif near(t, player, 12):
             collect(t)
     if player.hp <= 0:
+        game.deaths += 1
         say("Ouch! Try again.")
         player.hp = player.max_hp
         start_level(game.level_number)

@@ -65,8 +65,8 @@ jobs:
       - name: Run each fuzzer for 60 seconds
         run: |
           mkdir -p corpus/py corpus/asm
-          cp data/core/kite/kit.py data/core/carts/*/main.py corpus/py/
-          cp data/core/carts/*/main.asm corpus/asm/
+          for f in data/core/kite/kit.py data/core/carts/*/main.py; do cp "$f" "corpus/py/$(echo "$f" | tr / _)"; done
+          for f in data/core/carts/*/main.asm; do cp "$f" "corpus/asm/$(echo "$f" | tr / _)"; done
           ./build/fuzz/fuzz_python -max_total_time=60 corpus/py
           ./build/fuzz/fuzz_asm -max_total_time=60 corpus/asm
           ./build/fuzz/fuzz_json -max_total_time=60

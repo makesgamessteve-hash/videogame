@@ -1,5 +1,6 @@
 -- Sprite editor: paint 16x16 cells of the cart's sprite sheet with the KITE palette.
 local ui = require("kite.ui")
+local progress = require("progress")
 local app = { tools = { "pen", "fill", "erase", "pick" } }
 
 local ZOOM = { x = 8, y = 24, w = 128, h = 128 }
@@ -14,6 +15,9 @@ function app.open(c)
   app.color = app.color or 7
   app.tool = app.tool or "pen"
 end
+
+-- 16 colours to start with; the shop's palette upgrade unlocks all 32.
+function app.colors() return progress.owns("palette_plus") and 32 or 16 end
 
 local function origin() return (app.cell % 8) * 16, (app.cell // 8) * 16 end
 
@@ -80,7 +84,7 @@ function app.update(dt, p)
     local cell = math.floor((p.x - SHEET.x) / 32) + math.floor((p.y - SHEET.y) / 32) * 8
     if cell < rows * 8 then app.cell = cell end
   end
-  for i = 0, 31 do
+  for i = 0, app.colors() - 1 do
     if ui.inside({ x = 8 + (i % 16) * 12, y = 160 + (i // 16) * 12, w = 12, h = 12 }, p.x, p.y) then app.color = i end
   end
   local b = ui.hit(tool_buttons(), p.x, p.y)
@@ -96,7 +100,7 @@ function app.draw(cv)
   cv:fill(SHEET.x, SHEET.y, SHEET.w, math.min(SHEET.h, h * 2), 0x303848FF)
   cv:blit(app.sheet, 0, 0, 128, math.min(64, h), SHEET.x, SHEET.y, false, 2)
   cv:rect(SHEET.x + (app.cell % 8) * 32, SHEET.y + (app.cell // 8) * 32, 32, 32, ui.ACCENT)
-  for i = 0, 31 do
+  for i = 0, app.colors() - 1 do
     local x, y = 8 + (i % 16) * 12, 160 + (i // 16) * 12
     cv:fill(x, y, 12, 12, ui.color(i))
     if i == app.color then cv:rect(x, y, 12, 12, 0xFFFFFFFF) end

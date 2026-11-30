@@ -41,7 +41,7 @@ describe("main game", function()
     i18n.set("en")
   end)
 
-  it("interacts with the bed and the books", function()
+  it("sleeps in the bed and reads the books", function()
     game.start()
     game.player.x, game.player.z, game.player.yaw, game.player.pitch = 2.6, 2.5, math.pi / 2, 0.7
     step()
@@ -49,15 +49,31 @@ describe("main game", function()
     bs.inject_key("E", true)
     step()
     bs.inject_key("E", false)
-    expect(hud.message).to_be(i18n.t("msg.bed"))
+    expect(game.mode).to_be("sleep")
+    step(200)
+    expect(game.mode).to_be("room")
+    expect(game.clock).to_be(8)
     game.player.x, game.player.z, game.player.yaw, game.player.pitch = 0.9, 1.2, -math.pi / 2, 0
     step()
     expect(game.target and game.target.id).to_be("books")
     bs.inject_key("E", true)
     step()
     bs.inject_key("E", false)
-    expect(hud.message).to_be(i18n.t("msg.books"))
+    expect(game.mode).to_be("book")
     game.draw()
+    local reader = require("books.reader")
+    reader.try = { text = "print(1)", lang = "python" }
+    step()
+    expect(game.mode).to_be("computer")
+    game.mode = "book"
+    reader.try, reader.closed = nil, true
+    step()
+    expect(game.mode).to_be("room")
+    game.mode = "sleep"
+    game.sleep_time = 0
+    require("net.night").start()
+    game.draw()
+    game.mode = "room"
   end)
 
   it("advances the clock and keeps the candle burning", function()

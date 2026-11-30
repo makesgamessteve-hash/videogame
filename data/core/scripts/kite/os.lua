@@ -8,7 +8,8 @@ local keyboard = require("kite.keyboard")
 local seq = require("audio.sequencer")
 
 local APPS = { art = "kite.apps.sprites", anim = "kite.apps.anim", level = "kite.apps.level",
-               sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library" }
+               sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library",
+               net = "kite.apps.net" }
 
 local kos = { W = 480, H = 270 }
 
@@ -34,10 +35,20 @@ local function status(msg, color)
 end
 
 function kos.open_app(name)
-  if not kos.cart then return status(i18n.t("os.no_cart"), BAD) end
+  if not kos.cart and name ~= "net" then return status(i18n.t("os.no_cart"), BAD) end
   kos.app_name, kos.app = name, require(APPS[name])
   kos.app.open(kos.cart)
   kos.view = "app"
+end
+
+-- A scratch cart for code from the books ("Try it"); it is not saved unless the player saves it.
+function kos.load_playground(code, lang)
+  kos.cart = { id = "playground", source = "playground", lang = lang == "asm" and "asm" or "python",
+               info = { title = "Playground", language = lang }, levels = {}, code = code }
+  kos.cart.code_file = kos.cart.lang == "asm" and "main.asm" or "main.py"
+  kos.editor = editor.new(code, kos.cart.lang)
+  kos.view = "editor"
+  status(i18n.t("os.welcome"))
 end
 
 local function select_cart(entry)
@@ -106,8 +117,8 @@ local function buttons()
                     { "os.code", function() if kos.cart then kos.view = "editor" else status(i18n.t("os.no_cart"), BAD) end end },
                     { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
                     { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
-                    { "os.run", kos.run }, { "os.off", function() kos.quit = true end } }
-    for i, ic in ipairs(icons) do add(ic[1], ic[2], 30 + ((i - 1) % 5) * 86, 80 + ((i - 1) // 5) * 64, 76, 50) end
+                    { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end } }
+    for i, ic in ipairs(icons) do add(ic[1], ic[2], 14 + ((i - 1) % 6) * 76, 80 + ((i - 1) // 6) * 64, 70, 50) end
   else
     local x = kos.W
     local function right(key, fn) x = x - 66; add(key, fn, x, 2, 62, 14) end
@@ -245,7 +256,8 @@ function kos.draw()
     kos.editor:draw(cv, 4, 22, kos.W - 8, h)
     if kos.touch then keyboard.draw(cv, keyboard.layout(0, kos.H - keyboard.h, kos.W)) end
   elseif kos.view == "app" then
-    draw_bar((kos.cart.info.title or kos.cart.id) .. " - " .. i18n.t("os." .. kos.app_name) .. (kos.cart.dirty and " *" or ""))
+    local title = kos.cart and (kos.cart.info.title or kos.cart.id) .. " - " or ""
+    draw_bar(title .. i18n.t("os." .. kos.app_name) .. (kos.cart and kos.cart.dirty and " *" or ""))
     kos.app.draw(cv)
   elseif kos.view == "asm" then
     draw_bar(i18n.t("os.asm_view"))

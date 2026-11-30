@@ -4,6 +4,8 @@ local ui = require("kite.ui")
 local json = require("lib.json")
 local seq = require("audio.sequencer")
 local sprites = require("kite.apps.sprites")
+local shop = require("net.shop")
+local i18n = require("i18n")
 local app = { tab = "sprites", theme = 1, selected = 1 }
 
 local TABS = { "sprites", "sounds", "instruments", "songs", "voxels" }
@@ -46,6 +48,7 @@ end
 
 -- Copy library sprite `cell` of the current theme into the cart sheet at the selected cell.
 function app.take_sprite(cell)
+  if not shop.theme_unlocked(theme().name) then app.notice = i18n.t("lib.locked"); return end
   local dst, src = sprites.sheet, sheet()
   local ox, oy = (sprites.cell % 8) * 16, (sprites.cell // 8) * 16
   for y = 0, 15 do
@@ -127,8 +130,11 @@ function app.draw(cv)
   if app.tab == "sprites" then
     cv:fill(4, 40, 256, 128, 0x303848FF)
     cv:blit(sheet(), 0, 0, 128, 64, 4, 40, false, 2)
-    cv:text(theme().name .. "  (click a sprite to copy it to #" .. sprites.cell .. ")", 96, 233, ui.TEXT)
+    local locked = not shop.theme_unlocked(theme().name)
+    cv:text(theme().name .. (locked and "  [" .. i18n.t("lib.locked") .. "]" or "  -> #" .. sprites.cell), 96, 233,
+            locked and 0xFF77A8FF or ui.TEXT)
     cv:blit(sprites.sheet, 0, 0, 128, 64, 280, 40, false, 1)
+    if app.notice then cv:text(app.notice, 4, 176, 0xFF77A8FF) end
     return
   end
   local list = names()

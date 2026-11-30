@@ -8,6 +8,10 @@ local bedroom = require("world.bedroom")
 local sprite = require("lib.sprite")
 local shapes = require("lib.shapes")
 local kos = require("kite.os")
+local reader = require("books.reader")
+local night = require("net.night")
+local progress = require("progress")
+local cart = require("kite.cart")
 
 local game = { room = bedroom, clock = 21.5 }
 
@@ -20,6 +24,7 @@ for _, b in ipairs(bedroom.interactive) do table.insert(look_boxes, 1, b) end
 local visuals = bedroom.build()
 local cat_tex = assert(bs.texture("sprites/pixel_cat.png"))
 local quad = shapes.sprite_quad()
+local cube = bs.mesh_cube(0.5)
 local robot = assert(bs.vox_load("voxels/robot.vox"))
 local robot_frames = { bs.vox_mesh(robot, 1), bs.vox_mesh(robot, 2) }
 local robot_pal = bs.vox_palette(robot)
@@ -43,9 +48,63 @@ local actions = {
     bs.tone({ wave = "square", freq = 880, dur = 0.06, vol = 0.3 })
     bs.tone({ wave = "square", freq = 1320, dur = 0.08, vol = 0.3 })
   end,
-  books = function() hud.show(i18n.t("msg.books")) end,
-  bed = function() hud.show(i18n.t("msg.bed")) end,
+  books = function()
+    game.mode = "book"
+    game.captured = false
+    reader.open(i18n.lang())
+  end,
+  bed = function()
+    game.mode = "sleep"
+    game.sleep_time = 0
+    night.start()
+  end,
 }
+
+-- Posters of published games: the boss sprite of each cart, framed on the wall.
+local posters = {}
+local function poster_for(entry)
+  if posters[entry.id] ~= nil then return posters[entry.id] end
+  local c = cart.read(entry.id, entry.source)
+  local tex = c and c.sprites and bs.png_decode(c.sprites)
+  local boss
+  for _, t in pairs(c and c.info.things or {}) do if t.type == "boss" then boss = t.sprite end end
+  if tex and boss then
+    local _, h = bs.texture_size(tex)
+    local rows = h // 16
+    posters[entry.id] = { tex = tex, uv = { (boss % 8) / 8, (boss // 8) / rows, (boss % 8 + 1) / 8, (boss // 8 + 1) / rows } }
+  else
+    posters[entry.id] = false
+  end
+  return posters[entry.id]
+end
+
+local function draw_decor(t)
+  if progress.owns("decor_lamp") then
+    local k = 0.6 + 0.4 * math.sin(t * 0.7)
+    bs.point_light(3.85, 0.95, 0.4, 1.2 * k, 0.3, 1.0 * (1 - k) + 0.3, 2.0)
+    bs.draw(cube, { x = 3.85, y = 0.62, z = 0.4, sx = 0.12, sy = 0.3, sz = 0.12, color = { 0.9, 0.3 + 0.4 * k, 0.6 }, emissive = 2 })
+  end
+  if progress.owns("decor_lights") then
+    local colors = { { 1, 0.4, 0.4 }, { 0.4, 1, 0.5 }, { 0.5, 0.6, 1 } }
+    for i, c in ipairs(colors) do
+      local x = 0.6 + i * 0.9
+      bs.point_light(x, 2.5, 3.4, c[1] * 0.6, c[2] * 0.6, c[3] * 0.6, 1.5)
+      bs.draw(cube, { x = x, y = 2.5, z = 3.45, scale = 0.05, color = { c[1], c[2], c[3] }, unlit = true, emissive = 3 })
+    end
+  end
+  if progress.owns("decor_plant") then
+    bs.draw(cube, { x = 3.7, y = 0.15, z = 1.2, sx = 0.25, sy = 0.3, sz = 0.25, color = { 0.6, 0.35, 0.2 } })
+    bs.draw(cube, { x = 3.7, y = 0.55, z = 1.2, sx = 0.4, sy = 0.5, sz = 0.4, color = { 0.2, 0.6, 0.25 }, rough = 0.9 })
+  end
+  for i, entry in ipairs(progress.get().published) do
+    if i > 3 then break end
+    local pst = poster_for(entry)
+    if pst then
+      bs.draw(quad, { x = 2.95 + (i - 1) * 0.36, y = 1.55, z = 0.02, sx = 0.3, sy = 0.3, sz = 1, tex = pst.tex, uv = pst.uv,
+                      alpha_test = true, no_shadow = true })
+    end
+  end
+end
 
 -- Flickering candle: deterministic wobble from the simulated time.
 local function flicker(t)
@@ -57,6 +116,33 @@ function game.update(dt)
   if input.pressed("language") then
     i18n.set(i18n.next_language())
     hud.show(i18n.t("msg.language"))
+  end
+  if game.mode == "book" then
+    reader.update(kos.pointer())
+    if reader.try then
+      kos.load_playground(reader.try.text, reader.try.lang)
+      reader.try = nil
+      game.mode = "computer"
+      kos.quit = false
+    elseif reader.closed then
+      game.mode = "room"
+    end
+    bs.capture_mouse(false)
+    input.end_step()
+    return
+  end
+  if game.mode == "sleep" then
+    game.sleep_time = game.sleep_time + dt
+    local done = night.step(60)
+    if done and game.sleep_time > 1.5 then
+      local reviews = night.finish()
+      game.clock = 8
+      game.mode = "room"
+      local d = progress.get()
+      hud.show(reviews > 0 and i18n.t("sleep.morning", { day = d.day, reviews = reviews }) or i18n.t("sleep.quiet", { day = d.day }), 5)
+    end
+    input.end_step()
+    return
   end
   if game.mode == "computer" then
     local pad = { input.down("left"), input.down("right"), input.down("forward"), input.down("back"),
@@ -102,6 +188,7 @@ function game.draw()
   local cat = bedroom.cat
   bs.draw(quad, { x = cat.x, y = cat.y, z = cat.z, scale = cat.size, tex = cat_tex, billboard = true,
                   alpha_test = true, uv = sprite.frame_uv(sprite.frame_at({ frames = 4, fps = 4 }, t), 4, 1) })
+  draw_decor(t)
   local r = bedroom.robot
   bs.draw(robot_frames[math.floor(t * 2) % 2 + 1], { x = r.x, y = r.y, z = r.z, scale = r.scale,
                                                     yaw = math.pi / 2, tex = robot_pal, rough = 0.4 })
@@ -109,6 +196,19 @@ function game.draw()
   if game.mode == "computer" then
     bs.image(kos.screen, 0, 0, kos.W, kos.H)
     if kos.view == "run" then touch.draw() end
+    return
+  end
+  if game.mode == "book" then
+    bs.image(reader.draw(), 0, 0, reader.W, reader.H)
+    return
+  end
+  if game.mode == "sleep" then
+    local w, h = bs.screen_size()
+    local fade = math.min(1, game.sleep_time / 0.8)
+    bs.rect(0, 0, w, h, math.floor(fade * 255) | 0x05050A00)
+    local text = i18n.t("sleep.night", { day = progress.get().day })
+    bs.text(text, (w - bs.text_width(text)) / 2, h / 2 - 10, 0xC2C3C7FF)
+    bs.rect(w / 2 - 80, h / 2 + 6, math.floor(160 * night.progress()), 4, 0x29ADFFFF)
     return
   end
   local prompt = game.target and i18n.t(game.target.prompt, { key = input.key_label("interact") })
