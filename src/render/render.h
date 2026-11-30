@@ -42,6 +42,11 @@ void bs_render_shutdown(bs_renderer *r);
 unsigned bs_shader_build(const char *src, int is_es, const char *defines, char *err, int errsz);
 /* Draws the scene into the low-res target and scales it into the window; clears the lists. */
 void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h);
+/* WebXR: one view per eye. views/projs are 16 floats each (head-relative view = inverse eye pose),
+   viewports 4 ints each, all inside framebuffer `fbo`. The scene's xr_origin/xr_yaw place the player. */
+typedef struct { float view[16], proj[16]; int viewport[4]; } bs_xr_view;
+void bs_render_frame_xr(bs_renderer *r, bs_scene *s, unsigned fbo, const bs_xr_view *views, int n);
+bs_mat4 bs_xr_player_view(const bs_scene *s, const float *eye_view);
 void bs_render_read_pixel(bs_renderer *r, int x, int y, unsigned char rgba[4]);
 void bs_render_release_mesh(bs_mesh *m);
 void bs_render_release_texture(bs_texture *t);

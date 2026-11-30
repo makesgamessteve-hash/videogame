@@ -19,6 +19,7 @@ typedef struct bs_script {
     long frames;           /* fixed updates run */
     int failed;            /* a script error happened */
     int want_capture;      /* scripts asked for relative mouse mode */
+    int xr_active;         /* a WebXR session is running (set by the platform) */
     lua_State *scenario;   /* scenario coroutine, if any */
     int scenario_ref, scenario_wait;
 } bs_script;

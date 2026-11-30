@@ -45,6 +45,8 @@ typedef struct {
     float sun_shadow_radius;           /* half-size of the sun shadow box around the camera */
     int shadow_light;                  /* index of the point light that casts shadows, -1 none */
     float time;                        /* animation clock for water etc. */
+    bs_vec3 xr_origin;                 /* WebXR: where the player's feet are, and which way they face */
+    float xr_yaw;
     bs_point_light lights[BS_MAX_POINT_LIGHTS];
     int nlights;
     bs_water water[BS_MAX_WATER];

@@ -1,0 +1,171 @@
+-- Outside in the village: a peaceful walk by day, or the storm night with Glitchlings and a boss.
+local village = require("world.village")
+local player = require("player")
+local weather = require("storm.weather")
+local director = require("storm.director")
+local glitch = require("storm.glitchlings")
+local backpack = require("enter.backpack")
+local shapes = require("lib.shapes")
+local i18n = require("i18n")
+
+local outside = { REACH = 3.2 }
+local quad = shapes.sprite_quad()
+local cube = bs.mesh_cube(0.5)
+
+function outside.start(storm, level)
+  outside.world = outside.world or village.build()
+  outside.colliders = outside.colliders or village.colliders()
+  local s = village.spawn
+  outside.player = player.new(s.x, s.y, s.z, s.yaw)
+  outside.max_hp = 5 + backpack.bonus().hp
+  outside.hp = outside.max_hp
+  outside.storm, outside.done, outside.result = storm, false, nil
+  outside.flash, outside.wand, outside.wand_cd, outside.message, outside.message_time = 0, 0, 0, nil, 0
+  outside.won_time, outside.boss = nil, nil
+  glitch.reset()
+  if storm then
+    weather.reset(level * 31 + 7)
+    outside.plan = director.plan(level, level * 977 + 3)
+    outside.next = 1
+    outside.spawn_timer = 2
+    outside.say(i18n.t("storm.go"), 4)
+  end
+end
+
+function outside.say(text, seconds) outside.message, outside.message_time = text, seconds or 3 end
+
+local function spawn_next()
+  local entry = outside.plan.waves[outside.next]
+  local rift = village.rifts[(outside.next - 1) % #village.rifts + 1]
+  glitch.spawn(entry, rift.x + math.sin(outside.next) * 0.8, rift.z + math.cos(outside.next) * 0.8, false)
+  outside.next = outside.next + 1
+end
+
+local function storm_update(dt)
+  local p = outside.player
+  weather.update(dt, p.x, p.z)
+  outside.spawn_timer = outside.spawn_timer - dt
+  if outside.spawn_timer <= 0 and outside.next <= #outside.plan.waves then
+    spawn_next()
+    outside.spawn_timer = 3
+  end
+  if outside.next > #outside.plan.waves and glitch.alive_count(false) == 0 and not outside.boss and outside.plan.boss then
+    local r = village.rifts[1]
+    outside.boss = glitch.spawn(outside.plan.boss, r.x, r.z, true)
+    outside.say(i18n.t("storm.boss", { name = outside.plan.boss.design.name }), 4)
+  end
+  if outside.boss and outside.boss.alive then
+    outside.boss.summon = outside.boss.summon - dt
+    if outside.boss.summon <= 0 and #outside.plan.waves > 0 then
+      outside.boss.summon = 7
+      glitch.spawn(outside.plan.waves[1], outside.boss.x + 1.5, outside.boss.z, false)
+    end
+  end
+  local damage = glitch.update(dt, p.x, p.z, outside.colliders, village.door)
+  if damage > 0 then
+    outside.hp = outside.hp - damage
+    outside.flash = 0.35
+    bs.tone({ wave = "square", freq = 160, dur = 0.12, vol = 0.3, slide = -200 })
+  end
+  if outside.hp <= 0 then
+    outside.hp = outside.max_hp
+    p.x, p.z = village.spawn.x, village.spawn.z
+    outside.say(i18n.t("storm.fainted"), 4)
+  end
+  local finished = outside.next > #outside.plan.waves and glitch.alive_count() == 0 and (outside.boss or not outside.plan.boss)
+  if finished then
+    if not outside.won_time then outside.say(i18n.t("storm.calm"), 4) end
+    outside.won_time = (outside.won_time or 0) + dt
+    if outside.won_time > 3 then outside.done, outside.result = true, "won" end
+  end
+end
+
+function outside.update(dt, input)
+  if outside.done then return end
+  local p = outside.player
+  p:update(dt, input, outside.colliders)
+  outside.flash = math.max(0, outside.flash - dt)
+  outside.wand = math.max(0, outside.wand - dt)
+  outside.wand_cd = math.max(0, outside.wand_cd - dt)
+  outside.message_time = outside.message_time - dt
+  local f = p:forward()
+  local fl = math.sqrt(f.x * f.x + f.z * f.z)
+  if (input.pressed("interact") or input.pressed("kite_a") or input.pressed("jump")) and outside.wand_cd == 0 then
+    outside.wand, outside.wand_cd = 0.25, 0.3
+    bs.tone({ wave = "triangle", freq = 1200, dur = 0.08, slide = -2400, vol = 0.25 })
+    glitch.zap(p.x, p.z, f.x / fl, f.z / fl, outside.REACH)
+  end
+  if outside.storm then storm_update(dt) end
+  local d = village.door
+  local near_door = (p.x - d.x) ^ 2 + (p.z - d.z) ^ 2 < 2.5
+  outside.at_door = near_door
+  if near_door and input.pressed("interact") then
+    if outside.storm and not outside.won_time then
+      outside.say(i18n.t("storm.not_yet"), 3)
+    else
+      outside.done, outside.result = true, "home"
+    end
+  end
+end
+
+function outside.draw()
+  local p = outside.player
+  local ex, ey, ez = p:eye()
+  local f = p:forward()
+  local night = outside.storm
+  bs.sky(night and 23 or 15, night and 1 or 0)
+  bs.fog(night and 0.035 or 0.008, 6)
+  bs.render_settings({ shadow_radius = 20, exposure = night and 1.1 or 0.85, shafts = night and 0 or 0.25 })
+  bs.camera(ex, ey, ez, ex + f.x, ey + f.y, ez + f.z, 72)
+  bs.xr_origin(p.x, p.y, p.z, p.yaw)
+  if night then weather.draw(cube) end
+  for _, part in ipairs(outside.world.parts) do bs.draw(part.mesh, part.opts) end
+  for _, prop in ipairs(outside.world.props) do bs.draw(prop.mesh, prop.opts) end
+  bs.draw(outside.world.windows, { color = night and { 1, 0.8, 0.45 } or { 0.5, 0.6, 0.7 }, emissive = night and 1.5 or 0, unlit = night })
+  local pd = village.pond
+  bs.water(pd[1], pd[2], pd[3], pd[4], 0.08)
+  if night then
+    for i, pu in ipairs(village.puddles) do if i <= 4 then bs.water(pu[1], pu[2], pu[3], pu[4], 0.03, 0.15, 0.15, 0.2) end end
+    for i, l in ipairs(village.lamps) do if i <= 3 then bs.point_light(l[1], 3.2, l[2], 1.4, 1.1, 0.7, 9) end end
+    for _, r in ipairs(village.rifts) do
+      bs.draw(cube, { x = r.x, y = 1.4, z = r.z, yaw = bs.time() * 2, roll = bs.time(), scale = 0.6,
+                      color = { 0.8, 0.4, 1 }, unlit = true, emissive = 4, no_shadow = true })
+      if bs.frames() % 4 == 0 then bs.emit("magic", r.x, 1.4, r.z, 2, 0.4) end
+    end
+    glitch.draw(quad)
+  end
+  local rx, rz = math.cos(p.yaw), math.sin(p.yaw)
+  bs.draw(cube, { x = ex + f.x * 0.45 + rx * 0.18, y = ey - 0.3, z = ez + f.z * 0.45 + rz * 0.18, yaw = -p.yaw, pitch = 0.5,
+                  sx = 0.025, sy = 0.25, sz = 0.025, color = { 0.6, 0.9, 1.0 }, emissive = 1.5 + outside.wand * 8, no_shadow = true })
+  if outside.wand > 0 then bs.emit("magic", ex + f.x * 0.8, ey - 0.2, ez + f.z * 0.8, 4, 0.08) end
+  outside.draw_hud()
+end
+
+function outside.draw_hud()
+  local sw, sh = bs.screen_size()
+  for i = 1, outside.max_hp do bs.rect(6 + (i - 1) * 12, 6, 9, 9, i <= outside.hp and 0xFF004DFF or 0x5F574FFF) end
+  bs.rect(sw / 2 - 1, sh / 2 - 1, 2, 2, 0xFFFFFFFF)
+  if outside.storm then
+    local left = (#outside.plan.waves - outside.next + 1) + glitch.alive_count(false)
+    local text = i18n.t("storm.left", { n = left })
+    bs.text(text, sw - bs.text_width(text) - 6, 6, 0xFF77A8FF)
+    local b = outside.boss
+    if b and b.alive then
+      bs.rect(sw / 2 - 80, 20, 160, 6, 0x1D2B53FF)
+      bs.rect(sw / 2 - 80, 20, math.floor(160 * b.hp / b.max_hp), 6, 0xFF004DFF)
+      bs.text(b.design.name, (sw - bs.text_width(b.design.name)) / 2, 28, 0xFFF1E8FF)
+    end
+  end
+  if outside.at_door then
+    local t = i18n.t("prompt.door_in")
+    bs.text(t, (sw - bs.text_width(t)) / 2, sh / 2 + 16, 0xFFFFFFFF)
+  end
+  if outside.message and outside.message_time > 0 then
+    local mw = bs.text_width(outside.message)
+    bs.rect((sw - mw) / 2 - 3, sh - 42, mw + 6, 12, 0x000000A0)
+    bs.text(outside.message, (sw - mw) / 2, sh - 40, 0xFFF1E8FF)
+  end
+  if outside.flash > 0 then bs.rect(0, 0, sw, sh, 0xFF000000 | math.floor(outside.flash * 300)) end
+end
+
+return outside

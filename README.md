@@ -11,8 +11,10 @@ from those games into your village.
 - Runs on Windows, Linux, macOS, the web (with touch controls on phones) and WebXR
 - English and German
 
-> Status: early development (milestone M0–M7 toward the first playable vertical slice).
-> See the [plan](docs/PLAN.md).
+> Status: **v0.1 vertical slice**: code a game, publish it, step inside it, and fight its
+> Glitchlings when the storm reaches the village on day 4. Desktop downloads are on the
+> [releases page](https://github.com/makesgamessteve-hash/videogame/releases). In the browser, a VR headset
+> gets an **Enter VR** button. See the [plan](docs/PLAN.md).
 
 ## Build
 

@@ -29,6 +29,10 @@ typedef struct {
     bs_script script;
     int has_gl, is_es;
     int exit_code;
+    /* WebXR: while active, frames come from the headset and render once per eye */
+    int xr_active, xr_views;
+    unsigned xr_fbo;
+    bs_xr_view xr[2];
 } bs_app;
 
 /* Returns 0 on success, -1 on an unknown or incomplete option. */

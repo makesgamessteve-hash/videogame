@@ -1,0 +1,62 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04 }
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libegl-dev libgles-dev libgl-dev libx11-dev libxext-dev \
+            libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev libpulse-dev \
+            libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
+      - run: cmake --preset release -DBS_TESTS=OFF
+      - run: cmake --build --preset release
+      - name: Package (binary, data folder beside it, licenses)
+        shell: bash
+        run: |
+          out="bytestorm-${GITHUB_REF_NAME}-${{ matrix.name }}"
+          bin=build/release; [ -d build/release/Release ] && bin=build/release/Release
+          mkdir "$out"
+          cp -r "$bin"/bytestorm* "$bin"/data "$out"/
+          cp README.md LICENSE LICENSE-ASSETS.md THIRD_PARTY_NOTICES.md "$out"/
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "$out.zip" "$out"; else zip -qr "$out.zip" "$out"; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "bytestorm-*.zip" }
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: 7.0.1 }
+      - run: sudo apt-get install -y ninja-build
+      - run: cmake --preset web && cmake --build --preset web && ./tools/stage_web.sh build/web build/site
+      - run: cd build/site && zip -qr "../../bytestorm-${GITHUB_REF_NAME}-web.zip" .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: "bytestorm-*.zip" }
+
+  publish:
+    needs: [desktop, web]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Create the GitHub release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "Byte Storm $GITHUB_REF_NAME" --generate-notes

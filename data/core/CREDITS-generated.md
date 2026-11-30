@@ -62,11 +62,16 @@ License: CC BY 4.0, Copyright (c) 2026 Steve (see LICENSE-ASSETS.md).
 | `library/voxels/waving_robot.vox` | `library/voxels` |
 | `library/voxels/well.vox` | `library/voxels` |
 | `sprites/pixel_cat.png` | `sprites` |
+| `textures/asphalt.png` | `textures` |
 | `textures/books.png` | `textures` |
+| `textures/brick.png` | `textures` |
 | `textures/carpet.png` | `textures` |
+| `textures/grass.png` | `textures` |
 | `textures/metal.png` | `textures` |
 | `textures/plaster.png` | `textures` |
 | `textures/quilt.png` | `textures` |
+| `textures/roof.png` | `textures` |
+| `textures/stucco.png` | `textures` |
 | `textures/wallpaper.png` | `textures` |
 | `textures/wood.png` | `textures` |
 | `textures/wood_floor.png` | `textures` |

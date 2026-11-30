@@ -48,7 +48,8 @@ function touch.update(input)
   end
 end
 
-function touch.draw()
+-- use_label: what the "interact" button does in this mode (a string key), defaults to "Use".
+function touch.draw(use_label)
   if not touch.active then return end
   local light, dark = util.rgba(255, 255, 255, 90), util.rgba(20, 24, 40, 120)
   if touch.stick then
@@ -58,7 +59,7 @@ function touch.draw()
   end
   for _, b in ipairs(touch.buttons) do
     bs.rect(b.x, b.y, b.w, b.h, dark)
-    local label = i18n.t(b.label)
+    local label = i18n.t(b.action == "interact" and use_label or b.label)
     bs.text(label, b.x + (b.w - bs.text_width(label)) / 2, b.y + b.h / 2 - 4, light)
   end
 end

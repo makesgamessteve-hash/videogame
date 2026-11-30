@@ -50,4 +50,13 @@ describe("touch controls", function()
     expect(input.virtual.down[b.action]).to_be(nil)
     touch.draw()
   end)
+
+  it("names the use button after what it does in this mode", function()
+    local seen, text = {}, bs.text
+    bs.text = function(t, ...) seen[t] = true; return text(t, ...) end
+    touch.active = true
+    touch.draw("touch.wand")
+    bs.text = text
+    expect(seen["Wand"] or seen["Stab"]).to_be(true)
+  end)
 end)

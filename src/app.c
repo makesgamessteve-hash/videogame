@@ -145,7 +145,8 @@ int bs_app_tick(bs_app *app, double real_dt, int win_w, int win_h) {
     }
     app->scene.time = (float)app->script.time;
     if (bs_script_draw(&app->script) != 0) return fail(app);
-    if (app->has_gl) bs_render_frame(&app->renderer, &app->scene, win_w, win_h);
+    if (app->has_gl && app->xr_active) bs_render_frame_xr(&app->renderer, &app->scene, app->xr_fbo, app->xr, app->xr_views);
+    else if (app->has_gl) bs_render_frame(&app->renderer, &app->scene, win_w, win_h);
     else bs_scene_clear(&app->scene);
     if (app->args.headless && app->args.frames && app->script.frames >= app->args.frames) {
         if (app->script.scenario) {

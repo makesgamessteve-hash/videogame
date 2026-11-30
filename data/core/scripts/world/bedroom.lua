@@ -18,6 +18,7 @@ room.materials = {
   ceiling = { tex = "textures/plaster.png", tile = 1.0, rough = 0.95 },
   wood    = { tex = "textures/wood.png", tile = 0.6, rough = 0.6 },
   quilt   = { tex = "textures/quilt.png", tile = 0.8, rough = 1.0 },
+  door    = { tex = "textures/wood.png", tile = 0.5, rough = 0.7, color = { 0.8, 0.65, 0.5 } },
   sheet   = { color = { 0.92, 0.92, 0.88 }, rough = 0.9 },
   carpet  = { tex = "textures/carpet.png", tile = 1.6, rough = 1.0 },
   books   = { tex = "textures/books.png", tile = 0.6, rough = 0.8 },
@@ -55,6 +56,7 @@ room.parts = {
   metal = { B(1.42, 0.76, 0.1, 1.46, 1.35, 0.14, { solid = false }), B(1.35, 1.32, 0.05, 1.55, 1.42, 0.25, { solid = false }) },
   bulb = { B(1.41, 1.3, 0.11, 1.49, 1.33, 0.19, { solid = false, no_shadow = true }) },
   wax = { B(0.12, 1.53, 1.5, 0.2, 1.66, 1.58, { solid = false }) },
+  door = { B(0.5, 0, 3.44, 1.4, 2.1, 3.5) },
 }
 
 -- What you can interact with (invisible, slightly bigger than the visible object).
@@ -62,6 +64,7 @@ room.interactive = {
   B(1.6, 0.76, 0.05, 2.4, 1.35, 0.7, { id = "kite", interact = "kite", prompt = "prompt.use_kite" }),
   B(0, 0.95, 0.6, 0.4, 1.35, 1.8, { id = "books", interact = "books", prompt = "prompt.read_books" }),
   B(2.9, 0, 1.6, 4.0, 0.55, 3.5, { id = "bed", interact = "bed", prompt = "prompt.sleep" }),
+  B(0.45, 0, 3.3, 1.45, 2.1, 3.5, { id = "door", interact = "door", prompt = "prompt.door" }),
 }
 
 room.lights = {

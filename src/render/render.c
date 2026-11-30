@@ -569,12 +569,13 @@ static bs_mat4 inverse(bs_mat4 m) {
     return r;
 }
 
-void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
+/* Render the scene with the given camera into the low-res composite target (r->fbo). */
+static void render_view(bs_renderer *r, bs_scene *s, bs_mat4 view, bs_mat4 proj) {
     int high = s->tier == BS_TIER_HIGH;
     int with_cube = high && s->shadow_light >= 0 && s->shadow_light < s->nlights;
     if (!with_cube) s->shadow_light = -1;
-    r->view = bs_scene_view(s);
-    r->proj = bs_scene_proj(s, (float)r->w / r->h);
+    r->view = view;
+    r->proj = proj;
     bs_mat4 vp = bs_m4_mul(r->proj, r->view), inv_vp = inverse(vp);
     r->sun_vp = bs_sun_matrix(s->light_dir, s->eye, s->sun_shadow_radius);
     glBindVertexArray(0);
@@ -656,16 +657,22 @@ void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
     glUniform1f(U(p, "u_exposure"), s->exposure);
     glUniform1i(U(p, "u_dither"), s->dither);
     glUniform1f(U(p, "u_storm"), s->storm);
+    /* every sampler needs a texture of its own kind, even in passes that skip it (WebGL checks) */
+    bind_unit(1, GL_TEXTURE_2D, r->white_tex);
+    bind_unit(2, GL_TEXTURE_2D, r->scene.depth);
+    bind_unit(3, GL_TEXTURE_2D, r->sun.depth);
     post_pass(r, &r->bloom_a, 0, r->scene.color, 0, 0);
     post_pass(r, &r->bloom_b, 1, r->bloom_a.color, 1.0f / r->bloom_a.w, 0);
     post_pass(r, &r->bloom_a, 1, r->bloom_b.color, 0, 1.0f / r->bloom_a.h);
     bind_unit(1, GL_TEXTURE_2D, r->bloom_a.color);
-    bind_unit(2, GL_TEXTURE_2D, r->scene.depth);
-    bind_unit(3, GL_TEXTURE_2D, r->sun.depth);
     post_pass(r, NULL, 2, r->scene.color, 0, 0);
     glActiveTexture(GL_TEXTURE0);
 
     draw_2d(r, s);
+}
+
+void bs_render_frame(bs_renderer *r, bs_scene *s, int win_w, int win_h) {
+    render_view(r, s, bs_scene_view(s), bs_scene_proj(s, (float)r->w / r->h));
     bs_scene_clear(s);
 
     /* nearest-neighbor upscale into the letterboxed window area */
@@ -695,4 +702,26 @@ int bs_render_screenshot(bs_renderer *r, const char *path) {
     int rc = bs_image_write_png(path, r->w, r->h, px, 1);
     SDL_free(px);
     return rc;
+}
+
+bs_mat4 bs_xr_player_view(const bs_scene *s, const float *eye_view) {
+    /* world -> player space: undo the player's yaw and position, then apply the head-relative eye view */
+    bs_mat4 player = bs_m4_mul(bs_m4_rotate(bs_v3(0, 1, 0), s->xr_yaw), bs_m4_translate(bs_v3_scale(s->xr_origin, -1)));
+    bs_mat4 eye;
+    SDL_memcpy(eye.m, eye_view, sizeof eye.m);
+    return bs_m4_mul(eye, player);
+}
+
+void bs_render_frame_xr(bs_renderer *r, bs_scene *s, unsigned fbo, const bs_xr_view *views, int n) {
+    for (int i = 0; i < n; i++) {
+        bs_mat4 proj;
+        SDL_memcpy(proj.m, views[i].proj, sizeof proj.m);
+        render_view(r, s, bs_xr_player_view(s, views[i].view), proj);
+        const int *vp = views[i].viewport;
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, r->fbo);
+        glBlitFramebuffer(0, 0, r->w, r->h, vp[0], vp[1], vp[0] + vp[2], vp[1] + vp[3], GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+    bs_scene_clear(s);
 }

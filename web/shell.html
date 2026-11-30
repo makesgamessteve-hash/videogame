@@ -7,12 +7,15 @@
 <style>
   html, body { margin: 0; height: 100%; background: #07080d; color: #cfd6ff; font-family: monospace; overflow: hidden; }
   #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; touch-action: none; }
+  #vr-button { display: none; position: fixed; right: 12px; bottom: 12px; padding: 10px 16px; font: 16px monospace;
+               background: #ffa300; color: #101828; border: 0; border-radius: 6px; cursor: pointer; }
   #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; text-align: center; }
 </style>
 </head>
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
 <div id="status">Loading Byte Storm…</div>
+<button id="vr-button">Enter VR</button>
 <script>
   var statusEl = document.getElementById('status');
   var Module = {

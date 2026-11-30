@@ -79,6 +79,46 @@ gen.textures = {
       return k, k, k * 1.05
     end)
   end,
+  grass = function()
+    local f, g = noise.fbm(SEED + 20, 8, 3), noise.rng(SEED + 21)
+    return texture(64, 64, function(u, v)
+      local k = 0.7 + f(u, v) * 0.5
+      local blade = g() < 0.08 and 1.25 or 1
+      return 0.22 * k * blade, 0.48 * k * blade, 0.18 * k
+    end)
+  end,
+  asphalt = function()
+    local f = noise.fbm(SEED + 22, 16, 2)
+    return texture(64, 64, function(u, v, x)
+      local k = 0.28 + f(u, v) * 0.12
+      local line = (x >= 30 and x <= 33 and (v * 4) % 1 < 0.5) and 2.6 or 1
+      return k * line, k * line, k * (line > 1 and 0.6 or 1.05) * line
+    end)
+  end,
+  brick = function()
+    local f = noise.fbm(SEED + 23, 8, 2)
+    return texture(64, 64, function(u, v, x, y)
+      local row = y // 8
+      local mortar = y % 8 == 7 or (x + (row % 2) * 8) % 16 == 15
+      if mortar then return 0.75, 0.72, 0.68 end
+      local k = 0.75 + f(u, v) * 0.35
+      return 0.62 * k, 0.28 * k, 0.2 * k
+    end)
+  end,
+  roof = function()
+    local f = noise.fbm(SEED + 24, 8, 2)
+    return texture(64, 64, function(u, v, x, y)
+      local k = (0.75 + f(u, v) * 0.3) * ((y % 8 < 2) and 0.7 or 1) * (((x + (y // 8) % 2 * 4) % 8 == 0) and 0.8 or 1)
+      return 0.45 * k, 0.16 * k, 0.14 * k
+    end)
+  end,
+  stucco = function()
+    local f = noise.fbm(SEED + 25, 16, 3)
+    return texture(64, 64, function(u, v)
+      local k = 0.85 + f(u, v) * 0.15
+      return 0.92 * k, 0.86 * k, 0.72 * k
+    end)
+  end,
   books = function()
     local n = noise.rng(SEED + 9)
     local spines = {}

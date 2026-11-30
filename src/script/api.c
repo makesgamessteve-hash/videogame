@@ -228,6 +228,15 @@ static int l_render_settings(lua_State *L) {
     return 0;
 }
 
+/* bs.xr_origin(x, y, z, yaw): where the player stands in VR; returns whether VR is active. */
+static int l_xr_origin(lua_State *L) {
+    bs_scene *sc = S(L)->scene;
+    sc->xr_origin = bs_v3(optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 0));
+    sc->xr_yaw = optf(L, 4, 0);
+    lua_pushboolean(L, S(L)->xr_active);
+    return 1;
+}
+
 static int l_shadow_light(lua_State *L) {
     S(L)->scene->shadow_light = (int)luaL_checkinteger(L, 1) - 1;
     return 0;
@@ -588,7 +597,7 @@ static const luaL_Reg api[] = {
     {"mesh_cube", l_mesh_cube}, {"draw", l_draw}, {"draw_count", l_draw_count}, {"camera", l_camera},
     {"light", l_light}, {"point_light", l_point_light}, {"clear", l_clear},
     {"mesh_build", l_mesh_build}, {"mesh_info", l_mesh_info}, {"sky", l_sky}, {"fog", l_fog},
-    {"render_settings", l_render_settings}, {"shadow_light", l_shadow_light}, {"water", l_water},
+    {"render_settings", l_render_settings}, {"xr_origin", l_xr_origin}, {"shadow_light", l_shadow_light}, {"water", l_water},
     {"emit", l_emit}, {"particle_count", l_particle_count}, {"wind", l_wind},
     {"vox_load", l_vox_load}, {"vox_frames", l_vox_frames}, {"vox_mesh", l_vox_mesh}, {"vox_palette", l_vox_palette},
     {"png_write", l_png_write}, {"png_encode", l_png_encode}, {"png_decode", l_png_decode}, {"mkdir", l_mkdir}, {"write_file", l_write_file},

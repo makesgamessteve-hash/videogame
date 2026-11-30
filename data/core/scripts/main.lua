@@ -14,6 +14,7 @@ local progress = require("progress")
 local cart = require("kite.cart")
 local inside = require("enter.inside")
 local story = require("story")
+local outside = require("storm.outside")
 
 local game = { room = bedroom, clock = 21.5 }
 
@@ -55,7 +56,21 @@ local actions = {
     game.captured = false
     reader.open(i18n.lang())
   end,
+  door = function()
+    game.go_outside()
+  end,
   bed = function()
+    if game.storm_pending then
+      hud.show(i18n.t("story.storm"), 4)
+      return
+    end
+    if story.storm_tonight() then
+      game.storm_pending = true
+      game.clock = 23
+      bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
+      hud.show(i18n.t("story.storm"), 6)
+      return
+    end
     if story.lightning_tonight() then
       game.mode, game.lightning_time = "lightning", 0
       bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
@@ -64,6 +79,24 @@ local actions = {
     game.start_sleep()
   end,
 }
+
+function game.go_outside()
+  outside.start(game.storm_pending == true, story.storm_level())
+  game.mode = "outside"
+  game.captured = true
+end
+
+function game.come_back()
+  game.mode = "room"
+  local s = bedroom.spawn
+  game.player.x, game.player.z, game.player.yaw = 0.95, 3.0, math.pi
+  if outside.result == "won" then
+    game.storm_pending = false
+    story.after_storm()
+    game.story_saved = true
+    game.start_sleep()
+  end
+end
 
 function game.start_sleep()
   game.mode = "sleep"
@@ -180,6 +213,7 @@ function game.update(dt)
       local d = progress.get()
       hud.show(reviews > 0 and i18n.t("sleep.morning", { day = d.day, reviews = reviews }) or i18n.t("sleep.quiet", { day = d.day }), 5)
       if game.story_morning then hud.show(i18n.t("story.woke"), 6); game.story_morning = false end
+      if game.story_saved then hud.show(i18n.t("story.saved"), 8); game.story_saved = false end
     end
     input.end_step()
     return
@@ -191,6 +225,14 @@ function game.update(dt)
                 or assert(cart.read("pixel_garden", "sample"))
       game.enter(c, kos.cart == c and kos.editor and kos.editor:text() or nil, "sleep")
     end
+    input.end_step()
+    return
+  end
+  if game.mode == "outside" then
+    bs.capture_mouse(not touch.active)
+    outside.update(dt, input)
+    if outside.done then game.come_back() end
+    hud.update(dt)
     input.end_step()
     return
   end
@@ -233,20 +275,32 @@ function game.update(dt)
 end
 
 function game.draw()
+  if game.mode == "outside" then
+    outside.draw()
+    touch.draw(not outside.at_door and "touch.wand" or nil)
+    return
+  end
   if game.mode == "inside" then
     inside.draw()
     hud.draw(nil, nil)
-    touch.draw()
+    touch.draw("touch.wand")
     return
   end
   local p = game.player
   local ex, ey, ez = p:eye()
   local f = p:forward()
   local t = bs.time()
-  bs.sky(game.clock, 0)
+  bs.sky(game.clock, game.storm_pending and 1 or 0)
+  if game.storm_pending then
+    local f = math.max(0, math.sin(t * 2.3) * math.sin(t * 5.1)) ^ 4
+    local hue = math.floor(t / 2) % 3
+    bs.light(-0.6, -0.5, -0.3, 0.2 + f * (hue == 0 and 3 or 0.5), 0.2 + f * (hue == 1 and 3 or 0.5), 0.3 + f * (hue == 2 and 3 or 1),
+             0.06, 0.06, 0.1)
+  end
   bs.fog(0.02, 2.5)
   bs.render_settings({ shadow_radius = 5 })
   bs.camera(ex, ey, ez, ex + f.x, ey + f.y, ez + f.z, 70)
+  bs.xr_origin(game.player.x, game.player.y, game.player.z, game.player.yaw)
   for i, l in ipairs(bedroom.lights) do
     local k = l.flicker and flicker(t) or 1
     bs.point_light(l.x, l.y, l.z, l.color[1] * k, l.color[2] * k, l.color[3] * k, l.range)

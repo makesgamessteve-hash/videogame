@@ -39,7 +39,7 @@ async function run(name, contextOptions) {
   const ctx = await browser.newContext(contextOptions);
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' || /\[error\]/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' || /\[error\]|GL_INVALID/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
   await page.waitForFunction(() => document.getElementById('status').style.display === 'none', null, { timeout: 30000 });
@@ -65,7 +65,48 @@ async function run(name, contextOptions) {
   await ctx.close();
 }
 
+// A fake headset: navigator.xr with one stereo view pair, so the WebXR path runs end to end.
+const fakeXr = () => {
+  const I = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+  const P = [1,0,0,0, 0,1.7,0,0, 0,0,-1,-1, 0,0,-0.2,0];
+  window.__xrFrames = 0;
+  WebGL2RenderingContext.prototype.makeXRCompatible = () => Promise.resolve();
+  window.XRWebGLLayer = function () { this.framebuffer = null; this.getViewport = (v) => ({ x: v.i * 240, y: 0, width: 240, height: 270 }); };
+  const session = {
+    inputSources: [{ handedness: 'left', gamepad: { axes: [0, 0, 0, -1], buttons: [] } }],
+    listeners: {}, addEventListener(e, f) { this.listeners[e] = f; },
+    updateRenderState() {}, requestReferenceSpace: () => Promise.resolve({}),
+    requestAnimationFrame(cb) {
+      if (window.__xrFrames++ < 30) setTimeout(() => cb(performance.now(), { getViewerPose: () => ({
+        views: [0, 1].map((i) => ({ i, transform: { inverse: { matrix: I } }, projectionMatrix: P })) }) }), 16);
+      else this.listeners.end();
+    },
+  };
+  // navigator.xr is a read-only getter in Chromium, so redefine it
+  Object.defineProperty(Navigator.prototype, 'xr', { configurable: true, get: () => ({
+    isSessionSupported: () => Promise.resolve(true), requestSession: () => Promise.resolve(session) }) });
+};
+
+async function runXr() {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await ctx.addInitScript(fakeXr);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' || /\[error\]|GL_INVALID/.test(m.text())) errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url);
+  await page.waitForFunction(() => document.getElementById('status').style.display === 'none', null, { timeout: 30000 });
+  page.on('console', (m) => { if (/WebXR/.test(m.text())) errors.push(m.text()); });
+  await page.locator('#vr-button').click({ timeout: 5000 });
+  await page.waitForFunction(() => window.__xrFrames > 30, null, { timeout: 10000 }).catch((e) => { throw new Error(`xr frames: ${errors.join(' / ')}`); });
+  await page.waitForTimeout(300);
+  if (errors.length) fail(`webxr: console errors:\n  ${errors.join('\n  ')}`);
+  else console.log('webxr: ok (30 stereo frames, session ended cleanly)');
+  await ctx.close();
+}
+
 try {
+  await runXr();
   await run('desktop', { viewport: { width: 960, height: 540 } });
   await run('mobile', { ...devices['Pixel 7'] });
 } catch (e) {

@@ -11,8 +11,9 @@
 #include <emscripten.h>
 static void web_flush(void) { EM_ASM(FS.syncfs(false, function (e) { if (e) console.warn('save sync failed', e); });); }
 #endif
-
 static bs_app g_app;
+extern void bs_xr_install(void);
+
 static SDL_Window *g_win;
 static SDL_GLContext g_ctx;
 static Uint64 g_last;
@@ -93,12 +94,47 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     int rc = bs_app_init(&g_app, &args, has_gl, is_es);
     if (rc == 0 && !args.headless) open_audio();
     if (g_win) SDL_StartTextInput(g_win);
+#ifdef __EMSCRIPTEN__
+    bs_xr_install();
+#endif
     g_last = SDL_GetTicksNS();
     if (rc == 1) return g_app.exit_code ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
     return rc == 0 ? SDL_APP_CONTINUE : SDL_APP_FAILURE;
 }
 
+#ifdef __EMSCRIPTEN__
+/* ---- WebXR glue (called from web/webxr.js) ---- */
+
+EMSCRIPTEN_KEEPALIVE void bs_xr_begin(void) { g_app.xr_active = g_app.script.xr_active = 1; }
+EMSCRIPTEN_KEEPALIVE void bs_xr_end(void) { g_app.xr_active = g_app.script.xr_active = 0; }
+
+EMSCRIPTEN_KEEPALIVE void bs_xr_input(float lx, float ly, float rx, float ry, int trig, int grip, int a, int b) {
+    bs_input *in = &g_app.input;
+    bs_input_pad_axis(in, SDL_GAMEPAD_AXIS_LEFTX, lx);
+    bs_input_pad_axis(in, SDL_GAMEPAD_AXIS_LEFTY, ly);
+    bs_input_pad_axis(in, SDL_GAMEPAD_AXIS_RIGHTX, rx);
+    bs_input_pad_axis(in, SDL_GAMEPAD_AXIS_RIGHTY, ry * 0.2f);
+    bs_input_pad_button(in, SDL_GAMEPAD_BUTTON_WEST, trig);   /* "x": interact / Patch Wand */
+    bs_input_pad_button(in, SDL_GAMEPAD_BUTTON_SOUTH, a || grip);
+    bs_input_pad_button(in, SDL_GAMEPAD_BUTTON_EAST, b);
+}
+
+EMSCRIPTEN_KEEPALIVE void bs_xr_frame(int fbo, int n, const float *data, float dt) {
+    g_app.xr_fbo = (unsigned)fbo;
+    g_app.xr_views = n > 2 ? 2 : n;
+    for (int v = 0; v < g_app.xr_views; v++) {
+        SDL_memcpy(g_app.xr[v].view, data + v * 36, sizeof(float) * 16);
+        SDL_memcpy(g_app.xr[v].proj, data + v * 36 + 16, sizeof(float) * 16);
+        for (int k = 0; k < 4; k++) g_app.xr[v].viewport[k] = (int)data[v * 36 + 32 + k];
+    }
+    bs_app_tick(&g_app, dt, 1, 1);
+}
+#endif
+
 SDL_AppResult SDL_AppIterate(void *state) {
+#ifdef __EMSCRIPTEN__
+    if (g_app.xr_active) return SDL_APP_CONTINUE; /* the headset drives frames while in VR */
+#endif
     Uint64 now = SDL_GetTicksNS();
     double dt = (double)(now - g_last) / 1e9;
     g_last = now;
