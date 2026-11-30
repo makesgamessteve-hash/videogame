@@ -44,22 +44,25 @@ static int pcall(bs_script *s, int nargs, int nres) {
 }
 
 /* ---- loading through the VFS ------------------------------------------ */
-int bs_script_loadfile(bs_script *s, const char *vfs_path) {
+/* Works on any thread (coroutines call require too), so it takes the lua_State explicitly. */
+static int loadfile_on(lua_State *L, const char *vfs_path) {
     char real[1024], chunk[1100];
     size_t size = 0;
     char *src = bs_vfs_read(vfs_path, &size);
     if (!src) {
-        lua_pushfstring(s->L, "file not found: %s", vfs_path);
+        lua_pushfstring(L, "file not found: %s", vfs_path);
         return -1;
     }
     bs_vfs_resolve(vfs_path, real, sizeof real);
     SDL_snprintf(chunk, sizeof chunk, "@%s", vfs_path);
-    int rc = luaL_loadbuffer(s->L, src, size, chunk);
+    int rc = luaL_loadbuffer(L, src, size, chunk);
     SDL_free(src);
     if (rc != LUA_OK) return -1;
-    bs_lcov_register(s->L, real);
+    bs_lcov_register(L, real);
     return 0;
 }
+
+int bs_script_loadfile(bs_script *s, const char *vfs_path) { return loadfile_on(s->L, vfs_path); }
 
 /* package.searchers entry: require("a.b") -> scripts/a/b.lua */
 static int vfs_searcher(lua_State *L) {
@@ -67,8 +70,8 @@ static int vfs_searcher(lua_State *L) {
     SDL_snprintf(path, sizeof path, "scripts/%s.lua", luaL_checkstring(L, 1));
     for (char *p = path + 8; *p; p++)
         if (*p == '.' && strcmp(p, ".lua") != 0) *p = '/';
-    if (bs_script_loadfile(host(L), path) != 0) {
-        lua_pushfstring(L, "\n\tno file '%s' in data", path);
+    if (loadfile_on(L, path) != 0) {
+        lua_pushfstring(L, "\n\tno file '%s' in data (%s)", path, lua_tostring(L, -1));
         return 1;
     }
     lua_pushstring(L, path);

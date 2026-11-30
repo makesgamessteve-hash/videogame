@@ -132,21 +132,26 @@ gen.sprites = {
 
 -- ---- cartridge sprite sheets (KITE palette, 16x16 cells, 8 per row) ----
 -- Characters: '.' transparent, '0'..'9' and 'a'..'v' = KITE palette colour 0..31.
-local KITE_PALETTE = {
-  0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8,
-  0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA,
-  0x291814, 0x111D35, 0x422136, 0x125359, 0x742F29, 0x49333B, 0xA28879, 0xF3EF7D,
-  0xBE1250, 0xFF6C24, 0xA8E72E, 0x00B543, 0x065AB5, 0x754665, 0xFF6E59, 0xFF9D81 }
+local px = require("tools.gen.pixels")
+local gvox = require("tools.gen.voxels")
+local gsnd = require("tools.gen.sounds")
+local gmusic = require("tools.gen.music")
+local json = require("lib.json")
 
 local function sheet(cells, rows)
-  return texture(128, 16 * rows, function(_, _, x, y)
-    local art = cells[(y // 16) * 8 + (x // 16)]
-    if not art then return 0, 0, 0, 0 end
-    local ch = art[y % 16 + 1]:sub(x % 16 + 1, x % 16 + 1)
-    if ch == "." then return 0, 0, 0, 0 end
-    local c = KITE_PALETTE[tonumber(ch, 32) + 1]
-    return (c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, 1
-  end)
+  local grids = {}
+  for cell, art in pairs(cells) do
+    local g = {}
+    for y = 0, 15 do
+      g[y] = {}
+      for x = 0, 15 do
+        local ch = art[y + 1]:sub(x + 1, x + 1)
+        g[y][x] = ch == "." and -1 or tonumber(ch, 32)
+      end
+    end
+    grids[cell] = g
+  end
+  return px.sheet(grids, rows)
 end
 
 local GARDEN = {
@@ -207,26 +212,7 @@ gen.carts = {
 }
 
 -- ---- voxel models (MagicaVoxel .vox) ----
-local function vox_file(sx, sy, sz, frames, palette)
-  local function chunk(id, content, children)
-    children = children or ""
-    return id .. string.pack("<I4I4", #content, #children) .. content .. children
-  end
-  local body = {}
-  for _, voxels in ipairs(frames) do
-    body[#body + 1] = chunk("SIZE", string.pack("<I4I4I4", sx, sy, sz))
-    local xyzi = { string.pack("<I4", #voxels) }
-    for _, v in ipairs(voxels) do xyzi[#xyzi + 1] = string.pack("BBBB", v[1], v[2], v[3], v[4]) end
-    body[#body + 1] = chunk("XYZI", table.concat(xyzi))
-  end
-  local pal = {}
-  for i = 1, 256 do
-    local c = palette[i] or { 0, 0, 0 }
-    pal[#pal + 1] = string.pack("BBBB", c[1], c[2], c[3], 255)
-  end
-  body[#body + 1] = chunk("RGBA", table.concat(pal))
-  return "VOX " .. string.pack("<I4", 150) .. chunk("MAIN", "", table.concat(body))
-end
+local vox_file = gvox.file
 
 gen.voxels = {
   -- A toy robot, 8x6x12 voxels, two frames (arm waving). Colours: 1 body, 2 eyes, 3 antenna tip.
@@ -247,6 +233,41 @@ gen.voxels = {
     return vox_file(8, 6, 12, frames, { { 120, 140, 170 }, { 80, 255, 160 }, { 255, 80, 80 } })
   end,
 }
+
+-- ---- the sample library ----
+local function library(out, emit)
+  local dir = out .. "/library"
+  for _, sub in ipairs({ "sprites", "songs", "voxels" }) do bs.mkdir(dir .. "/" .. sub) end
+  local index = { themes = {} }
+  for i, theme in ipairs(px.themes) do
+    local cells, idx = px.theme_cells(theme, SEED + i * 1000)
+    emit("library/sprites", theme.name .. ".png", bs.png_write(dir .. "/sprites/" .. theme.name .. ".png", px.sheet(cells, 4)))
+    idx.name, idx.file = theme.name, theme.name .. ".png"
+    index.themes[#index.themes + 1] = idx
+  end
+  emit("library/sprites", "index.json", bs.write_file(dir .. "/sprites/index.json", json.encode(index)))
+  emit("library", "sounds.json", bs.write_file(dir .. "/sounds.json", json.encode(gsnd.effects(SEED))))
+  local inst = {}
+  for name in pairs(gsnd.instruments) do inst[name] = gsnd.instrument(name) end
+  emit("library", "instruments.json", bs.write_file(dir .. "/instruments.json", json.encode(inst)))
+  for _, spec in ipairs(gmusic.songs) do
+    emit("library/songs", spec.name .. ".json", bs.write_file(dir .. "/songs/" .. spec.name .. ".json", json.encode(gmusic.compose(spec))))
+  end
+  local vindex = { models = {}, animated = {} }
+  for i, name in ipairs(gvox.names) do
+    emit("library/voxels", name .. ".vox", bs.write_file(dir .. "/voxels/" .. name .. ".vox", gvox.build(name, SEED + i)))
+    vindex.models[#vindex.models + 1] = name
+  end
+  for _, name in ipairs(gvox.anim_names) do
+    emit("library/voxels", name .. ".vox", bs.write_file(dir .. "/voxels/" .. name .. ".vox", gvox.build_anim(name)))
+    vindex.animated[#vindex.animated + 1] = name
+  end
+  emit("library/voxels", "index.json", bs.write_file(dir .. "/voxels/index.json", json.encode(vindex)))
+  -- Dungeon Dash is built from the library's dungeon sheet
+  bs.mkdir(out .. "/carts/dungeon_dash")
+  local cells = px.theme_cells(px.themes[1], SEED + 1000)
+  emit("carts/dungeon_dash", "sprites.png", bs.png_write(out .. "/carts/dungeon_dash/sprites.png", px.sheet(cells, 4)))
+end
 
 local CREDIT_HEADER = [[
 # Generated assets
@@ -280,6 +301,7 @@ return function(out)
     bs.mkdir(out .. "/carts/" .. name)
     emit("carts/" .. name, "sprites.png", bs.png_write(out .. "/carts/" .. name .. "/sprites.png", fn()))
   end
+  library(out, emit)
   table.sort(written)
   bs.write_file(out .. "/CREDITS-generated.md", string.format(CREDIT_HEADER, SEED) .. table.concat(written, "\n") .. "\n")
   bs.log("generated " .. #written .. " assets into " .. out)

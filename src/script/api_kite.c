@@ -183,6 +183,15 @@ static int m_global(lua_State *L) {
     return 1;
 }
 
+/* The song the cart asked for since the last call: name, "-" for stop, or nil. */
+static int m_music(lua_State *L) {
+    kite_machine *m = check_m(L);
+    if (!m->music_dirty) return 0;
+    m->music_dirty = 0;
+    lua_pushstring(L, m->music);
+    return 1;
+}
+
 static int m_budget(lua_State *L) { check_m(L)->budget = (long)luaL_checkinteger(L, 2); return 0; }
 static int m_frames(lua_State *L) { lua_pushinteger(L, check_m(L)->frame); return 1; }
 
@@ -237,7 +246,7 @@ void bs_api_kite_register(lua_State *L) {
     static const luaL_Reg methods[] = {{"reset", m_reset}, {"sprites", m_sprites}, {"json", m_json}, {"load", m_load},
                                        {"frame", m_frame}, {"screen", m_screen}, {"status", m_status},
                                        {"console", m_console}, {"print", m_print}, {"disasm", m_disasm},
-                                       {"global", m_global}, {"budget", m_budget}, {"frames", m_frames}, {NULL, NULL}};
+                                       {"global", m_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames}, {NULL, NULL}};
     luaL_newmetatable(L, MACHINE_MT);
     lua_newtable(L);
     luaL_setfuncs(L, methods, 0);

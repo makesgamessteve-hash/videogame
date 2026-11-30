@@ -190,6 +190,8 @@ UTEST(assembler, programs) {
         "        HALT\n";
     ASSERT_EQ(0, run_lang(1, count, e, 100000));
     ASSERT_STREQ("3\n2\n1\n", out);
+    ASSERT_EQ(0, run_lang(1, "MOV R0, 1\r\nSYS print, R0\r\n", e, 1000)); /* Windows line ends */
+    ASSERT_STREQ("1\n", out);
     const char *misc =
         "  MOV R1, 6\n  MOV R2, 7\n  MUL R3, R1, R2\n  MOV answer, R3\n  MOV R4, answer\n  SYS print, R4, \"is the answer\"\n  CALL R20, abs, -3\n  JEQ R20, 3, absok\n  HALT\nabsok:\n"
         "  PUSH R4\n  POP R5\n  STORE 100, R5\n  LOAD R6, 100\n  JSR double\n  SYS print, R6\n"

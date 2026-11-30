@@ -57,7 +57,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build clang libclang-rt-18-dev libx11-dev libxext-dev libegl-dev libgl-dev
+          sudo apt-get install -y ninja-build clang libclang-rt-18-dev libegl-dev libgles-dev libgl-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
+            libxtst-dev libpulse-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
       - run: CC=clang cmake -S . -B build/fuzz -G Ninja -DBS_FUZZ=ON -DBS_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
       - run: cmake --build build/fuzz --target fuzz_python fuzz_asm fuzz_json fuzz_vox
       - name: Run each fuzzer for 60 seconds

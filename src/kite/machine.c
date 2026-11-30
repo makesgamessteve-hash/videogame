@@ -129,16 +129,50 @@ static int k_btnp(kvm *vm, kv *a, int n, kv *ret, void *ud) {
     return 0;
 }
 
+static const char *waves[] = {"sine", "square", "saw", "triangle", "noise"};
+
+static double field(kvm *vm, kv dict, const char *key, double def) {
+    kv *v = kdict_get(KDICT(dict), kvm_str(vm, key));
+    return v && kv_is_num(*v) ? kv_num(*v) : def;
+}
+
+/* sfx(freq[, seconds[, wave]]) or sfx("name") for a sound from the cart's "sounds". */
 static int k_sfx(kvm *vm, kv *a, int n, kv *ret, void *ud) {
-    ARGS(1, 3, "sfx"); N(0, 440, freq); N(1, 0.1, dur);
-    static const char *waves[] = {"sine", "square", "saw", "triangle", "noise"};
+    ARGS(1, 3, "sfx");
     bs_tone t = bs_tone_default();
-    t.freq = (float)freq;
-    t.duration = (float)dur;
     t.volume = 0.3f;
-    if (n > 2 && a[2].t == KT_STR)
-        for (int i = 0; i < 5; i++) if (!SDL_strcmp(KSTR(a[2])->s, waves[i])) t.wave = (bs_wave)i;
+    if (a[0].t == KT_STR) {
+        kv cart = kvm_get_global(vm, "_cart"), *sounds = cart.t == KT_DICT ? kdict_get(KDICT(cart), kvm_str(vm, "sounds")) : NULL;
+        kv *s = sounds && sounds->t == KT_DICT ? kdict_get(KDICT(*sounds), a[0]) : NULL;
+        if (!s || s->t != KT_DICT) return kvm_error(vm, "There is no sound called '%s' in this cart", KSTR(a[0])->s);
+        kv *w = kdict_get(KDICT(*s), kvm_str(vm, "wave"));
+        for (int i = 0; i < 5; i++) if (w && w->t == KT_STR && !SDL_strcmp(KSTR(*w)->s, waves[i])) t.wave = (bs_wave)i;
+        t.freq = (float)field(vm, *s, "freq", 440);
+        t.duration = (float)field(vm, *s, "dur", 0.1);
+        t.volume = (float)field(vm, *s, "vol", 0.3);
+        t.slide = (float)field(vm, *s, "slide", 0);
+        t.duty = (float)field(vm, *s, "duty", 0.5);
+        t.env.attack = (float)field(vm, *s, "a", t.env.attack);
+        t.env.decay = (float)field(vm, *s, "d", t.env.decay);
+        t.env.sustain = (float)field(vm, *s, "s", t.env.sustain);
+        t.env.release = (float)field(vm, *s, "r", t.env.release);
+    } else {
+        N(0, 440, freq); N(1, 0.1, dur);
+        t.freq = (float)freq;
+        t.duration = (float)dur;
+        if (n > 2 && a[2].t == KT_STR)
+            for (int i = 0; i < 5; i++) if (!SDL_strcmp(KSTR(a[2])->s, waves[i])) t.wave = (bs_wave)i;
+    }
     if (M(vm)->mixer) bs_mixer_play(M(vm)->mixer, &t);
+    return 0;
+}
+
+/* music("name") starts a song from the cart's "songs"; music() stops. The OS plays it. */
+static int k_music(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    ARGS(0, 1, "music");
+    if (n && a[0].t != KT_STR) return kvm_error(vm, "music() needs a song name in quotes");
+    SDL_strlcpy(M(vm)->music, n ? KSTR(a[0])->s : "-", sizeof M(vm)->music);
+    M(vm)->music_dirty = 1;
     return 0;
 }
 
@@ -171,7 +205,7 @@ static void register_natives(kite_machine *m) {
     static const struct { const char *n; knative_fn f; } list[] = {
         {"cls", k_cls}, {"pset", k_pset}, {"pget", k_pget}, {"line", k_line}, {"rect", k_rect},
         {"rectfill", k_rectfill}, {"circ", k_circ}, {"circfill", k_circfill}, {"text", k_text}, {"spr", k_spr},
-        {"btn", k_btn}, {"btnp", k_btnp}, {"sfx", k_sfx}, {"frame", k_frame}, {"time", k_time},
+        {"btn", k_btn}, {"btnp", k_btnp}, {"sfx", k_sfx}, {"music", k_music}, {"frame", k_frame}, {"time", k_time},
         {"peek", k_peek}, {"poke", k_poke}, {"defined", k_defined}};
     for (size_t i = 0; i < SDL_arraysize(list); i++) kvm_native(&m->vm, list[i].n, list[i].f, m);
     static const char *names[] = {"LEFT", "RIGHT", "UP", "DOWN", "A", "B"};
@@ -202,6 +236,8 @@ void kite_machine_reset(kite_machine *m) {
     bs_texture_free(m->sprites);
     m->sprites = NULL;
     m->mode = KM_STOPPED;
+    m->music[0] = 0;
+    m->music_dirty = 0;
     m->error[0] = 0;
     m->error_line = 0;
     m->frame = 0;

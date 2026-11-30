@@ -368,6 +368,26 @@ static int l_png_write(lua_State *L) {
     return 1;
 }
 
+static int l_png_encode(lua_State *L) {
+    bs_texture *t = check_tex(L, 1);
+    int len = 0;
+    unsigned char *png = bs_image_encode_png(t->w, t->h, t->pixels, &len);
+    lua_pushlstring(L, (const char *)png, (size_t)len);
+    SDL_free(png);
+    return 1;
+}
+
+static int l_png_decode(lua_State *L) {
+    size_t n;
+    const char *data = luaL_checklstring(L, 1, &n);
+    int w, h;
+    unsigned char *px = bs_image_decode(data, n, &w, &h);
+    if (!px) return 0;
+    push_tex(L, bs_texture_create(w, h, px));
+    bs_image_free(px);
+    return 1;
+}
+
 static int l_mkdir(lua_State *L) {
     lua_pushboolean(L, SDL_CreateDirectory(luaL_checkstring(L, 1)));
     return 1;
@@ -571,7 +591,7 @@ static const luaL_Reg api[] = {
     {"render_settings", l_render_settings}, {"shadow_light", l_shadow_light}, {"water", l_water},
     {"emit", l_emit}, {"particle_count", l_particle_count}, {"wind", l_wind},
     {"vox_load", l_vox_load}, {"vox_frames", l_vox_frames}, {"vox_mesh", l_vox_mesh}, {"vox_palette", l_vox_palette},
-    {"png_write", l_png_write}, {"mkdir", l_mkdir}, {"write_file", l_write_file},
+    {"png_write", l_png_write}, {"png_encode", l_png_encode}, {"png_decode", l_png_decode}, {"mkdir", l_mkdir}, {"write_file", l_write_file},
     {"texture", l_texture}, {"texture_new", l_texture_new}, {"texture_set", l_texture_set},
     {"texture_get", l_texture_get}, {"texture_size", l_texture_size},
     {"rect", l_rect}, {"image", l_image}, {"text", l_text}, {"text_width", l_text_width}, {"quad_count", l_quad_count},

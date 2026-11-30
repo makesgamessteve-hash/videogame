@@ -56,8 +56,9 @@ end
 -- Put a cart into a KITE machine and start it. Returns true or false, error, line.
 function cart.boot(m, c, code)
   m:reset()
+  if c.sheet then c.sprites = bs.png_encode(c.sheet) end -- edits from the sprite editor
   if c.sprites then m:sprites(c.sprites) end
-  m:json("_cart", c.info_text)
+  m:json("_cart", json.encode(c.info))
   m:json("_levels", next(c.levels) and json.encode(c.levels) or "{}")
   local kit = bs.read("kite/kit.py")
   if kit and not m:load("python", kit, true) then
@@ -71,18 +72,20 @@ function cart.boot(m, c, code)
   return true
 end
 
--- Save code into the player's copy of the cart (samples are copied on first save).
+-- Save every file of the cart into the player's folder (samples become "my_<name>").
 function cart.save_code(c, code)
-  if c.source ~= "user" then
-    local id = "my_" .. c.id
-    local base = "carts/" .. id .. "/"
-    bs.user_write(base .. "cart.json", c.info_text)
-    if c.sprites then bs.user_write(base .. c.info.sprites, c.sprites) end
-    for name, level in pairs(c.levels) do bs.user_write(base .. "levels/" .. name .. ".json", json.encode(level)) end
-    c.id, c.source = id, "user"
+  if c.source ~= "user" then c.id, c.source = "my_" .. c.id, "user" end
+  local base = "carts/" .. c.id .. "/"
+  if c.sheet then c.sprites = bs.png_encode(c.sheet) end
+  if c.sprites then
+    c.info.sprites = c.info.sprites or "sprites.png"
+    bs.user_write(base .. c.info.sprites, c.sprites)
   end
+  for name, level in pairs(c.levels) do bs.user_write(base .. "levels/" .. name .. ".json", json.encode(level)) end
+  bs.user_write(base .. "cart.json", json.encode(c.info))
   c.code = code
-  return bs.user_write("carts/" .. c.id .. "/" .. c.code_file, code)
+  c.dirty = false
+  return bs.user_write(base .. c.code_file, code)
 end
 
 return cart

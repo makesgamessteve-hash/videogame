@@ -29,6 +29,8 @@ typedef struct kite_machine {
     char console[KITE_CON_LINES][61];
     int ncon;
     long frame, budget;
+    char music[32];            /* song the cart asked for ("" = none, "-" = stop) */
+    int music_dirty;
 } kite_machine;
 
 void kite_machine_init(kite_machine *m, const bs_texture *font, bs_mixer *mixer);

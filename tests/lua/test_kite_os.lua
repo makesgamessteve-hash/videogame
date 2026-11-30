@@ -111,14 +111,13 @@ describe("KITE OS", function()
     kos.init()
     tick()
     expect(kos.view).to_be("desktop")
-    kos.click(30 + 86 + 5, 120)                    -- Code without a cart
+    kos.click(30 + 86 + 5, 90)                     -- Code without a cart
     expect(kos.message).to_be(i18n.t("os.no_cart"))
-    kos.click(30 + 86 * 2 + 5, 120)                -- Run without a cart
-    kos.click(30 + 86 * 3 + 5, 120)                -- Help
-    expect(kos.message).to_be(i18n.t("os.help_text"))
+    kos.click(30 + 86 * 2 + 5, 90)                 -- Art without a cart
+    kos.click(30 + 86 * 3 + 5, 154)                -- Run without a cart
     kos.save()
     kos.show_asm()
-    kos.click(35, 120)                             -- Carts
+    kos.click(35, 90)                              -- Carts
     expect(kos.view).to_be("carts")
     key("Down"); key("Up")
     tick()
@@ -169,7 +168,7 @@ describe("KITE OS", function()
     key("Return")
     expect(kos.view).to_be("editor")
     key("Escape")
-    kos.click(30 + 86 * 4 + 5, 120)                -- Off
+    kos.click(30 + 86 * 4 + 5, 154)                -- Off
     expect(kos.quit).to_be(true)
   end)
 

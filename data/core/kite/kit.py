@@ -22,6 +22,14 @@ things = []
 player = None
 
 
+def play(name, freq, dur, wave):
+    # use the cart's own sound if it has one with this name
+    if name in cart_get("sounds", {}):
+        sfx(name)
+    else:
+        sfx(freq, dur, wave)
+
+
 def say(text):
     game.message = text
     game.message_timer = 120
@@ -81,8 +89,20 @@ def spawn(code, x, y):
     t.hurt_timer = 0
     t.alive = True
     t.wander = 0
+    t.anim = info.get("anim", None)
     things.append(t)
     return t
+
+
+def sprite_of(t):
+    # animated things cycle through the frames listed in the cart's "anims"
+    if t.anim is None:
+        return t.sprite
+    a = cart_get("anims", {}).get(t.anim, None)
+    if a is None or len(a["frames"]) == 0:
+        return t.sprite
+    frames = a["frames"]
+    return frames[int(time() * a.get("fps", 4)) % len(frames)]
 
 
 def start_level(number):
@@ -138,6 +158,7 @@ def spawn_default_player():
     t.hurt_timer = 0
     t.alive = True
     t.wander = 0
+    t.anim = None
     things.append(t)
     return t
 
@@ -163,7 +184,10 @@ def hurt(t, amount):
         return
     t.hp -= amount
     t.hurt_timer = 30
-    sfx(220, 0.08, "square")
+    if t is player:
+        play("hurt", 180, 0.1, "square")
+    else:
+        play("hit", 220, 0.08, "square")
     if t.hp <= 0:
         t.alive = False
         if t.kind == "boss":
@@ -177,7 +201,7 @@ def collect(t):
     t.alive = False
     if t.kind == "loot":
         game.score += t.value
-        sfx(880, 0.06, "square")
+        play("coin", 880, 0.06, "square")
     else:
         stat = thing_info(t.code).get("stat", "speed")
         amount = thing_info(t.code).get("amount", 1)
@@ -189,7 +213,7 @@ def collect(t):
         else:
             player.speed += amount
         say("Got " + t.name + "!")
-        sfx(660, 0.2, "triangle")
+        play("powerup", 660, 0.2, "triangle")
 
 
 def boss_alive():
@@ -253,7 +277,7 @@ def update_player():
             player.dir_y = -1
     move(player, sx, sy)
     if btnp(A):
-        sfx(330, 0.05, "noise")
+        play("swing", 330, 0.05, "noise")
         hx = player.x + player.dir_x * 12
         hy = player.y + player.dir_y * 12
         for t in things:
@@ -267,6 +291,8 @@ def _kit_update():
         if len(cart_get("levels", [])) == 0:
             return
         game.started = True
+        if cart_get("music", "") != "":
+            music(cart_get("music", ""))
         start_level(0)
     if game.won or game.level is None:
         return
@@ -330,7 +356,7 @@ def _kit_draw():
                 spr(info.get("sprite", 0), tx * TILE - cx, ty * TILE - cy)
     for t in things:
         if t.alive and (t.hurt_timer // 4) % 2 == 0:
-            spr(t.sprite, t.x - cx, t.y - cy, t.facing < 0)
+            spr(sprite_of(t), t.x - cx, t.y - cy, t.facing < 0)
     if game.won:
         rectfill(20, 50, SCREEN_W - 40, 30, 1)
         text("YOU WIN!", SCREEN_W // 2 - 32, 56, 10)

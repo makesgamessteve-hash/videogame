@@ -235,6 +235,7 @@ int kite_assemble(kvm *vm, const char *src, char *err, int errsz, int *line) {
         buf[len] = 0;
         p = *eol ? eol + 1 : eol;
         char *s = buf;
+        for (char *cr = s; *cr; cr++) if (*cr == '\r') *cr = ' '; /* files saved with Windows line ends */
         char *semi = SDL_strchr(s, ';');
         if (semi) *semi = 0;
         while (*s == ' ' || *s == '\t') s++;

@@ -5,6 +5,10 @@ local i18n = require("i18n")
 local cart = require("kite.cart")
 local editor = require("kite.editor")
 local keyboard = require("kite.keyboard")
+local seq = require("audio.sequencer")
+
+local APPS = { art = "kite.apps.sprites", anim = "kite.apps.anim", level = "kite.apps.level",
+               sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library" }
 
 local kos = { W = 480, H = 270 }
 
@@ -21,10 +25,19 @@ function kos.init()
   kos.quit = false
   kos.asm_text, kos.asm_top = "", 1
   kos.touch = false
+  kos.app, kos.app_name, kos.player = nil, nil, nil
 end
+
 
 local function status(msg, color)
   kos.message, kos.message_color = msg, color or DIM
+end
+
+function kos.open_app(name)
+  if not kos.cart then return status(i18n.t("os.no_cart"), BAD) end
+  kos.app_name, kos.app = name, require(APPS[name])
+  kos.app.open(kos.cart)
+  kos.view = "app"
 end
 
 local function select_cart(entry)
@@ -53,6 +66,7 @@ function kos.run()
   local ok, err, line = cart.boot(kos.machine, kos.cart, kos.editor:text())
   if not ok then return show_error(err, line, err:find("^Game Kit") and "kit" or "cart") end
   kos.view = "run"
+  kos.player = nil
   local missing = cart.checklist(kos.cart)
   if #missing > 0 then status(i18n.t("os.checklist", { list = table.concat(missing, ", ") }), ACCENT)
   else status(i18n.t("os.ready"), GOOD) end
@@ -60,7 +74,7 @@ end
 
 function kos.save()
   if not kos.cart then return status(i18n.t("os.no_cart"), BAD) end
-  if cart.save_code(kos.cart, kos.editor:text()) then
+  if cart.save_code(kos.cart, kos.editor and kos.editor:text() or kos.cart.code) then
     kos.editor.dirty = false
     status(i18n.t("os.saved"), GOOD)
   else
@@ -76,6 +90,7 @@ function kos.show_asm()
 end
 
 local function back()
+  kos.player = nil
   if kos.view == "run" or kos.view == "asm" then kos.view = "editor"
   elseif kos.view == "desktop" then kos.quit = true
   else kos.view = "desktop" end
@@ -86,17 +101,22 @@ local function buttons()
   local b = {}
   local function add(key, fn, x, y, w, h) b[#b + 1] = { key = key, fn = fn, x = x, y = y, w = w, h = h } end
   if kos.view == "desktop" then
+    local function app(name) return function() kos.open_app(name) end end
     local icons = { { "os.carts", function() kos.view = "carts"; kos.carts = cart.list() end },
                     { "os.code", function() if kos.cart then kos.view = "editor" else status(i18n.t("os.no_cart"), BAD) end end },
-                    { "os.run", kos.run }, { "os.help", function() status(i18n.t("os.help_text")) end },
-                    { "os.off", function() kos.quit = true end } }
-    for i, ic in ipairs(icons) do add(ic[1], ic[2], 30 + (i - 1) * 86, 110, 76, 50) end
+                    { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
+                    { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
+                    { "os.run", kos.run }, { "os.off", function() kos.quit = true end } }
+    for i, ic in ipairs(icons) do add(ic[1], ic[2], 30 + ((i - 1) % 5) * 86, 80 + ((i - 1) // 5) * 64, 76, 50) end
   else
     local x = kos.W
     local function right(key, fn) x = x - 66; add(key, fn, x, 2, 62, 14) end
     right("os.back", back)
     if kos.view == "editor" then
       right("os.asm", kos.show_asm)
+      right("os.save", kos.save)
+      right("os.run", kos.run)
+    elseif kos.view == "app" then
       right("os.save", kos.save)
       right("os.run", kos.run)
     elseif kos.view == "run" then
@@ -133,16 +153,26 @@ end
 
 local function ctrl() return bs.key_down("Left Ctrl") or bs.key_down("Right Ctrl") end
 
+-- Mouse or first finger: position, held, just pressed.
+function kos.pointer()
+  local mx, my = bs.mouse()
+  local p = { x = mx, y = my, down = bs.mouse_down(1), pressed = bs.mouse_pressed(1) }
+  local t = bs.touches()[1]
+  if t then p = { x = t.x, y = t.y, down = not t.ended, pressed = t.began } end
+  return p
+end
+
 -- buttons: {left, right, up, down, a, b} for the running cart.
 function kos.update(dt, pad, touch_active)
   kos.touch = touch_active
   if bs.key_pressed("Escape") then back() end
-  local mx, my = bs.mouse()
-  if bs.mouse_pressed(1) then kos.click(mx, my) end
-  for _, t in ipairs(bs.touches()) do
-    if t.began and not (kos.view == "run") then kos.click(t.x, t.y) end
-  end
-  if kos.view == "desktop" then
+  local p = kos.pointer()
+  local handled = p.pressed and kos.view ~= "run" and kos.view ~= "app" and kos.click(p.x, p.y)
+  if kos.view == "app" then
+    if p.pressed and kos.click(p.x, p.y) then p.pressed = false end
+    if kos.view == "app" then kos.app.update(dt, p) end
+    if kos.app.message then status(i18n.t("os.peek"), ACCENT); kos.app.message = nil end
+  elseif kos.view == "desktop" then
     if bs.key_pressed("Return") then kos.view = "carts"; kos.carts = cart.list() end
   elseif kos.view == "carts" then
     if bs.key_pressed("Down") then kos.selected = math.min(#kos.carts, kos.selected + 1) end
@@ -157,10 +187,18 @@ function kos.update(dt, pad, touch_active)
     if bs.key_pressed("Down") or bs.key_pressed("PageDown") then kos.asm_top = kos.asm_top + 10 end
     if bs.key_pressed("Up") or bs.key_pressed("PageUp") then kos.asm_top = math.max(1, kos.asm_top - 10) end
   elseif kos.view == "run" then
+    if p.pressed then kos.click(p.x, p.y) end
     kos.machine:frame(pad)
+    local song = kos.machine:music()
+    if song then
+      local songs = kos.cart.info.songs or {}
+      kos.player = songs[song] and seq.new(songs[song], kos.cart.info.instruments) or nil
+    end
+    if kos.player then seq.update(kos.player, dt) end
     local st, err, line, where = kos.machine:status()
     if st == "error" then show_error(err, line, where) end
   end
+  return handled
 end
 
 local function draw_bar(title)
@@ -206,6 +244,9 @@ function kos.draw()
     local h = kos.H - 20 - 14 - (kos.touch and keyboard.h or 0)
     kos.editor:draw(cv, 4, 22, kos.W - 8, h)
     if kos.touch then keyboard.draw(cv, keyboard.layout(0, kos.H - keyboard.h, kos.W)) end
+  elseif kos.view == "app" then
+    draw_bar((kos.cart.info.title or kos.cart.id) .. " - " .. i18n.t("os." .. kos.app_name) .. (kos.cart.dirty and " *" or ""))
+    kos.app.draw(cv)
   elseif kos.view == "asm" then
     draw_bar(i18n.t("os.asm_view"))
     local n = 0

@@ -7,3 +7,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 |---|---|
 | `pixel_garden` | `cart.json`, `main.py`, `levels/garden1.json`, `levels/garden2.json`, `sprites.png` (from `scripts/tools/assets.lua`) |
 | `hello_asm` | `cart.json`, `main.asm` |
+| `dungeon_dash` | `cart.json`, `main.py`, `levels/cellar.json`, `levels/crypt.json`, `sprites.png` (library dungeon sheet) |

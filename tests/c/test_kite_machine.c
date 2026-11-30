@@ -221,3 +221,27 @@ UTEST(vm, debugger_and_gc) {
     ASSERT_STREQ("Out of memory", vm.error);
     kvm_free(&vm);
 }
+
+UTEST(machine, named_sounds_and_music) {
+    bs_texture *f;
+    kite_machine *m = new_machine(&f);
+    bs_mixer_init(&g_mx, 8000);
+    const char *cart = "{\"sounds\": {\"zap\": {\"wave\": \"saw\", \"freq\": 300, \"dur\": 0.1, \"slide\": 100, \"a\": 0.01}}}";
+    ASSERT_EQ(0, kite_machine_set_json(m, "_cart", cart, strlen(cart)));
+    ASSERT_TRUE(run_frames(m, "sfx('zap')\nmusic('theme')\n", 1) == NULL);
+    ASSERT_EQ(1, bs_mixer_active(&g_mx));
+    ASSERT_EQ(BS_WAVE_SAW, g_mx.v[0].wave);
+    ASSERT_STREQ("theme", m->music);
+    ASSERT_EQ(1, m->music_dirty);
+    kite_machine_reset(m);
+    ASSERT_TRUE(run_frames(m, "music()\n", 1) == NULL);
+    ASSERT_STREQ("-", m->music);
+    kite_machine_reset(m);
+    ASSERT_TRUE(run_frames(m, "sfx('nope')", 1) != NULL);
+    kite_machine_reset(m);
+    ASSERT_TRUE(run_frames(m, "music(5)", 1) != NULL);
+    kite_machine_free(m);
+    SDL_free(m);
+    bs_texture_free(f);
+    bs_vfs_reset();
+}
