@@ -6,6 +6,17 @@ function util.rgba(r, g, b, a)
   return (r << 24) | (g << 16) | (b << 8) | (a or 255)
 end
 
+-- Split text into lines of at most `width` characters (at spaces).
+function util.wrap(text, width)
+  local lines, line = {}, ""
+  for word in text:gmatch("%S+") do
+    if #line > 0 and #line + 1 + #word > width then lines[#lines + 1], line = line, word
+    else line = #line > 0 and line .. " " .. word or word end
+  end
+  if #line > 0 then lines[#lines + 1] = line end
+  return lines
+end
+
 function util.clamp(x, lo, hi)
   return x < lo and lo or (x > hi and hi or x)
 end

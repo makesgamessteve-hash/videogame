@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright');
 
 const root = path.resolve(process.argv[2] || 'build/web');
 const shots = process.argv[3];
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream' };
+const types = { '.kitecart': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream' };
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
@@ -113,7 +113,25 @@ async function runXr() {
   await ctx.close();
 }
 
+// Sharing: the gallery page lists the example cart, and "Import cart" puts a file into the imports folder.
+async function runShare() {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const page = await ctx.newPage();
+  step('share: gallery');
+  await page.goto(url.replace('index.html', 'gallery/index.html'));
+  if (!(await page.content()).includes('Firefly Dash')) fail('share: gallery page does not list Firefly Dash');
+  step('share: import');
+  await page.goto(url);
+  await page.waitForFunction(() => document.getElementById('status').style.display === 'none', null, { timeout: 30000 });
+  await page.setInputFiles('#import-file', path.join(root, 'gallery', 'carts', 'firefly_dash.kitecart'));
+  await page.waitForFunction(() => FS.analyzePath('/save/user/imports/firefly_dash.kitecart').exists, null, { timeout: 10000 })
+    .then(() => console.log('share: ok (gallery page, import into the save folder)'))
+    .catch(() => fail('share: the imported cart did not reach /save/user/imports'));
+  await ctx.close();
+}
+
 try {
+  await runShare();
   await runXr();
   await run('desktop', { viewport: { width: 960, height: 540 } });
   await run('mobile', { ...devices['Pixel 7'] });

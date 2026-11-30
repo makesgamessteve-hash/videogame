@@ -11,6 +11,8 @@ ctest --preset coverage
 gcovr --config gcovr.cfg --object-directory build/coverage
 python3 tools/lua_coverage.py 95 build/coverage/*.info
 python3 tools/check_licenses.py
+python3 tools/gallery.py check gallery
+python3 tools/check_api_docs.py
 ./build/coverage/bytestorm --headless --data data --tool blocks2py --out build/coverage/blocks_py
 python3 tools/fidelity.py build/coverage/blocks_py
 if command -v openspec >/dev/null; then openspec validate --all --strict; fi

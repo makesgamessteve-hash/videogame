@@ -43,7 +43,7 @@ end
 
 function weather.draw(cube)
   local c = weather.bolts[#weather.bolts] and weather.bolts[#weather.bolts].color or COLORS[1]
-  local f = weather.flash
+  local f = weather.flash * require("settings").flash()
   bs.light(-0.3, -1, -0.2, (0.2 + c[1] * 3 * f), (0.2 + c[2] * 3 * f), (0.3 + c[3] * 3 * f), 0.05 + 0.1 * f, 0.05 + 0.08 * f, 0.1 + 0.15 * f)
   for _, b in ipairs(weather.bolts) do
     for i = 1, #b.pts - 1 do

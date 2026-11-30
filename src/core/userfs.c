@@ -10,6 +10,8 @@ void bs_userfs_set_root(const char *dir) {
     if (dir) SDL_strlcpy(g_root, dir, sizeof g_root);
 }
 
+const char *bs_userfs_root(void) { return g_root; }
+
 int bs_userfs_path_ok(const char *p) {
     size_t n = SDL_strlen(p);
     if (!n || n > 128 || p[0] == '/' || p[n - 1] == '/' || SDL_strstr(p, "..") || SDL_strstr(p, "//")) return 0;

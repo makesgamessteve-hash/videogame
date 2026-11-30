@@ -5,8 +5,9 @@
 
 UTEST(app, args) {
     bs_args a;
-    char *ok[] = {"bs", "--headless", "--frames", "10", "--data", "d", "--test", "t", "--lua-coverage", "c", "-psn_0_1"};
-    ASSERT_EQ(0, bs_args_parse(11, ok, &a));
+    char *ok[] = {"bs", "--headless", "--frames", "10", "--data", "d", "--test", "t", "--lua-coverage", "c", "--mods", "m", "-psn_0_1"};
+    ASSERT_EQ(0, bs_args_parse(13, ok, &a));
+    ASSERT_STREQ("m", a.mods_dir);
     ASSERT_EQ(1, a.headless);
     ASSERT_EQ(10L, a.frames);
     ASSERT_STREQ("d", a.data_dir);

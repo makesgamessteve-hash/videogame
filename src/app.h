@@ -16,6 +16,7 @@ typedef struct {
     const char *save_dir; /* override the save folder */
     const char *tool;     /* run data script scripts/tools/<tool>.lua and exit */
     const char *out_dir;  /* output folder for tools */
+    const char *mods_dir; /* mount every folder in here over core/ (default: <data>/../mods) */
 } bs_args;
 
 typedef struct {

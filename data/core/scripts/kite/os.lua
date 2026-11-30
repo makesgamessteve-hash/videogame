@@ -10,8 +10,9 @@ local seq = require("audio.sequencer")
 
 local APPS = { art = "kite.apps.sprites", anim = "kite.apps.anim", level = "kite.apps.level",
                sound = "kite.apps.sound", music = "kite.apps.music", library = "kite.apps.library",
-               net = "kite.apps.net", voxel = "kite.apps.voxel", messages = "kite.apps.messages" }
-local NO_CART = { net = true, messages = true }
+               net = "kite.apps.net", voxel = "kite.apps.voxel", messages = "kite.apps.messages",
+               settings = "kite.apps.settings" }
+local NO_CART = { net = true, messages = true, settings = true }
 
 local kos = { W = 480, H = 270 }
 
@@ -162,7 +163,8 @@ local function buttons()
                     { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
                     { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
                     { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end },
-                    { "os.voxel", app("voxel") }, { "os.messages", app("messages") } }
+                    { "os.voxel", app("voxel") }, { "os.messages", app("messages") },
+                    { "os.settings", app("settings") } }
     for i, ic in ipairs(icons) do add(ic[1], ic[2], 14 + ((i - 1) % 6) * 76, 80 + ((i - 1) // 6) * 64, 70, 50) end
   else
     local x = kos.W
@@ -185,7 +187,7 @@ local function buttons()
       local function page(d) return function() kos.selected = ((kos.selected - 1) // CART_ROWS + d) % pages * CART_ROWS + 1 end end
       right("os.page_next", page(1))
       right("os.page_prev", page(-1))
-    elseif kos.view == "app" then
+    elseif kos.view == "app" and not NO_CART[kos.app_name] then
       right("os.save", kos.save)
       right("os.run", kos.run)
     elseif kos.view == "run" then
@@ -235,12 +237,26 @@ function kos.pointer()
   return p
 end
 
+-- Gamepad (and VR controller) players steer a cursor; A clicks, B goes back. In the code editor the
+-- on-screen keyboard appears, so the KITE works without a real keyboard.
+function kos.pad_pointer(p, pad)
+  if bs.last_device() ~= "gamepad" or kos.view == "run" or kos.view == "blocks" then kos.pad_cursor = nil; return p end
+  local c = kos.pad_cursor or { x = kos.W // 2, y = kos.H // 2 }
+  kos.pad_cursor = c
+  c.x = math.max(0, math.min(kos.W - 1, c.x + ((pad[2] and 3 or 0) - (pad[1] and 3 or 0))))
+  c.y = math.max(0, math.min(kos.H - 1, c.y + ((pad[4] and 3 or 0) - (pad[3] and 3 or 0))))
+  p = { x = c.x, y = c.y, down = pad[5], pressed = pad[5] and not kos.pad_a }
+  if pad[6] and not kos.pad_b then back() end
+  kos.pad_a, kos.pad_b = pad[5], pad[6]
+  return p
+end
+
 -- buttons: {left, right, up, down, a, b} for the running cart.
 function kos.update(dt, pad, touch_active)
-  kos.touch = touch_active
+  local p = kos.pad_pointer(kos.pointer(), pad)
+  kos.touch = touch_active or kos.pad_cursor ~= nil
   local editing = kos.view == "blocks" and kos.editor.edit
   if bs.key_pressed("Escape") and not editing then back() end
-  local p = kos.pointer()
   if kos.view == "blocks" then
     p = kos.editor:pointer(p, pad)
     if not (p.pressed and not kos.editor.edit and kos.click(p.x, p.y)) then kos.editor:update(dt, p) end
@@ -348,6 +364,10 @@ function kos.draw()
   end
   draw_buttons()
   if not ((kos.view == "editor" and kos.touch) or (kos.view == "blocks" and kos.editor.edit)) then draw_status() end
+  local c = kos.pad_cursor
+  if c then -- the pad cursor: a small arrow
+    for i = 0, 6 do cv:fill(c.x, c.y + i, 7 - i, 1, i % 6 == 0 and 0x000000FF or 0xFFFFFFFF) end
+  end
   return cv
 end
 

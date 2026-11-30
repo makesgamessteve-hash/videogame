@@ -33,3 +33,10 @@ The renderer SHALL offer a reduced-cost tier for phones and VR that keeps the sc
 #### Scenario: Mobile tier
 - **WHEN** the mobile tier is selected
 - **THEN** SSAO, volumetric light and point-light shadows are off and the frame still renders lit and fogged
+
+### Requirement: Graphics choice
+The player SHALL be able to choose between "Beautiful" (high tier) and "Fast" (mobile tier: no SSAO, light shafts or lamp shadows), and the choice SHALL be kept.
+
+#### Scenario: Slow computer
+- **WHEN** the player picks "Fast"
+- **THEN** the game renders with the mobile tier from then on, also after a restart

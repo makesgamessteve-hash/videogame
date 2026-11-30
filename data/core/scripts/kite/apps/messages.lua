@@ -13,16 +13,7 @@ function app.open()
   app.notice, app.storm = nil, nil
 end
 
--- Split text into lines of at most `width` characters.
-function app.wrap(text, width)
-  local lines, line = {}, ""
-  for word in text:gmatch("%S+") do
-    if #line > 0 and #line + 1 + #word > width then lines[#lines + 1], line = line, word
-    else line = #line > 0 and line .. " " .. word or word end
-  end
-  if #line > 0 then lines[#lines + 1] = line end
-  return lines
-end
+app.wrap = require("lib.util").wrap
 
 -- A new maths question for the grown-ups gate (deterministic from the frame counter).
 function app.new_question()

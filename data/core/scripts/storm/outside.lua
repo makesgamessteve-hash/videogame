@@ -7,6 +7,7 @@ local glitch = require("storm.glitchlings")
 local backpack = require("enter.backpack")
 local shapes = require("lib.shapes")
 local i18n = require("i18n")
+local settings = require("settings")
 
 local outside = { REACH = 3.2 }
 local quad = shapes.sprite_quad()
@@ -23,7 +24,7 @@ function outside.start(storm, level, district)
   outside.home = storm and dd.start or s
   outside.player = player.new(outside.home.x, s.y, outside.home.z, s.yaw)
   outside.water, outside.hot = 0.05, 0
-  outside.max_hp = 5 + backpack.bonus().hp
+  outside.max_hp = 5 + backpack.bonus().hp + (settings.get("relaxed") and 3 or 0)
   outside.hp = outside.max_hp
   outside.storm, outside.done, outside.result = storm, false, nil
   outside.flash, outside.wand, outside.wand_cd, outside.message, outside.message_time = 0, 0, 0, nil, 0
@@ -47,7 +48,8 @@ function outside.say(text, seconds) outside.message, outside.message_time = text
 local function spawn_next()
   local entry = outside.plan.waves[outside.next]
   local rift = outside.rifts[(outside.next - 1) % #outside.rifts + 1]
-  glitch.spawn(entry, rift.x + math.sin(outside.next) * 0.8, rift.z + math.cos(outside.next) * 0.8, false)
+  local g = glitch.spawn(entry, rift.x + math.sin(outside.next) * 0.8, rift.z + math.cos(outside.next) * 0.8, false)
+  if settings.get("relaxed") then g.speed = g.speed * 0.7 end
   outside.next = outside.next + 1
 end
 
@@ -237,11 +239,14 @@ function outside.draw_hud()
     bs.text(t, (sw - bs.text_width(t)) / 2, sh / 2 + 16, 0xFFFFFFFF)
   end
   if outside.message and outside.message_time > 0 then
-    local mw = bs.text_width(outside.message)
-    bs.rect((sw - mw) / 2 - 3, sh - 42, mw + 6, 12, 0x000000A0)
-    bs.text(outside.message, (sw - mw) / 2, sh - 40, 0xFFF1E8FF)
+    local lines = require("lib.util").wrap(outside.message, math.floor(sw / 8) - 2)
+    for i, line in ipairs(lines) do
+      local mw, y = bs.text_width(line), sh - 40 - (#lines - i) * 13
+      bs.rect((sw - mw) / 2 - 3, y - 2, mw + 6, 12, 0x000000A0)
+      bs.text(line, (sw - mw) / 2, y, 0xFFF1E8FF)
+    end
   end
-  if outside.flash > 0 then bs.rect(0, 0, sw, sh, 0xFF000000 | math.floor(outside.flash * 300)) end
+  if outside.flash > 0 then bs.rect(0, 0, sw, sh, 0xFF000000 | math.floor(outside.flash * 300 * settings.flash())) end
 end
 
 return outside

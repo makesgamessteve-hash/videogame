@@ -657,6 +657,7 @@ static void render_view(bs_renderer *r, bs_scene *s, bs_mat4 view, bs_mat4 proj)
     glUniform1f(U(p, "u_exposure"), s->exposure);
     glUniform1i(U(p, "u_dither"), s->dither);
     glUniform1f(U(p, "u_storm"), s->storm);
+    glUniform1f(U(p, "u_comfort"), s->comfort);
     /* every sampler needs a texture of its own kind, even in passes that skip it (WebGL checks) */
     bind_unit(1, GL_TEXTURE_2D, r->white_tex);
     bind_unit(2, GL_TEXTURE_2D, r->scene.depth);

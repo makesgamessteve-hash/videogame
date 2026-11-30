@@ -52,11 +52,18 @@ end
 
 -- Look change in radians for this step (x = yaw right, y = pitch down).
 function input.look(dt)
+  local settings = require("settings")
   local _, _, mdx, mdy = bs.mouse()
-  local s = input.look_speed
-  local x = mdx * s.mouse + bs.pad_axis("rightx") * s.pad * dt + input.virtual.look_x * s.touch
-  local y = mdy * s.mouse + bs.pad_axis("righty") * s.pad * dt + input.virtual.look_y * s.touch
-  return x, y
+  local s, k = input.look_speed, settings.get("look")
+  local rx = bs.pad_axis("rightx")
+  if bs.xr_active() and settings.get("snap_turn") then -- VR comfort: one 30 degree step per flick of the stick
+    local flick = math.abs(rx) > 0.6
+    rx = flick and not input.snapped and (rx > 0 and 1 or -1) * math.pi / 6 / (s.pad * k * dt) or 0
+    input.snapped = flick
+  end
+  local x = (mdx * s.mouse + rx * s.pad * dt + input.virtual.look_x * s.touch) * k
+  local y = (mdy * s.mouse + bs.pad_axis("righty") * s.pad * dt + input.virtual.look_y * s.touch) * k
+  return x, settings.get("invert") and -y or y
 end
 
 function input.end_step()

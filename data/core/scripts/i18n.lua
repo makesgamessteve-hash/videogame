@@ -11,6 +11,15 @@ local function load_lang(lang)
   if not src then return nil end
   local chunk = assert(load(src, "@i18n/" .. lang .. ".lua", "t", {}))
   tables[lang] = chunk()
+  -- mods add or change strings with i18n/<lang>-<mod>.lua (only strings, no code runs)
+  for _, name in ipairs(bs.list_dir("i18n")) do
+    if name:match("^" .. lang .. "%-[%w_]+%.lua$") then
+      local ok, t = pcall(load(bs.read("i18n/" .. name), "@i18n/" .. name, "t", {}) or error) -- a broken file is skipped
+      for k, v in pairs(ok and type(t) == "table" and t or {}) do
+        if type(k) == "string" and type(v) == "string" then tables[lang][k] = v end
+      end
+    end
+  end
   return tables[lang]
 end
 

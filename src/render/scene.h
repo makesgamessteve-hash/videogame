@@ -41,6 +41,7 @@ typedef struct {
     bs_vec3 fog_color;
     float fog_density, fog_height;
     float shafts, bloom, exposure;     /* strengths */
+    float comfort;                     /* VR tunnel vignette 0..1 */
     int dither, tier;
     float sun_shadow_radius;           /* half-size of the sun shadow box around the camera */
     int shadow_light;                  /* index of the point light that casts shadows, -1 none */

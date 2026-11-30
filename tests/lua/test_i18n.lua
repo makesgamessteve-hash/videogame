@@ -14,6 +14,20 @@ describe("i18n", function()
     end
   end)
 
+  it("uses the same placeholders in every language", function()
+    for _, k in ipairs(i18n.keys("en")) do
+      local function holes(lang)
+        i18n.set(lang)
+        local out = {}
+        for h in i18n.t(k):gmatch("{(%w+)}") do out[#out + 1] = h end
+        table.sort(out)
+        return table.concat(out, ",")
+      end
+      expect(holes("de")).to_be(holes("en"))
+    end
+    i18n.set("en")
+  end)
+
   it("detects languages", function()
     expect(i18n.detect("de")).to_be("de")
     expect(i18n.detect("fr")).to_be("en")

@@ -4,6 +4,7 @@ local i18n = require("i18n")
 local progress = require("progress")
 local night = require("net.night")
 local shop = require("net.shop")
+local share = require("kite.share")
 local app = { tab = "publish" }
 
 function app.open(c)
@@ -14,13 +15,20 @@ end
 
 local function tabs()
   local b = {}
-  for i, t in ipairs({ "publish", "games", "shop" }) do
+  for i, t in ipairs({ "publish", "games", "shop", "share" }) do
     b[#b + 1] = { x = 4 + (i - 1) * 100, y = 22, w = 96, h = 14, label = i18n.t("net." .. t), tab = t }
   end
   return b
 end
 
 local function publish_button() return { x = 4, y = 200, w = 120, h = 16, label = i18n.t("net.publish_now") } end
+local function export_button() return { x = 4, y = 44, w = 160, h = 16, label = i18n.t("net.export") } end
+
+-- The code to export: what is in the editor right now, if it belongs to this cart.
+local function live_code(c)
+  local kos = require("kite.os")
+  return kos.cart == c and kos.editor and kos.editor:text() or c.code
+end
 
 function app.update(dt, p)
   if not p.pressed then return end
@@ -34,6 +42,15 @@ function app.update(dt, p)
   elseif app.tab == "shop" and p.y >= 44 then
     local item = shop.items[math.floor((p.y - 44) / 12) + 1]
     if item then app.notice = shop.buy(item) and i18n.t("net.bought") or i18n.t("net.cannot_buy") end
+  elseif app.tab == "share" and app.cart and ui.inside(export_button(), p.x, p.y) then
+    local path = share.export(app.cart, live_code(app.cart))
+    app.notice = path and i18n.t("net.exported", { file = path }) or i18n.t("os.save_failed")
+  elseif app.tab == "share" and p.y >= 120 then
+    local file = share.imports()[math.floor((p.y - 120) / 11) + 1]
+    if file then
+      local id, err = share.import(file)
+      app.notice = id and i18n.t("net.imported", { id = id }) or i18n.t("net.import_" .. err)
+    end
   end
 end
 
@@ -46,7 +63,7 @@ end
 function app.draw(cv)
   local d = progress.get()
   for _, b in ipairs(tabs()) do ui.button(cv, b, b.tab == app.tab) end
-  cv:text(i18n.t("net.status", { day = d.day, coins = d.coins, followers = d.followers }), 312, 25, ui.ACCENT)
+  cv:text(i18n.t("net.status", { day = d.day, coins = d.coins, followers = d.followers }), 4, 230, ui.ACCENT)
   if app.tab == "publish" and not app.cart then
     cv:text(i18n.t("os.no_cart"), 4, 44, ui.TEXT)
   elseif app.tab == "publish" then
@@ -72,6 +89,15 @@ function app.draw(cv)
         y = y + 11
       end
     end
+  elseif app.tab == "share" then
+    if app.cart then ui.button(cv, export_button(), false) else cv:text(i18n.t("os.no_cart"), 4, 48, ui.TEXT) end
+    cv:text(i18n.t("net.import_help"), 4, 72, ui.TEXT)
+    cv:text((bs.user_root() .. "/imports"):sub(-58), 4, 84, ui.DIM)
+    cv:text(i18n.t("net.import_web"), 4, 94, ui.DIM)
+    cv:text(i18n.t("net.import_list"), 4, 106, ui.SEL)
+    local files = share.imports()
+    if #files == 0 then cv:text(i18n.t("net.import_none"), 12, 120, ui.DIM) end
+    for i, f in ipairs(files) do cv:text("> " .. f, 12, 120 + (i - 1) * 11, ui.TEXT) end
   else
     for i, item in ipairs(shop.items) do
       local owned = progress.owns(item.id)
@@ -80,7 +106,7 @@ function app.draw(cv)
               owned and ui.DIM or ui.TEXT)
     end
   end
-  if app.notice then cv:text(app.notice, 140, 204, ui.ACCENT) end
+  if app.notice then cv:text(app.notice:sub(1, 42), 140, 204, ui.ACCENT) end
 end
 
 return app

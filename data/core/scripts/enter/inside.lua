@@ -246,7 +246,7 @@ function inside.draw_hud()
     local text = i18n.t("enter.hint_" .. inside.hint.kind)
     bs.text(text, (sw - bs.text_width(text)) / 2, 22, 0xFFA300FF)
   end
-  if inside.flash > 0 then bs.rect(0, 0, sw, sh, 0xFF000000 | math.floor(inside.flash * 300)) end
+  if inside.flash > 0 then bs.rect(0, 0, sw, sh, 0xFF000000 | math.floor(inside.flash * 300 * require("settings").flash())) end
 end
 
 return inside

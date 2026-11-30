@@ -23,7 +23,7 @@ describe("campaign", function()
     expect(story.DAYS).to_be(9)
     for _, lang in ipairs({ "en", "de" }) do
       i18n.set(lang)
-      local function has(key) expect(i18n.t(key) ~= key).to_be(true) end
+      local function has(key) expect(i18n.t(key):find("^%[") == nil).to_be(true, key) end
       for day, d in ipairs(story.campaign.days) do
         has("call." .. day)
         for _, t in ipairs(d.tasks) do has("task." .. t.id) end

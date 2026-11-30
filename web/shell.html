@@ -9,6 +9,10 @@
   #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; touch-action: none; }
   #vr-button { display: none; position: fixed; right: 12px; bottom: 12px; padding: 10px 16px; font: 16px monospace;
                background: #ffa300; color: #101828; border: 0; border-radius: 6px; cursor: pointer; }
+  #import-button { position: fixed; left: 12px; bottom: 12px; padding: 6px 10px; font: 13px monospace; opacity: 0.6;
+                   background: #1d2b53; color: #e8e8e8; border: 1px solid #ffa300; border-radius: 6px; cursor: pointer; }
+  #import-button:hover, #gallery-link:hover { opacity: 1; }
+  #gallery-link { position: fixed; left: 120px; bottom: 18px; font: 13px monospace; color: #ffa300; opacity: 0.6; }
   #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; text-align: center; }
 </style>
 </head>
@@ -16,6 +20,9 @@
 <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
 <div id="status">Loading Byte Storm…</div>
 <button id="vr-button">Enter VR</button>
+<a id="gallery-link" href="gallery/" target="_blank">Gallery</a>
+<button id="import-button" title="Put a .kitecart file into the KITE (KITE-Net, Share)">Import cart</button>
+<input id="import-file" type="file" accept=".kitecart" multiple hidden>
 <script>
   var statusEl = document.getElementById('status');
   var Module = {
@@ -31,6 +38,21 @@
       addRunDependency('syncfs');
       FS.syncfs(true, function (e) { if (e) console.warn('save load failed', e); removeRunDependency('syncfs'); });
     }]
+  };
+  // Import: .kitecart files go to the player's imports folder; the KITE-Net app installs them.
+  document.getElementById('import-button').onclick = function () { document.getElementById('import-file').click(); };
+  document.getElementById('import-file').onchange = function (ev) {
+    Array.prototype.forEach.call(ev.target.files, function (f) {
+      var name = f.name.toLowerCase().replace(/[^a-z0-9_.-]/g, '_').replace(/^[.]+/, '');
+      if (!/\.kitecart$/.test(name) || f.size > 8 * 1024 * 1024) return;
+      f.arrayBuffer().then(function (buf) {
+        try { FS.mkdir('/save/user'); } catch (e) {}
+        try { FS.mkdir('/save/user/imports'); } catch (e) {}
+        FS.writeFile('/save/user/imports/' + name, new Uint8Array(buf));
+        FS.syncfs(false, function () {});
+      });
+    });
+    ev.target.value = '';
   };
   window.addEventListener('error', function () { Module.setStatus('Something went wrong – see the browser console.'); });
 </script>

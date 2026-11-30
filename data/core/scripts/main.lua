@@ -15,6 +15,7 @@ local cart = require("kite.cart")
 local inside = require("enter.inside")
 local story = require("story")
 local outside = require("storm.outside")
+local settings = require("settings")
 
 local game = { room = bedroom, clock = 21.5 }
 
@@ -35,7 +36,9 @@ local screen_mesh = bedroom.screen_mesh()
 kos.init()
 
 function game.start()
-  i18n.set(i18n.detect(bs.locale()))
+  local lang = settings.get("language")
+  i18n.set(lang == "auto" and i18n.detect(bs.locale()) or lang)
+  settings.apply()
   local s = bedroom.spawn
   game.player = player.new(s.x, s.y, s.z, s.yaw)
   game.captured = false
@@ -320,6 +323,8 @@ function game.update(dt)
 end
 
 function game.draw()
+  local mx, my = input.move()
+  bs.render_settings({ comfort = bs.xr_active() and settings.get("vignette") and (mx ~= 0 or my ~= 0) and 0.8 or 0 })
   if game.mode == "outside" then
     outside.draw()
     touch.draw(not outside.at_door and "touch.wand" or nil)
@@ -337,7 +342,7 @@ function game.draw()
   local t = bs.time()
   bs.sky(game.clock, game.storm_pending and 1 or 0)
   if game.storm_pending then
-    local f = math.max(0, math.sin(t * 2.3) * math.sin(t * 5.1)) ^ 4
+    local f = math.max(0, math.sin(t * 2.3) * math.sin(t * 5.1)) ^ 4 * settings.flash()
     local hue = math.floor(t / 2) % 3
     bs.light(-0.6, -0.5, -0.3, 0.2 + f * (hue == 0 and 3 or 0.5), 0.2 + f * (hue == 1 and 3 or 0.5), 0.3 + f * (hue == 2 and 3 or 1),
              0.06, 0.06, 0.1)
@@ -372,10 +377,9 @@ function game.draw()
   if game.mode == "lightning" then
     local w, h = bs.screen_size()
     local t = game.lightning_time
-    local flash = (t < 0.15 or (t > 0.5 and t < 0.6) or t > 2.4) and 230 or 0
+    local flash = (t < 0.15 or (t > 0.5 and t < 0.6) or t > 2.4) and math.floor(230 * settings.flash()) or 0
     bs.rect(0, 0, w, h, 0xE0E8FF00 | flash)
-    local text = i18n.t(t >= 1.5 and "story.pulled" or game.dream == "lightning" and "story.lightning" or "story.dream_" .. game.dream)
-    bs.text(text, (w - bs.text_width(text)) / 2, h - 50, 0xFFFFFFFF)
+    hud.lines(i18n.t(t >= 1.5 and "story.pulled" or game.dream == "lightning" and "story.lightning" or "story.dream_" .. game.dream), h - 50)
     return
   end
   if game.mode == "festival" then

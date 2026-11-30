@@ -34,3 +34,10 @@ On touch screens, the on-screen Use button SHALL be labelled with what it does i
 #### Scenario: Wand label
 - **WHEN** a touch player is inside a game or outside in the village away from the door
 - **THEN** the Use button reads "Wand" (German: "Stab")
+
+### Requirement: Accessibility settings
+A Settings app SHALL offer language, softer flashes, look speed, inverted up/down and relaxed storms (more hearts, slower glitchlings). Settings are kept apart from story progress.
+
+#### Scenario: Softer flashes
+- **WHEN** "Softer flashes" is on
+- **THEN** lightning, storm and damage flashes are drawn at a quarter of their strength

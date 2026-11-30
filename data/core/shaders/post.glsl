@@ -13,7 +13,7 @@ uniform sampler2D u_src, u_bloom, u_depth;
 uniform sampler2DShadow u_sun_shadow;
 uniform mat4 u_inv_vp, u_sun_vp;
 uniform vec3 u_eye, u_light_dir, u_light_color;
-uniform float u_shafts, u_bloom_strength, u_exposure, u_storm;
+uniform float u_shafts, u_bloom_strength, u_exposure, u_storm, u_comfort;
 out vec4 o_color;
 
 void main() {
@@ -57,6 +57,7 @@ void main() {
     c *= u_exposure;
     vec2 q = uv - 0.5;
     c *= 1.0 - dot(q, q) * 0.45; // lens vignette
+    c *= 1.0 - smoothstep(0.08, 0.25, dot(q, q)) * u_comfort; // VR comfort: darken the edges while moving
     if (u_dither != 0) {
         int x = int(gl_FragCoord.x) & 3, y = int(gl_FragCoord.y) & 3;
         int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);

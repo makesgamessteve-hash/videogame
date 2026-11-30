@@ -185,7 +185,8 @@ UTEST(api, m2_rendering_and_effects) {
     ASSERT_EQ(0, run("bs.sky(20, 0.5); bs.fog(0.1, 4); bs.shadow_light(2)"));
     ASSERT_EQ(0.5f, sc.storm);
     ASSERT_EQ(1, sc.shadow_light);
-    ASSERT_EQ(0, run("bs.render_settings{tier = 'mobile', dither = true, bloom = 1, shafts = 0, exposure = 1.2, shadow_radius = 3}"));
+    ASSERT_EQ(0, run("bs.render_settings{tier = 'mobile', dither = true, bloom = 1, shafts = 0, exposure = 1.2, shadow_radius = 3, comfort = 0.5}"));
+    ASSERT_EQ(0.5f, sc.comfort);
     ASSERT_EQ(BS_TIER_MOBILE, sc.tier);
     ASSERT_EQ(1, sc.dither);
     ASSERT_EQ(0, run("bs.render_settings{}"));

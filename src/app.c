@@ -21,6 +21,7 @@ int bs_args_parse(int argc, char **argv, bs_args *a) {
         else if (SDL_strcmp(o, "--save-dir") == 0 && has_val) a->save_dir = argv[++i];
         else if (SDL_strcmp(o, "--tool") == 0 && has_val) a->tool = argv[++i];
         else if (SDL_strcmp(o, "--out") == 0 && has_val) a->out_dir = argv[++i];
+        else if (SDL_strcmp(o, "--mods") == 0 && has_val) a->mods_dir = argv[++i];
         else if (SDL_strncmp(o, "-psn_", 5) == 0) continue; /* macOS Finder launch argument */
         else {
             BS_ERROR("unknown or incomplete option: %s", o);
@@ -30,7 +31,7 @@ int bs_args_parse(int argc, char **argv, bs_args *a) {
     return 0;
 }
 
-static void mount_data(const char *data_dir) {
+static void mount_data(const char *data_dir, const char *mods_dir) {
     char buf[1024];
     const char *dir = data_dir;
     if (!dir) {
@@ -42,7 +43,7 @@ static void mount_data(const char *data_dir) {
     SDL_snprintf(mods, sizeof mods, "%s/../mods", dir);
     bs_vfs_reset();
     bs_vfs_mount(core);
-    int n = bs_vfs_mount_mods(mods);
+    int n = bs_vfs_mount_mods(mods_dir ? mods_dir : mods);
     BS_INFO("data: %s (%d mods)", dir, n);
 }
 
@@ -79,7 +80,7 @@ int bs_app_init(bs_app *app, const bs_args *args, int has_gl, int is_es) {
     bs_particles_init(&app->particles, 12345);
     app->scene.particles = &app->particles;
     bs_lcov_enable(args->lua_cov != NULL);
-    mount_data(args->data_dir);
+    mount_data(args->data_dir, args->mods_dir);
     set_save_dir(args->save_dir);
     if (args->test_dir) {
         bs_script_init(&app->script, &app->scene, &app->input, &app->mixer);

@@ -62,12 +62,12 @@ target_link_libraries(bytestorm PRIVATE bsengine)
 
 if(EMSCRIPTEN)
   set_target_properties(bytestorm PROPERTIES SUFFIX ".html"
-    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js")
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js;${CMAKE_CURRENT_SOURCE_DIR}/web/share.js")
   target_link_options(bytestorm PRIVATE
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
     -lidbfs.js -sEXPORTED_RUNTIME_METHODS=ccall,FS,addRunDependency,removeRunDependency,HEAPF32,GL
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html
-    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js
+    --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/share.js
     -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_bs_xr_begin,_bs_xr_end,_bs_xr_input,_bs_xr_frame
     --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
 else()
@@ -92,6 +92,17 @@ if(BS_TESTS)
            --test ${CMAKE_CURRENT_SOURCE_DIR}/tests/lua
            --save-dir ${CMAKE_BINARY_DIR}/test_saves
            --lua-coverage ${CMAKE_BINARY_DIR}/lua.info)
+  add_test(NAME example_mod COMMAND bytestorm --headless --data ${CMAKE_CURRENT_SOURCE_DIR}/data
+           --mods ${CMAKE_CURRENT_SOURCE_DIR}/docs/example-mods --test ${CMAKE_CURRENT_SOURCE_DIR}/tests/mod
+           --save-dir ${CMAKE_BINARY_DIR}/mod_saves --lua-coverage ${CMAKE_BINARY_DIR}/example_mod.info)
+  # Every gallery cart must install and run in the real game.
+  add_test(NAME gallery_setup COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/gallery
+           -DDST=${CMAKE_BINARY_DIR}/gallery_saves -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/gallery_setup.cmake)
+  add_test(NAME gallery_carts COMMAND bytestorm --headless --data ${CMAKE_CURRENT_SOURCE_DIR}/data
+           --save-dir ${CMAKE_BINARY_DIR}/gallery_saves --tool import_check
+           --lua-coverage ${CMAKE_BINARY_DIR}/gallery.info)
+  set_tests_properties(gallery_setup PROPERTIES FIXTURES_SETUP gallery)
+  set_tests_properties(gallery_carts PROPERTIES FIXTURES_REQUIRED gallery)
   # Automated game tests: each scenario plays the real game headlessly (needs GL).
   file(GLOB SCENARIOS CONFIGURE_DEPENDS tests/game/scenario_*.lua)
   foreach(sc ${SCENARIOS})

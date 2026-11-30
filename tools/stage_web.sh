@@ -6,3 +6,4 @@ mkdir -p "$dst"
 cp "$src"/bytestorm.js "$src"/bytestorm.wasm "$src"/bytestorm.data "$dst"/
 cp "$src"/bytestorm.html "$dst"/index.html
 touch "$dst"/.nojekyll
+python3 "$(dirname "$0")"/gallery.py page "$(dirname "$0")"/../gallery "$dst"/gallery

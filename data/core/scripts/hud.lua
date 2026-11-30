@@ -21,11 +21,17 @@ local function centered(text, y)
   bs.text(text, x, y, WHITE)
 end
 
+-- Centered text whose last line sits at y; long text wraps upwards.
+function hud.lines(text, y)
+  local lines = util.wrap(text, math.floor(bs.screen_size() / 8) - 2)
+  for i, line in ipairs(lines) do centered(line, y - (#lines - i) * 13) end
+end
+
 function hud.draw(prompt, hint)
   local w, h = bs.screen_size()
   bs.rect(w / 2 - 1, h / 2 - 1, 2, 2, WHITE)
   if prompt then centered(prompt, h / 2 + 16) end
-  if hud.message then centered(hud.message, h - 40) end
+  if hud.message then hud.lines(hud.message, h - 40) end
   if hint then centered(hint, 8) end
 end
 

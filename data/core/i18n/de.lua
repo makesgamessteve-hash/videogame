@@ -173,7 +173,7 @@ return {
   ["blk.ok"] = "OK",
 
   -- M12: die Geschichte
-  ["os.messages"] = "Nachricht",
+  ["os.messages"] = "Post",
   ["os.page_prev"] = "<", ["os.page_next"] = ">",
   ["prompt.talk"] = "E: Mit {name} reden",
   ["msg.today"] = "Heute", ["msg.challenges"] = "Mos Ideen", ["msg.trophies_tab"] = "Pokale", ["msg.grownups"] = "Erwachsene",
@@ -264,4 +264,28 @@ return {
   ["credits.6"] = "Katze Pixel - für den Weg nach Hause",
   ["credits.7"] = "Und alle in Weidenbach",
   ["credits.8"] = "Mach weiter Spiele!",
+
+  -- M13: Teilen und Einstellungen
+  ["net.share"] = "Teilen",
+  ["net.export"] = "Cart exportieren",
+  ["net.exported"] = "Gespeichert: {file}",
+  ["net.imported"] = "Installiert als {id}!",
+  ["net.import_help"] = "Zum Importieren .kitecart-Dateien hier ablegen:",
+  ["net.import_web"] = "(Im Browser: der Knopf 'Import cart'.)",
+  ["net.import_list"] = "Warten auf Installation (anklicken):",
+  ["net.import_none"] = "(noch keine Dateien)",
+  ["net.import_too_big"] = "Dieses Cart ist zu groß.",
+  ["net.import_not_a_cart"] = "Das ist kein KITE-Cart.",
+  ["net.import_bad_name"] = "Dieses Cart hat einen seltsamen Dateinamen.",
+  ["os.settings"] = "Optionen",
+  ["set.language"] = "Sprache", ["set.language.auto"] = "Automatisch", ["set.language.en"] = "English", ["set.language.de"] = "Deutsch",
+  ["set.quality"] = "Grafik", ["set.quality.high"] = "Schön", ["set.quality.low"] = "Schnell",
+  ["set.calm_flashes"] = "Sanftere Blitze",
+  ["set.look"] = "Umsehen-Tempo",
+  ["set.invert"] = "Oben/unten tauschen",
+  ["set.relaxed"] = "Entspannte Stürme",
+  ["set.snap_turn"] = "VR: in Schritten drehen",
+  ["set.vignette"] = "VR: Rand beim Gehen dunkler",
+  ["set.on"] = "An", ["set.off"] = "Aus",
+  ["set.vr_note"] = "Gamepad: Stick bewegt den Pfeil, A klickt, B geht zurück.",
 }

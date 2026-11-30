@@ -6,6 +6,9 @@
 #include "core/userfs.h"
 #include "core/vfs.h"
 #include <SDL3/SDL.h>
+#ifdef __EMSCRIPTEN__
+extern int bs_web_download(const char *path); /* web/share.js */
+#endif
 #include "lua.h"
 #include "lauxlib.h"
 
@@ -246,6 +249,26 @@ static int split_lines(lua_State *L, char *s) {
 
 static int l_user_list(lua_State *L) { return split_lines(L, bs_userfs_list(luaL_optstring(L, 1, ""))); }
 static int l_user_remove(lua_State *L) { lua_pushboolean(L, bs_userfs_remove(luaL_checkstring(L, 1)) == 0); return 1; }
+/* bs.offer_file(path): in the browser, download one of the player's files; elsewhere it stays in the
+   user folder (returns false). */
+static int l_offer_file(lua_State *L) {
+    const char *path = luaL_checkstring(L, 1);
+    int ok = 0;
+#ifdef __EMSCRIPTEN__
+    char full[1200];
+    if (bs_userfs_path_ok(path)) {
+        SDL_snprintf(full, sizeof full, "%s/%s", bs_userfs_root(), path);
+        ok = bs_web_download(full);
+    }
+#else
+    (void)path;
+#endif
+    lua_pushboolean(L, ok);
+    return 1;
+}
+
+static int l_user_root(lua_State *L) { lua_pushstring(L, bs_userfs_root()); return 1; }
+
 static int l_list_dir(lua_State *L) { return split_lines(L, bs_vfs_list(luaL_checkstring(L, 1))); }
 
 void bs_api_kite_register(lua_State *L) {
@@ -269,6 +292,7 @@ void bs_api_kite_register(lua_State *L) {
     lua_pop(L, 1);
     static const luaL_Reg fns[] = {{"kite_new", l_kite_new}, {"user_write", l_user_write}, {"user_read", l_user_read},
                                    {"user_list", l_user_list}, {"user_remove", l_user_remove}, {"list_dir", l_list_dir},
+                                   {"offer_file", l_offer_file}, {"user_root", l_user_root},
                                    {NULL, NULL}};
     lua_getglobal(L, "bs");
     luaL_setfuncs(L, fns, 0);
