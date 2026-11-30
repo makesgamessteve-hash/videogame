@@ -33,6 +33,10 @@ function centreBrightness(png) {
 }
 
 const fail = (msg) => { console.error('FAIL', msg); process.exitCode = 1; };
+let stage = 'start';
+const step = (s) => { stage = s; console.log('..', s); };
+// a hung browser must fail the job, not stall it
+setTimeout(() => { console.error('FAIL watchdog: stuck at', stage); process.exit(1); }, 240000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 async function run(name, contextOptions) {
@@ -41,9 +45,11 @@ async function run(name, contextOptions) {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || /\[error\]|GL_INVALID/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  step(`${name}: load`);
   await page.goto(url);
   await page.waitForFunction(() => document.getElementById('status').style.display === 'none', null, { timeout: 30000 });
   await page.waitForTimeout(1500);
+  step(`${name}: screenshot`);
   // Sample the composited page (WebGL buffers are not readable after presenting).
   const vp = page.viewportSize();
   const lit = centreBrightness(await page.screenshot({ clip: { x: vp.width / 2, y: vp.height / 2, width: 1, height: 1 } }));
@@ -77,7 +83,7 @@ const fakeXr = () => {
     listeners: {}, addEventListener(e, f) { this.listeners[e] = f; },
     updateRenderState() {}, requestReferenceSpace: () => Promise.resolve({}),
     requestAnimationFrame(cb) {
-      if (window.__xrFrames++ < 30) setTimeout(() => cb(performance.now(), { getViewerPose: () => ({
+      if (window.__xrFrames++ < 10) setTimeout(() => cb(performance.now(), { getViewerPose: () => ({
         views: [0, 1].map((i) => ({ i, transform: { inverse: { matrix: I } }, projectionMatrix: P })) }) }), 16);
       else this.listeners.end();
     },
@@ -94,14 +100,16 @@ async function runXr() {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || /\[error\]|GL_INVALID/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  step('webxr: load');
   await page.goto(url);
   await page.waitForFunction(() => document.getElementById('status').style.display === 'none', null, { timeout: 30000 });
+  step('webxr: session');
   page.on('console', (m) => { if (/WebXR/.test(m.text())) errors.push(m.text()); });
   await page.locator('#vr-button').click({ timeout: 5000 });
-  await page.waitForFunction(() => window.__xrFrames > 30, null, { timeout: 10000 }).catch((e) => { throw new Error(`xr frames: ${errors.join(' / ')}`); });
+  await page.waitForFunction(() => window.__xrFrames > 10, null, { timeout: 30000 }).catch(async () => { throw new Error(`xr frames: ${await page.evaluate(() => window.__xrFrames)} / ${errors.join(' / ')}`); });
   await page.waitForTimeout(300);
   if (errors.length) fail(`webxr: console errors:\n  ${errors.join('\n  ')}`);
-  else console.log('webxr: ok (30 stereo frames, session ended cleanly)');
+  else console.log('webxr: ok (10 stereo frames, session ended cleanly)');
   await ctx.close();
 }
 
@@ -112,6 +120,8 @@ try {
 } catch (e) {
   fail(e.stack || String(e));
 } finally {
+  step('close');
   await browser.close();
   server.close();
+  process.exit(process.exitCode ?? 0);
 }

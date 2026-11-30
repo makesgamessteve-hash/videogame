@@ -61,7 +61,8 @@ add_executable(bytestorm src/main.c)
 target_link_libraries(bytestorm PRIVATE bsengine)
 
 if(EMSCRIPTEN)
-  set_target_properties(bytestorm PROPERTIES SUFFIX ".html")
+  set_target_properties(bytestorm PROPERTIES SUFFIX ".html"
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${CMAKE_CURRENT_SOURCE_DIR}/web/webxr.js")
   target_link_options(bytestorm PRIVATE
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
     -lidbfs.js -sEXPORTED_RUNTIME_METHODS=ccall,FS,addRunDependency,removeRunDependency,HEAPF32,GL

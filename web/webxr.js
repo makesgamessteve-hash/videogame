@@ -19,11 +19,13 @@ mergeInto(LibraryManager.library, {
             return session.requestReferenceSpace('local');
           }).then(function (space) {
             var buf = Module._malloc(2 * 36 * 4);
-            var last = 0;
+            var last = 0, live = true;
             Module._bs_xr_begin();
-            session.addEventListener('end', function () { Module._free(buf); Module._bs_xr_end(); });
+            session.addEventListener('end', function () { live = false; Module._free(buf); Module._bs_xr_end(); });
             function onFrame(time, frame) {
+              if (!live) return;
               session.requestAnimationFrame(onFrame);
+              if (!live) return; // the session may end inside requestAnimationFrame
               var pose = frame.getViewerPose(space);
               if (!pose) return;
               // controllers -> gamepad axes/buttons (left stick moves, right stick turns, trigger uses)

@@ -101,6 +101,7 @@ jobs:
   web:
     name: Web (emscripten) · Playwright
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: mymindstorm/setup-emsdk@v14
