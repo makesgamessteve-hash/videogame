@@ -389,4 +389,5 @@ void kbuiltins_register(kvm *vm, unsigned seed) {
     module(vm, "math", mn, mf, 6);
     kdict_set(&vm->heap, KDICT(kvm_get_global(vm, "math")), kvm_str(vm, "pi"), kv_float(3.141592653589793));
     kscheme_register(vm);
+    khaskell_register(vm);
 }

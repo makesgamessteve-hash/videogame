@@ -10,7 +10,7 @@ static const char *op_names[OP_COUNT] = {
     "JMP", "JZ", "JNZ", "CALL", "RET", "NEWLIST", "NEWDICT", "GETI", "SETI",
     "GETATTR", "SETATTR", "ITER", "NEXT", "CLOSURE",
     "LOAD", "STORE", "PUSH", "POP", "JSR", "RTS", "FRAME", "HALT", "IN",
-    "CAPTURE", "GETUP", "JF", "TAILCALL"};
+    "CAPTURE", "GETUP", "JF", "TAILCALL", "THUNK", "FORCE"};
 
 const char *kop_name(kop op) { return op < OP_COUNT ? op_names[op] : "?"; }
 
@@ -149,7 +149,7 @@ static int push_frame(kvm *vm, int proto, int base, int ret_reg) {
     if (vm->nframes == KITE_FRAMES || base + vm->protos[proto].nregs >= KITE_STACK)
         return kvm_error(vm, "Too many functions inside each other (endless recursion?)");
     for (int i = vm->protos[proto].nparams; i < vm->protos[proto].nregs; i++) vm->stack[base + i] = KNIL;
-    vm->frames[vm->nframes++] = (kframe){proto, 0, base, ret_reg, NULL};
+    vm->frames[vm->nframes++] = (kframe){proto, 0, base, ret_reg, NULL, NULL};
     return 0;
 }
 
@@ -245,6 +245,10 @@ static int index_of(kvm *vm, int64_t len, kv idx, int64_t *out) {
 
 static int get_index(kvm *vm, kv o, kv idx, kv *out) {
     int64_t i;
+    if (o.t == KT_PAIR && idx.t == KT_INT && (idx.u.i == 0 || idx.u.i == 1)) { /* head / tail */
+        *out = idx.u.i ? KPAIR(o)->cdr : KPAIR(o)->car;
+        return 0;
+    }
     if (o.t == KT_LIST) {
         if (index_of(vm, KLIST(o)->len, idx, &i)) return -1;
         *out = KLIST(o)->a[i];
@@ -366,6 +370,7 @@ static int call_value(kvm *vm, kv fn, int abs_a, int nargs) {
 
 static void do_ret(kvm *vm, kframe *f, kv r) {
     int ret_reg = f->ret_reg;
+    if (f->update) { f->update->v = r; f->update->state = 2; }
     vm->nframes--;
     if (vm->nframes > vm->host_depth && ret_reg >= 0) vm->stack[vm->frames[vm->nframes - 1].base + ret_reg] = r;
     else vm->stack[f->base - 1 >= 0 ? f->base - 1 : 0] = r;
@@ -375,6 +380,7 @@ kvm_state kvm_run(kvm *vm, long budget) {
     if (vm->state == KVM_YIELDED || vm->paused) vm->state = KVM_RUNNING;
     vm->paused = 0;
     vm->steps = 0;
+    vm->budget = budget;
     while (vm->state == KVM_RUNNING) {
         if (vm->nframes <= vm->host_depth) { vm->state = KVM_DONE; break; }
         kframe *f = &vm->frames[vm->nframes - 1];
@@ -443,6 +449,25 @@ kvm_state kvm_run(kvm *vm, long budget) {
         case OP_CALL: call_value(vm, R[a], f->base + a, b); break;
         case OP_RET: do_ret(vm, f, b ? R[a] : KNIL); break;
         case OP_JF: if (R[a].t == KT_BOOL && !R[a].u.i) f->pc += K_SBX(ins); break;
+        case OP_THUNK:
+            if (R[a].t != KT_FUNC && R[a].t != KT_CLOS) { kvm_error(vm, "THUNK needs a function"); break; }
+            R[a] = kthunk_new(&vm->heap, R[a]);
+            break;
+        case OP_FORCE: {
+            while (R[a].t == KT_THUNK && KTHUNK(R[a])->state == 2) R[a] = KTHUNK(R[a])->v;
+            if (R[a].t != KT_THUNK) break;
+            kthunk *th = KTHUNK(R[a]);
+            if (th->state == 1) { kvm_error(vm, "This value needs itself to be computed (an endless loop)"); break; }
+            kv fn = th->v;
+            int proto = fn.t == KT_FUNC ? (int)fn.u.i : ((kclos *)fn.u.o)->proto;
+            th->state = 1;
+            /* run it above our registers; the result comes back into R[a] */
+            if (push_frame(vm, proto, f->base + p->nregs + 1, a) != 0) break;
+            vm->frames[vm->nframes - 1].clos = fn.t == KT_CLOS ? (kclos *)fn.u.o : NULL;
+            vm->frames[vm->nframes - 1].update = th;
+            f->pc--; /* FORCE again after the return: the result may be lazy too */
+            break;
+        }
         case OP_TAILCALL: {
             kv fn = R[a];
             if ((fn.t == KT_FUNC || fn.t == KT_CLOS) && f->base > 0 && vm->nframes > vm->host_depth) {
@@ -550,6 +575,27 @@ kvm_state kvm_run(kvm *vm, long budget) {
         }
     }
     return vm->state;
+}
+
+int kvm_force(kvm *vm, kv *v) {
+    while (v->t == KT_THUNK) {
+        kthunk *th = KTHUNK(*v);
+        if (th->state == 2) { *v = th->v; continue; }
+        if (th->state == 1) return kvm_error(vm, "This value needs itself to be computed (an endless loop)");
+        th->state = 1;
+        kvm_state saved = vm->state;
+        long steps = vm->steps, budget = vm->budget;
+        kv r;
+        int rc = kvm_call(vm, th->v, NULL, 0, &r, budget - steps);
+        vm->steps += steps;
+        vm->budget = budget;
+        if (rc != 0) return -1;
+        vm->state = saved;
+        th->v = r;
+        th->state = 2;
+        *v = r;
+    }
+    return 0;
 }
 
 int kvm_call(kvm *vm, kv fn, kv *args, int nargs, kv *ret, long budget) {

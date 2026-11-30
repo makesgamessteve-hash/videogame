@@ -3,6 +3,7 @@
 #include "kite/python.h"
 #include "kite/cc.h"
 #include "kite/scheme.h"
+#include "kite/haskell.h"
 #include "kite/asm.h"
 #include "kite/kjson.h"
 #include "render/canvas.h"
@@ -295,6 +296,7 @@ int kite_machine_load(kite_machine *m, kite_lang lang, const char *src, int kit)
     int proto = lang == KL_ASM ? kite_assemble(&m->vm, src, err, sizeof err, &line)
               : lang == KL_C   ? kite_compile_c(&m->vm, m->c_header, src, err, sizeof err, &line)
               : lang == KL_SCHEME ? kite_compile_scheme(&m->vm, src, err, sizeof err, &line)
+              : lang == KL_HASKELL ? kite_compile_haskell(&m->vm, m->c_header, src, err, sizeof err, &line)
                                : kite_compile_python(&m->vm, src, err, sizeof err, &line);
     if (proto < 0) {
         fail(m, err, line, kit);

@@ -17,6 +17,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghc
           sudo apt-get install -y ninja-build gcovr chibi-scheme libegl-dev libgles-dev libgl-dev libgl1-mesa-dri \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
             libxtst-dev libpulse-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
@@ -61,20 +62,22 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
             libxtst-dev libpulse-dev libasound2-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
       - run: CC=clang cmake -S . -B build/fuzz -G Ninja -DBS_FUZZ=ON -DBS_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
-      - run: cmake --build build/fuzz --target fuzz_python fuzz_asm fuzz_json fuzz_vox fuzz_c fuzz_scheme
+      - run: cmake --build build/fuzz --target fuzz_python fuzz_asm fuzz_json fuzz_vox fuzz_c fuzz_scheme fuzz_haskell
       - name: Run each fuzzer for 60 seconds
         run: |
-          mkdir -p corpus/py corpus/asm corpus/c corpus/scm
+          mkdir -p corpus/py corpus/asm corpus/c corpus/scm corpus/hs
           for f in data/core/kite/kit.py data/core/carts/*/main.py; do cp "$f" "corpus/py/$(echo "$f" | tr / _)"; done
           for f in data/core/carts/*/main.asm; do cp "$f" "corpus/asm/$(echo "$f" | tr / _)"; done
           for f in data/core/carts/*/main.c; do cp "$f" "corpus/c/$(echo "$f" | tr / _)"; done
           for f in data/core/carts/*/main.scm data/core/kite/prelude.scm; do cp "$f" "corpus/scm/$(echo "$f" | tr / _)"; done
+          for f in data/core/carts/*/main.hs; do cp "$f" "corpus/hs/$(echo "$f" | tr / _)"; done
           ./build/fuzz/fuzz_python -max_total_time=60 corpus/py
           ./build/fuzz/fuzz_asm -max_total_time=60 corpus/asm
           ./build/fuzz/fuzz_json -max_total_time=60
           ./build/fuzz/fuzz_vox -max_total_time=60
           ./build/fuzz/fuzz_c -max_total_time=60 corpus/c
           ./build/fuzz/fuzz_scheme -max_total_time=60 corpus/scm
+          ./build/fuzz/fuzz_haskell -max_total_time=60 corpus/hs
 
   windows:
     name: Windows (MSVC)

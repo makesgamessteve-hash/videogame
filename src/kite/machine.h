@@ -12,7 +12,7 @@
 #define KITE_BUDGET 400000
 
 typedef enum { KM_STOPPED, KM_MAIN, KM_CALLBACKS, KM_ERROR } kite_mode;
-typedef enum { KL_PYTHON, KL_ASM, KL_C, KL_SCHEME } kite_lang;
+typedef enum { KL_PYTHON, KL_ASM, KL_C, KL_SCHEME, KL_HASKELL } kite_lang;
 
 typedef struct kite_machine {
     kvm vm;
@@ -31,7 +31,7 @@ typedef struct kite_machine {
     long frame, budget;
     char music[32];            /* song the cart asked for ("" = none, "-" = stop) */
     int music_dirty;
-    const char *c_header;      /* text of kite.h for KITE C (owned by the caller) */
+    const char *c_header;      /* text of kite.h for KITE C, or the Haskell prelude (owned by the caller) */
 } kite_machine;
 
 void kite_machine_init(kite_machine *m, const bs_texture *font, bs_mixer *mixer);

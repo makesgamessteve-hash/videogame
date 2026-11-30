@@ -1,6 +1,6 @@
 # Sample cartridges
 
-Written for Byte Storm. Code (`.py`, `.asm`, `.blocks`, `.c`, `.scm`) is MIT; cart data (`cart.json`, `levels/*.json`) and the
+Written for Byte Storm. Code (`.py`, `.asm`, `.blocks`, `.c`, `.scm`, `.hs`) is MIT; cart data (`cart.json`, `levels/*.json`) and the
 generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 
 | Cart | Files |
@@ -12,3 +12,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `bug_catcher` | `cart.json`, `main.blocks`, `levels/meadow.json`, `levels/hive.json`, `sprites.png` (from `scripts/tools/assets.lua`) |
 | `crystal_caves` | `cart.json`, `main.c`, `levels/mine.json`, `levels/geode.json`, `sprites.png` (library dungeon sheet) |
 | `fractal_forest` | `cart.json`, `main.scm`, `levels/grove.json`, `sprites.png` (from `scripts/tools/assets.lua`) |
+| `clock_tower` | `cart.json`, `main.hs`, `levels/gears.json`, `sprites.png` (library dungeon sheet) |

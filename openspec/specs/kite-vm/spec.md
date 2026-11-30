@@ -34,3 +34,14 @@ The VM SHALL support function values that carry captured values, a jump that onl
 #### Scenario: Tail call
 - **WHEN** a function tail-calls itself many times
 - **THEN** the number of frames stays the same
+
+### Requirement: Lazy values
+The VM SHALL support lazy values that run their computation the first time they are forced, remember the result, and report a value that needs itself as an endless loop.
+
+#### Scenario: Forced once
+- **WHEN** a lazy value is forced twice
+- **THEN** its computation runs once
+
+#### Scenario: Self-reference
+- **WHEN** a lazy value needs itself to be computed
+- **THEN** the KITE stops with a friendly endless-loop message

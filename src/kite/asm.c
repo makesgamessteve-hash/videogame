@@ -324,7 +324,7 @@ char *kite_disassemble(const kvm *vm, int pi) {
         case OP_LOADBOOL: SDL_snprintf(line, sizeof line, "    LOADBOOL R%d, %s", a, b ? "True" : "False"); break;
         case OP_NEWLIST: case OP_NEWDICT: SDL_snprintf(line, sizeof line, "    %s R%d, R%d, %d", kop_name(op), a, b, c); break;
         case OP_NOP: case OP_RTS: case OP_FRAME: case OP_HALT: SDL_snprintf(line, sizeof line, "    %s", kop_name(op)); break;
-        case OP_LOADNIL: case OP_PUSH: case OP_POP: SDL_snprintf(line, sizeof line, "    %s R%d", kop_name(op), a); break;
+        case OP_LOADNIL: case OP_PUSH: case OP_POP: case OP_THUNK: case OP_FORCE: SDL_snprintf(line, sizeof line, "    %s R%d", kop_name(op), a); break;
         case OP_GETUP: SDL_snprintf(line, sizeof line, "    GETUP R%d, %d", a, b); break;
         case OP_MOVE: case OP_NOT: case OP_NEG: case OP_LEN: case OP_ITER: case OP_LOAD: case OP_STORE: case OP_CAPTURE:
             SDL_snprintf(line, sizeof line, "    %s R%d, R%d", kop_name(op), a, b);

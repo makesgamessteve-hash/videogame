@@ -13,6 +13,8 @@ typedef enum {
     OP_CAPTURE, OP_GETUP, /* closures: add R[B] to the function in R[A]; R[A] = captured value B */
     OP_JF,                /* jump if R[A] is exactly False (Scheme: everything else is true) */
     OP_TAILCALL,          /* CALL that replaces the current function (Scheme loops); always followed by RET */
+    OP_THUNK,             /* R[A] = a lazy value that runs the function in R[A] the first time it is needed */
+    OP_FORCE,             /* if R[A] is a lazy value, compute it (once) and put the result in R[A] */
     OP_COUNT
 } kop;
 
@@ -52,7 +54,7 @@ typedef struct { const char *name; knative_fn fn; void *ud; } knative;
 
 typedef enum { KVM_READY, KVM_RUNNING, KVM_YIELDED, KVM_DONE, KVM_ERROR } kvm_state;
 
-typedef struct { int proto, pc, base, ret_reg; kclos *clos; } kframe;
+typedef struct { int proto, pc, base, ret_reg; kclos *clos; kthunk *update; } kframe;
 
 struct kvm {
     kheap heap;
@@ -97,6 +99,8 @@ kvm_state kvm_run(kvm *vm, long budget);
 /* Call a function value synchronously (used for update/draw). 0 ok, -1 error, 1 yielded. */
 int  kvm_call(kvm *vm, kv fn, kv *args, int nargs, kv *ret, long budget);
 void kvm_gc(kvm *vm);
+/* Compute a lazy value (from a native); *v becomes the result. 0 ok, -1 error. */
+int  kvm_force(kvm *vm, kv *v);
 int  kvm_current_line(const kvm *vm);
 const char *kop_name(kop op);
 int  kop_from_name(const char *name); /* -1 if unknown */

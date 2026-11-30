@@ -7,7 +7,8 @@ local i18n = require("i18n")
 local cart = {}
 
 -- Languages and their default code file.
-cart.FILES = { python = "main.py", asm = "main.asm", blocks = "main.blocks", c = "main.c", scheme = "main.scm" }
+cart.FILES = { python = "main.py", asm = "main.asm", blocks = "main.blocks", c = "main.c", scheme = "main.scm",
+               haskell = "main.hs" }
 
 local function reader(source)
   if source == "user" then return bs.user_read end
@@ -68,6 +69,11 @@ function cart.boot(m, c, code)
   m:json("_levels", next(c.levels) and json.encode(c.levels) or "{}")
   local kit = bs.read("kite/kit.py")
   if kit and not m:load("python", kit, true) then
+    local _, err, line = m:status()
+    return false, "Game Kit: " .. err, line
+  end
+  local glue = c.lang == "haskell" and bs.read("kite/haskell_glue.py")
+  if glue and not m:load("python", glue, true) then
     local _, err, line = m:status()
     return false, "Game Kit: " .. err, line
   end

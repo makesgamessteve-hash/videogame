@@ -4,7 +4,7 @@
 #include <stddef.h>
 /* KITE-16 values: small tagged unions; heap objects are tracked for mark & sweep GC. */
 typedef enum { KT_NIL, KT_BOOL, KT_INT, KT_FLOAT, KT_STR, KT_LIST, KT_DICT, KT_OBJ, KT_FUNC, KT_NATIVE,
-               KT_BOUND, KT_ITER, KT_CLOS, KT_PAIR } kt_type;
+               KT_BOUND, KT_ITER, KT_CLOS, KT_PAIR, KT_THUNK } kt_type;
 
 typedef struct kobj { uint8_t type, marked; struct kobj *next; } kobj;
 typedef struct { uint8_t t; union { int64_t i; double f; kobj *o; } u; } kv;
@@ -17,6 +17,9 @@ typedef struct { kobj h; kv src; int64_t pos, end, step; } kiter;      /* range 
 typedef struct { kobj h; int proto, n, cap; kv *env; } kclos;          /* function + captured values */
 typedef struct { kobj h; kv car, cdr; } kpair;                         /* Scheme cons cell; '() is None */
 #define KPAIR(v) ((kpair *)(v).u.o)
+/* Haskell's lazy values: state 0 = not yet (v is a function to run), 1 = running, 2 = done (v is the value) */
+typedef struct { kobj h; int state; kv v; } kthunk;
+#define KTHUNK(v) ((kthunk *)(v).u.o)
 
 typedef struct kheap {
     kobj *objects;
@@ -47,6 +50,7 @@ kv     kbound_new(kheap *h, kv self, int method);
 kv     kiter_new(kheap *h, kv src, int64_t pos, int64_t end, int64_t step);
 kv     kclos_new(kheap *h, int proto);
 kv     kpair_new(kheap *h, kv car, kv cdr);
+kv     kthunk_new(kheap *h, kv fn);
 void   kclos_push(kclos *c, kv v);
 
 int      kv_truthy(kv v);

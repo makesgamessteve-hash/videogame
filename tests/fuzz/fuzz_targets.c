@@ -7,6 +7,7 @@
 #include "kite/kjson.h"
 #include "kite/cc.h"
 #include "kite/scheme.h"
+#include "kite/haskell.h"
 #include "render/voxel.h"
 #include <SDL3/SDL.h>
 
@@ -36,6 +37,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     int p = kite_compile_c(vm, header, src, err, sizeof err, &line);
 #elif FUZZ_TARGET == 5
     int p = kite_compile_scheme(vm, src, err, sizeof err, &line);
+#elif FUZZ_TARGET == 6
+    static char *prelude;
+    if (!prelude) prelude = SDL_LoadFile(FUZZ_PRELUDE, NULL);
+    int p = kite_compile_haskell(vm, prelude, src, err, sizeof err, &line);
 #else
     kv out;
     int p = -1;

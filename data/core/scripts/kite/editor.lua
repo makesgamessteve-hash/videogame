@@ -13,8 +13,10 @@ local KEYWORDS = {
        "define", "unsigned", "extern"},
   scheme = {"define", "lambda", "if", "cond", "else", "let", "letrec", "begin", "set", "quote", "and", "or", "when",
             "unless", "case", "not"},
+  haskell = {"module", "import", "where", "let", "in", "if", "then", "else", "case", "of", "data", "type", "deriving",
+             "otherwise", "infixl", "infixr", "infix"},
 }
-local COMMENT = { asm = ";", scheme = ";", c = "//" }
+local COMMENT = { asm = ";", scheme = ";", c = "//", haskell = "--" }
 local KW = {}
 for lang, list in pairs(KEYWORDS) do
   KW[lang] = {}

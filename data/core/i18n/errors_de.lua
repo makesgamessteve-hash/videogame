@@ -40,4 +40,13 @@ return {
   { "^(.-) is not supported in KITE Scheme$", "%1 gibt es in KITE Scheme nicht" },
   { "^(.-) is not supported in KITE Python yet$", "%1 gibt es in KITE Python noch nicht" },
   { "^This block needs a number%.$", "Dieser Block braucht eine Zahl." },
+  { "^(.-): expected (.-) but got (.-) %(the type signature is too general%)$", "%1: erwartet war %2, aber es ist %3 (die Typsignatur ist zu allgemein)" },
+  { "^(.-): expected (.-) but got (.-)$", "%1: erwartet war %2, aber es ist %3" },
+  { "^I don't know the type '(.-)'$", "Ich kenne den Typ '%1' nicht" },
+  { "^I don't know the constructor '(.-)'$", "Ich kenne den Konstruktor '%1' nicht" },
+  { "^I don't know '(.-)'$", "Ich kenne '%1' nicht" },
+  { "^A number can't take an argument %(is an operator missing%?%)$", "Eine Zahl kann kein Argument nehmen (fehlt ein Operator?)" },
+  { "^No pattern matches in (.-) %(line (%d+)%)$", "Kein Muster passt in %1 (Zeile %2)" },
+  { "^This value needs itself to be computed %(an endless loop%)$", "Dieser Wert braucht sich selbst (eine endlose Schleife)" },
+  { "^(.-) must have the type (.-)$", "%1 muss den Typ %2 haben" },
 }

@@ -3,8 +3,9 @@
 - every KITE Python file in data/ (and extra directories given as arguments, e.g. the Python the
   Blocks samples compile to) must be valid CPython 3 syntax;
 - every KITE C file and C example in the books must compile with gcc against kite.h;
-- every KITE Scheme file and Scheme example in the books must load in chibi-scheme.
-A missing gcc/chibi-scheme skips that part locally; CI sets FIDELITY_REQUIRE=1."""
+- every KITE Scheme file and Scheme example in the books must load in chibi-scheme;
+- every KITE Haskell file and Haskell example in the books must type-check with GHC.
+A missing gcc/chibi-scheme/ghc skips that part locally; CI sets FIDELITY_REQUIRE=1."""
 import os, pathlib, re, shutil, subprocess, sys, tempfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -70,6 +71,17 @@ with tempfile.TemporaryDirectory() as tmp:
             ok = r.returncode == 0 and "ERROR" not in r.stderr and "ERROR" not in r.stdout
             report(ok, name, "not real Scheme:\n" + r.stderr + r.stdout)
         count += len(scm_files)
+    # Haskell
+    hs_files = [(str(f), f.read_text(encoding="utf-8")) for f in sorted(data.rglob("main.hs"))] + list(book_examples("haskell"))
+    if need("ghc"):
+        for i, (name, src) in enumerate(hs_files):
+            d = tmp / f"h{i}"
+            d.mkdir()
+            (d / "Cart.hs").write_text("module Cart where\n" + src, encoding="utf-8")
+            r = subprocess.run(["ghc", "-fno-code", "-v0", "-i" + str(root / "tools"), "-outputdir", str(d), str(d / "Cart.hs")],
+                               capture_output=True, text=True, timeout=120)
+            report(r.returncode == 0, name, "not real Haskell:\n" + r.stderr)
+        count += len(hs_files)
 
-print(f"fidelity: {count - bad}/{count} programs are real Python, C and Scheme")
+print(f"fidelity: {count - bad}/{count} programs are real Python, C, Scheme and Haskell")
 sys.exit(1 if bad else 0)

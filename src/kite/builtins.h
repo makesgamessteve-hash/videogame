@@ -8,4 +8,6 @@ int  kbuiltin_method(kvm *vm, kv self, const char *name);
 int  kbuiltin_call_method(kvm *vm, kv self, int method, kv *args, int n, kv *ret);
 /* The KITE Scheme library (pairs, lists, vectors, numeric tower helpers, text). */
 void kscheme_register(kvm *vm);
+/* The KITE Haskell runtime (deep force, show, ==, compare, error). */
+void khaskell_register(kvm *vm);
 #endif

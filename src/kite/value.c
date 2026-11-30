@@ -31,6 +31,7 @@ static size_t obj_free(kobj *o) {
         break;
     case KT_BOUND: n = sizeof(kbound); break;
     case KT_PAIR: n = sizeof(kpair); break;
+    case KT_THUNK: n = sizeof(kthunk); break;
     case KT_CLOS: n = sizeof(kclos) + sizeof(kv) * (size_t)((kclos *)o)->cap; SDL_free(((kclos *)o)->env); break;
     default: n = sizeof(kiter); break;
     }
@@ -177,6 +178,12 @@ kv kpair_new(kheap *h, kv car, kv cdr) {
     return kv_obj(KT_PAIR, p);
 }
 
+kv kthunk_new(kheap *h, kv fn) {
+    kthunk *t = alloc(h, KT_THUNK, sizeof(kthunk));
+    t->v = fn;
+    return kv_obj(KT_THUNK, t);
+}
+
 kv kclos_new(kheap *h, int proto) {
     kclos *c = alloc(h, KT_CLOS, sizeof(kclos));
     c->proto = proto;
@@ -242,7 +249,7 @@ uint32_t kv_hash(kv v) {
 
 const char *kv_type_name(kv v) {
     static const char *names[] = {"None", "bool", "int", "float", "str", "list", "dict", "object",
-                                  "function", "function", "method", "iterator", "function", "pair"};
+                                  "function", "function", "method", "iterator", "function", "pair", "lazy value"};
     return names[v.t];
 }
 
@@ -321,6 +328,7 @@ void kv_mark(kv v) {
     case KT_ITER: kv_mark(((kiter *)o)->src); break;
     case KT_CLOS: for (int i = 0; i < ((kclos *)o)->n; i++) kv_mark(((kclos *)o)->env[i]); break;
     case KT_PAIR: kv_mark(((kpair *)o)->car); kv_mark(((kpair *)o)->cdr); break;
+    case KT_THUNK: kv_mark(((kthunk *)o)->v); break;
     default: break;
     }
 }
