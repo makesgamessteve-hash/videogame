@@ -1,7 +1,7 @@
 # Spec Delta
 
 ## Purpose
-Defines KITE C, the C99 subset of the KITE-16.
+Defines KITE C, the safe C99 subset that the KITE-16 compiles and runs.
 
 ## ADDED Requirements
 
