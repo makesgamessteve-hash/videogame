@@ -329,7 +329,7 @@ my-game/
 | `ci.yml` | push to `main` | Build + unit tests on **Linux (gcc, clang), Windows (MSVC), macOS (arm64)** · coverage gates (C ≥95%, Lua ≥95%) · game tests + goldens (Linux/llvmpipe) · fuzz smoke · web build (emsdk) + Playwright · `openspec validate` · luacheck + clang-format · i18n completeness · doc-tests · license/asset-manifest check |
 | `pages.yml` | after `ci.yml` succeeds on `main` | Build web → `actions/upload-pages-artifact` → `actions/deploy-pages`. **No `gh-pages` branch**, so main-only is preserved. Deploys the game, the books as HTML, the Lua API docs and the cart gallery. |
 | `fidelity.yml` | weekly + compiler changes | Real-toolchain subset checks |
-| `release.yml` | tag `v*` | Desktop zips (binary + `data/`) for Win/Linux/macOS attached to a GitHub Release |
+| `ci.yml` artifacts | every push to `main` | Desktop builds (binary + `data/`) for Windows/macOS; no tags or GitHub Releases |
 
 - **Pages URL:** `https://makesgamessteve-hash.github.io/videogame/`. It goes at the very top of `README.md`.
 - Because commits go straight to `main` (no PRs), a local **`tools/check.sh`** runs the same fast gates before every push, so `main` stays green.

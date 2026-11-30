@@ -12,8 +12,9 @@ from those games into your village.
 - English and German
 
 > Status: **v0.1 vertical slice**: code a game, publish it, step inside it, and fight its
-> Glitchlings when the storm reaches the village on day 4. Desktop downloads are on the
-> [releases page](https://github.com/makesgamessteve-hash/videogame/releases). In the browser, a VR headset
+> Glitchlings when the storm reaches the village on day 4. Windows and macOS builds are attached to
+> the latest [CI run](https://github.com/makesgamessteve-hash/videogame/actions/workflows/ci.yml) (sign in to download), or build from
+> source below. In the browser, a VR headset
 > gets an **Enter VR** button. See the [plan](docs/PLAN.md).
 
 ## Build
