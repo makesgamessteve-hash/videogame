@@ -192,6 +192,15 @@ static int m_music(lua_State *L) {
     return 1;
 }
 
+/* Set a global number (or nil) in the running program, e.g. analog input from the 3D view. */
+static int m_set_global(lua_State *L) {
+    kite_machine *m = check_m(L);
+    const char *name = luaL_checkstring(L, 2);
+    if (lua_isnoneornil(L, 3)) kdict_del(KDICT(m->vm.globals), kvm_str(&m->vm, name));
+    else kvm_set_global(&m->vm, name, kv_float(luaL_checknumber(L, 3)));
+    return 0;
+}
+
 static int m_budget(lua_State *L) { check_m(L)->budget = (long)luaL_checkinteger(L, 2); return 0; }
 static int m_frames(lua_State *L) { lua_pushinteger(L, check_m(L)->frame); return 1; }
 
@@ -246,7 +255,7 @@ void bs_api_kite_register(lua_State *L) {
     static const luaL_Reg methods[] = {{"reset", m_reset}, {"sprites", m_sprites}, {"json", m_json}, {"load", m_load},
                                        {"frame", m_frame}, {"screen", m_screen}, {"status", m_status},
                                        {"console", m_console}, {"print", m_print}, {"disasm", m_disasm},
-                                       {"global", m_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames}, {NULL, NULL}};
+                                       {"global", m_global}, {"set_global", m_set_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames}, {NULL, NULL}};
     luaL_newmetatable(L, MACHINE_MT);
     lua_newtable(L);
     luaL_setfuncs(L, methods, 0);

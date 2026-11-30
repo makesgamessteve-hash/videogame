@@ -210,6 +210,7 @@ UTEST(assembler, errors) {
     ASSERT_TRUE(strstr(e, "don't know the instruction") != NULL);
     ASSERT_EQ(1, run_lang(1, "MOV R0", e, 100));
     ASSERT_EQ(1, run_lang(1, "MOV R99, 1", e, 100));
+    ASSERT_EQ(1, run_lang(1, "MOV R11111111111111111111111111111111111111112, 0", e, 100)); /* fuzzer find */
     ASSERT_EQ(1, run_lang(1, "JMP nowhere", e, 100));
     ASSERT_TRUE(strstr(e, "no label") != NULL);
     ASSERT_EQ(1, run_lang(1, "a:\na:", e, 100));
@@ -254,6 +255,11 @@ UTEST(disassembler, listing) {
     ASSERT_TRUE(strstr(t, "JSR L") != NULL);
     ASSERT_TRUE(strstr(t, "RTS") != NULL);
     SDL_free(t);
+    int bad = kvm_add_proto(vm, "bad");
+    kvm_emit(vm, bad, K_ABX(OP_LOADK, 0, 999), 1); /* hand-made bad constant index */
+    vm->protos[bad].nregs = 4;
+    kvm_start_proto(vm, bad);
+    ASSERT_EQ(KVM_ERROR, kvm_run(vm, 1000000));
     ASSERT_EQ(-1, kop_from_name("NOPE"));
     ASSERT_EQ(OP_ADD, kop_from_name("add"));
     ASSERT_STREQ("?", kop_name(OP_COUNT));

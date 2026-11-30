@@ -132,6 +132,10 @@ local function buttons()
       right("os.run", kos.run)
     elseif kos.view == "run" then
       right("os.stop", back)
+      if require("story").can_enter() then
+        x = x - 66
+        add("enter.button", function() kos.enter_requested = true end, x, 2, 62, 14)
+      end
     end
   end
   return b
@@ -237,7 +241,7 @@ function kos.draw()
   cv:clear(BG)
   if kos.view == "run" then
     cv:blit(kos.machine:screen(), 0, 0, 240, 135, 0, 0, false, 2)
-    if kos.touch then draw_buttons() end
+    draw_buttons()
     return cv
   end
   if kos.view == "desktop" then

@@ -15,6 +15,7 @@ game.message = ""
 game.message_timer = 0
 game.won = False
 game.deaths = 0
+game.collected = []
 game.cam_x = 0
 game.cam_y = 0
 game.background = 1
@@ -135,6 +136,14 @@ def start_level(number):
         game.level.append(clean)
     if player is None:
         player = spawn_default_player()
+    # bonuses from the backpack you carry between games (set from outside the cart)
+    if defined("_bonus_hp"):
+        player.max_hp += int(_bonus_hp)
+        player.hp = player.max_hp
+    if defined("_bonus_speed"):
+        player.speed += _bonus_speed
+    if defined("_bonus_power"):
+        player.power += _bonus_power
     say(data.get("title", "Level " + str(number + 1)))
     if defined("on_level_start"):
         on_level_start(number)
@@ -213,6 +222,7 @@ def collect(t):
             player.power += amount
         else:
             player.speed += amount
+        game.collected.append([t.name, stat, amount])
         say("Got " + t.name + "!")
         play("powerup", 660, 0.2, "triangle")
 
@@ -255,32 +265,43 @@ def think(e):
 def update_player():
     sx = 0
     sy = 0
-    if btn(LEFT):
-        sx = -player.speed
-        player.facing = -1
-    if btn(RIGHT):
-        sx = player.speed
-        player.facing = 1
-    if btn(UP):
-        sy = -player.speed
-    if btn(DOWN):
-        sy = player.speed
-    if sx != 0 or sy != 0:
-        player.dir_x = 0
-        player.dir_y = 0
-        if sx > 0:
-            player.dir_x = 1
-        if sx < 0:
-            player.dir_x = -1
-        if sy > 0:
-            player.dir_y = 1
-        if sy < 0:
-            player.dir_y = -1
+    if defined("_move_x"):
+        # analog movement and aiming from the first-person view
+        sx = _move_x * player.speed
+        sy = _move_y * player.speed
+        player.dir_x = _face_x
+        player.dir_y = _face_y
+        if _face_x < 0:
+            player.facing = -1
+        else:
+            player.facing = 1
+    else:
+        if btn(LEFT):
+            sx = -player.speed
+            player.facing = -1
+        if btn(RIGHT):
+            sx = player.speed
+            player.facing = 1
+        if btn(UP):
+            sy = -player.speed
+        if btn(DOWN):
+            sy = player.speed
+        if sx != 0 or sy != 0:
+            player.dir_x = 0
+            player.dir_y = 0
+            if sx > 0:
+                player.dir_x = 1
+            if sx < 0:
+                player.dir_x = -1
+            if sy > 0:
+                player.dir_y = 1
+            if sy < 0:
+                player.dir_y = -1
     move(player, sx, sy)
     if btnp(A):
         play("swing", 330, 0.05, "noise")
-        hx = player.x + player.dir_x * 12
-        hy = player.y + player.dir_y * 12
+        hx = player.x + player.dir_x * 14
+        hy = player.y + player.dir_y * 14
         for t in things:
             if t.alive and (t.kind == "enemy" or t.kind == "boss") and abs(t.x - hx) < 16 and abs(t.y - hy) < 16:
                 hurt(t, player.power)

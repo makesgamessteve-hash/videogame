@@ -35,8 +35,9 @@ static int parse_arg(A *a, const char **pp, arg *out) {
     if (!*p || *p == ';') return 0;
     if ((*p == 'R' || *p == 'r') && SDL_isdigit(p[1])) {
         out->k = A_REG;
-        out->reg = (int)strtol(p + 1, (char **)&p, 10);
-        if (out->reg > 31) return aerr(a, "Registers go from R0 to R31, not %s", "that");
+        long r = strtol(p + 1, (char **)&p, 10);
+        if (r < 0 || r > 31) return aerr(a, "Registers go from R0 to R31, not %s", "that");
+        out->reg = (int)r;
     } else if (*p == '"') {
         const char *e = SDL_strchr(p + 1, '"');
         if (!e) return aerr(a, "A text is missing its closing %s", "\"");

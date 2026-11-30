@@ -12,6 +12,8 @@ local reader = require("books.reader")
 local night = require("net.night")
 local progress = require("progress")
 local cart = require("kite.cart")
+local inside = require("enter.inside")
+local story = require("story")
 
 local game = { room = bedroom, clock = 21.5 }
 
@@ -54,11 +56,48 @@ local actions = {
     reader.open(i18n.lang())
   end,
   bed = function()
-    game.mode = "sleep"
-    game.sleep_time = 0
-    night.start()
+    if story.lightning_tonight() then
+      game.mode, game.lightning_time = "lightning", 0
+      bs.tone({ wave = "noise", freq = 70, dur = 1.6, vol = 0.6, a = 0.01, d = 0.6, s = 0.5, r = 1.2 })
+      return
+    end
+    game.start_sleep()
   end,
 }
+
+function game.start_sleep()
+  game.mode = "sleep"
+  game.sleep_time = 0
+  night.start()
+end
+
+-- Step into a cart: `after` is where you return ("computer" or "sleep").
+function game.enter(c, code, after)
+  game.after_inside = after
+  if inside.start(c, kos.machine, code) then
+    game.mode = "inside"
+    game.captured = true
+  else
+    game.leave_inside()
+  end
+end
+
+function game.leave_inside()
+  local r = inside.result
+  local msg = r == "won" and i18n.t("enter.won") or r == "error" and inside.error and
+              i18n.t("enter.error", { line = inside.error[2] or 0, msg = inside.error[1] }) or i18n.t("enter.left")
+  if (inside.collected or 0) > 0 then msg = msg .. " " .. i18n.t("enter.backpack", { n = inside.collected }) end
+  hud.show(msg, 5)
+  inside.collected = 0
+  if game.after_inside == "sleep" then
+    story.after_lightning()
+    game.story_morning = true
+    game.start_sleep()
+  else
+    game.mode = "computer"
+    kos.quit = false
+  end
+end
 
 -- Posters of published games: the boss sprite of each cart, framed on the wall.
 local posters = {}
@@ -140,7 +179,26 @@ function game.update(dt)
       game.mode = "room"
       local d = progress.get()
       hud.show(reviews > 0 and i18n.t("sleep.morning", { day = d.day, reviews = reviews }) or i18n.t("sleep.quiet", { day = d.day }), 5)
+      if game.story_morning then hud.show(i18n.t("story.woke"), 6); game.story_morning = false end
     end
+    input.end_step()
+    return
+  end
+  if game.mode == "lightning" then
+    game.lightning_time = game.lightning_time + dt
+    if game.lightning_time > 3 then
+      local c = kos.cart and kos.cart.info.levels and #cart.checklist(kos.cart) == 0 and kos.cart
+                or assert(cart.read("pixel_garden", "sample"))
+      game.enter(c, kos.cart == c and kos.editor and kos.editor:text() or nil, "sleep")
+    end
+    input.end_step()
+    return
+  end
+  if game.mode == "inside" then
+    bs.capture_mouse(not touch.active)
+    inside.update(dt, input)
+    if inside.done then game.leave_inside() end
+    hud.update(dt)
     input.end_step()
     return
   end
@@ -149,6 +207,10 @@ function game.update(dt)
                   input.down("kite_a") or input.down("jump") or input.down("interact"), input.down("kite_b") }
     kos.update(dt, pad, touch.active)
     if kos.quit then game.mode = "room" end
+    if kos.enter_requested then
+      kos.enter_requested = false
+      game.enter(kos.cart, kos.editor and kos.editor:text(), "computer")
+    end
     bs.capture_mouse(false)
     hud.update(dt)
     input.end_step()
@@ -171,6 +233,12 @@ function game.update(dt)
 end
 
 function game.draw()
+  if game.mode == "inside" then
+    inside.draw()
+    hud.draw(nil, nil)
+    touch.draw()
+    return
+  end
   local p = game.player
   local ex, ey, ez = p:eye()
   local f = p:forward()
@@ -200,6 +268,15 @@ function game.draw()
   end
   if game.mode == "book" then
     bs.image(reader.draw(), 0, 0, reader.W, reader.H)
+    return
+  end
+  if game.mode == "lightning" then
+    local w, h = bs.screen_size()
+    local t = game.lightning_time
+    local flash = (t < 0.15 or (t > 0.5 and t < 0.6) or t > 2.4) and 230 or 0
+    bs.rect(0, 0, w, h, 0xE0E8FF00 | flash)
+    local text = i18n.t(t < 1.5 and "story.lightning" or "story.pulled")
+    bs.text(text, (w - bs.text_width(text)) / 2, h - 50, 0xFFFFFFFF)
     return
   end
   if game.mode == "sleep" then

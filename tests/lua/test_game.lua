@@ -43,6 +43,8 @@ describe("main game", function()
 
   it("sleeps in the bed and reads the books", function()
     game.start()
+    require("progress").reset()
+    require("story").after_lightning()
     game.player.x, game.player.z, game.player.yaw, game.player.pitch = 2.6, 2.5, math.pi / 2, 0.7
     step()
     expect(game.target and game.target.id).to_be("bed")

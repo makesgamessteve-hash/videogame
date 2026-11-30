@@ -8,6 +8,7 @@ return function()
   local cart = require("kite.cart")
   require("i18n").set("en")
   progress.reset()
+  require("story").after_lightning()
   progress.get().coins = 60
   kos.cart = assert(cart.read("pixel_garden", "sample"))
   kos.editor = require("kite.editor").new(kos.cart.code, "python")

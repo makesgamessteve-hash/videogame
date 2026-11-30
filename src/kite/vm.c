@@ -385,6 +385,11 @@ kvm_state kvm_run(kvm *vm, long budget) {
         }
         uint32_t ins = p->code[f->pc++];
         kv *R = &vm->stack[f->base];
+        kop op = K_OP(ins);
+        if ((op == OP_LOADK || op == OP_GETG || op == OP_SETG) && K_BX(ins) >= p->nk) { /* defence in depth */
+            kvm_error(vm, "Broken program (bad constant)");
+            break;
+        }
         int a = K_A(ins), b = K_B(ins), c = K_C(ins);
         kv tmp;
         switch (K_OP(ins)) {
