@@ -16,7 +16,7 @@ Sit down at the desk and press the use key. The KITE-16 greets you with its desk
 
 ## Your first cart
 
-Open Carts and pick Pixel Garden. You see its code. Change a number, then press Run. Play a little, then press Esc to come back. That is how all game making works: change, run, look, repeat.
+Open Carts and pick Pixel Garden (Blocks). You see its blocks. Change a number, then press Run. Play a little, then press Esc to come back. That is how all game making works: change, run, look, repeat.
 
 ## The screen
 

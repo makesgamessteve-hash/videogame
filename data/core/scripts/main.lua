@@ -222,7 +222,7 @@ function game.update(dt)
     game.lightning_time = game.lightning_time + dt
     if game.lightning_time > 3 then
       local c = kos.cart and kos.cart.info.levels and #cart.checklist(kos.cart) == 0 and kos.cart
-                or assert(cart.read("pixel_garden", "sample"))
+                or assert(cart.read("garden_blocks", "sample")) -- day 1 is the Blocks garden
       game.enter(c, kos.cart == c and kos.editor and kos.editor:text() or nil, "sleep")
     end
     input.end_step()

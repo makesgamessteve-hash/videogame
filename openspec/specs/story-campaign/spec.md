@@ -27,3 +27,10 @@ From day 4 on, after the lightning night, going to bed SHALL start the magic sto
 #### Scenario: Storm won
 - **WHEN** the player has won the storm
 - **THEN** later nights pass normally
+
+### Requirement: Day 1 with Blocks
+On day 1 the story SHALL point the player to the Blocks version of Pixel Garden and the KITE Blocks book.
+
+#### Scenario: First steps
+- **WHEN** a new game starts
+- **THEN** the welcome text points to Pixel Garden in Blocks

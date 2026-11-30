@@ -139,7 +139,7 @@ The **KITE Game Kit** gives every cartridge one structured world model:
 
 In the story, Grandma Ada wrote them, so they have a warm voice. Each book has **tutorial chapters with challenges** and a **reference section**. The challenges are checked automatically: the KITE runs hidden tests against your code.
 
-1. *KITE-16 User Guide* · 1b. *KITE Blocks* (a picture book) · 2. *KITE Python* · 3. *KITE Assembler* · 4. *KITE C* · 5. *KITE Scheme* · 6. *KITE Haskell* · 7. *Pixels, Voxels & Animation* · 8. *Music & Sound* · 9. *Game Design: Levels, Loot, Enemies & Bosses* (includes balancing) · plus story items such as letters and the diary.
+1. *KITE-16 User Guide* · 1b. *KITE Blocks* (a book) · 2. *KITE Python* · 3. *KITE Assembler* · 4. *KITE C* · 5. *KITE Scheme* · 6. *KITE Haskell* · 7. *Pixels, Voxels & Animation* · 8. *Music & Sound* · 9. *Game Design: Levels, Loot, Enemies & Bosses* (includes balancing) · plus story items such as letters and the diary.
 
 - **Search.** Full-text search covers all books, is UTF-8 aware (handles ä/ö/ü/ß) and ranks results.
 - **Tested examples.** Every code example in the books is compiled and run in CI.
@@ -435,8 +435,8 @@ Each milestone is a set of OpenSpec changes, every one ending with green CI and 
 
 ### M8: KITE Blocks (L)
 - Block model (`.blocks` JSON), palette of about 40 blocks in 8 categories, and a drag-and-drop editor on the KITE (mouse, touch, gamepad cursor) with snapping, an EN/DE block text and a trash can.
-- Compiler from Blocks to KITE Python, with a block↔line map for "Show me the Python", errors shown on the block, and step highlighting while the game runs.
-- *Pixel Garden* remade in Blocks, two more Blocks samples, a *KITE Blocks* picture book (EN + DE), day 1–2 story switched to Blocks, and Convert to Python.
+- Compiler from Blocks to KITE Python, with a block↔line map for "Show me the Python", and errors shown on the block that caused them.
+- *Pixel Garden* remade in Blocks, two more Blocks samples, a *KITE Blocks* book (EN + DE), day 1–2 story switched to Blocks, and Convert to Python.
 - **Done when:** a kid can build and publish a small game without typing, and every Blocks sample's Python passes the CPython fidelity check.
 
 ### M9: C + Scheme (L)

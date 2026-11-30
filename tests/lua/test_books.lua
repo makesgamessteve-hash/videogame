@@ -8,7 +8,7 @@ describe("books (doc-tests)", function()
     local count = 0
     for _, lang in ipairs({ "en", "de" }) do
       local books = book.load_all(lang)
-      expect(#books).to_be(6)
+      expect(#books).to_be(7)
       for _, b in ipairs(books) do
         for _, code in ipairs(b.codes) do
           for line in code.text:gmatch("[^\n]+") do

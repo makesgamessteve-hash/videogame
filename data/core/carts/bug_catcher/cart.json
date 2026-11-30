@@ -1,0 +1,73 @@
+{
+  "title": "Bug Catcher",
+  "author": "Mo",
+  "language": "blocks",
+  "code": "main.blocks",
+  "sprites": "sprites.png",
+  "view": "topdown",
+  "levels": [
+    "meadow",
+    "hive"
+  ],
+  "tiles": {
+    ".": {
+      "sprite": 0
+    },
+    "#": {
+      "sprite": 1,
+      "solid": true
+    },
+    "~": {
+      "sprite": 2,
+      "solid": true,
+      "water": true
+    },
+    "*": {
+      "sprite": 3,
+      "solid": true,
+      "light": true
+    },
+    "X": {
+      "sprite": 4,
+      "exit": true
+    }
+  },
+  "things": {
+    "P": {
+      "type": "player",
+      "name": "You",
+      "sprite": 8,
+      "hp": 4,
+      "speed": 1.5
+    },
+    "b": {
+      "type": "enemy",
+      "name": "Beetle",
+      "sprite": 9,
+      "hp": 2,
+      "speed": 0.6,
+      "power": 1
+    },
+    "Q": {
+      "type": "boss",
+      "name": "Stag Beetle",
+      "sprite": 10,
+      "hp": 10,
+      "speed": 0.5,
+      "power": 1
+    },
+    "f": {
+      "type": "loot",
+      "name": "Butterfly",
+      "sprite": 11,
+      "value": 2
+    },
+    "u": {
+      "type": "upgrade",
+      "name": "Big Net",
+      "sprite": 12,
+      "stat": "power",
+      "amount": 1
+    }
+  }
+}

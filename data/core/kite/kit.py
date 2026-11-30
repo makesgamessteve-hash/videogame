@@ -205,6 +205,8 @@ def hurt(t, amount):
             game.score += 50
         elif t.kind == "enemy":
             game.score += 5
+        if t is not player and defined("on_defeat"):
+            on_defeat(t)
 
 
 def collect(t):
@@ -225,6 +227,8 @@ def collect(t):
         game.collected.append([t.name, stat, amount])
         say("Got " + t.name + "!")
         play("powerup", 660, 0.2, "triangle")
+    if defined("on_collect"):
+        on_collect(t)
 
 
 def boss_alive():
@@ -234,32 +238,46 @@ def boss_alive():
     return False
 
 
+def chase(e, speed):
+    # step toward the player
+    dx = player.x - e.x
+    dy = player.y - e.y
+    sx = 0
+    sy = 0
+    if dx > 2:
+        sx = speed
+    if dx < -2:
+        sx = -speed
+    if dy > 2:
+        sy = speed
+    if dy < -2:
+        sy = -speed
+    move(e, sx, sy)
+
+
+def wander(e, speed):
+    # stroll in a random direction, changing it every second
+    e.wander -= 1
+    if e.wander <= 0:
+        e.wander = 60
+        e.dir_x = choice([-1, 0, 1])
+        e.dir_y = choice([-1, 0, 1])
+    move(e, e.dir_x * speed, e.dir_y * speed)
+
+
+def distance(a, b):
+    return abs(a.x - b.x) + abs(a.y - b.y)
+
+
 def think(e):
     # default enemy brain: chase the player when close, otherwise wander
     if defined("enemy_think"):
         enemy_think(e)
         return
-    dx = player.x - e.x
-    dy = player.y - e.y
-    if abs(dx) + abs(dy) < 96:
-        sx = 0
-        sy = 0
-        if dx > 2:
-            sx = e.speed
-        if dx < -2:
-            sx = -e.speed
-        if dy > 2:
-            sy = e.speed
-        if dy < -2:
-            sy = -e.speed
-        move(e, sx, sy)
+    if distance(e, player) < 96:
+        chase(e, e.speed)
     else:
-        e.wander -= 1
-        if e.wander <= 0:
-            e.wander = 60
-            e.dir_x = choice([-1, 0, 1])
-            e.dir_y = choice([-1, 0, 1])
-        move(e, e.dir_x * e.speed * 0.5, e.dir_y * e.speed * 0.5)
+        wander(e, e.speed * 0.5)
 
 
 def update_player():

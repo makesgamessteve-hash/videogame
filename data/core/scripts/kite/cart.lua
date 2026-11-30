@@ -1,6 +1,8 @@
 -- Cartridges: folders with cart.json, code, levels and sprites. Built-in samples live in
 -- data/core/carts (read-only); the player's own carts live in their user folder.
 local json = require("lib.json")
+local compile = require("kite.blocks.compile")
+local i18n = require("i18n")
 
 local cart = {}
 
@@ -29,8 +31,8 @@ function cart.read(id, source)
   local info, err = json.decode(text)
   if type(info) ~= "table" then return nil, "cart.json: " .. tostring(err) end
   local c = { id = id, source = source, info = info, info_text = text, levels = {} }
-  c.lang = info.language == "asm" and "asm" or "python"
-  c.code_file = info.code or (c.lang == "asm" and "main.asm" or "main.py")
+  c.lang = (info.language == "asm" or info.language == "blocks") and info.language or "python"
+  c.code_file = info.code or ({ asm = "main.asm", blocks = "main.blocks" })[c.lang] or "main.py"
   c.code = read(base .. c.code_file) or ""
   c.sprites = info.sprites and read(base .. info.sprites)
   for _, name in ipairs(info.levels or {}) do
@@ -53,7 +55,8 @@ function cart.checklist(c)
   return missing
 end
 
--- Put a cart into a KITE machine and start it. Returns true or false, error, line.
+-- Put a cart into a KITE machine and start it. Returns true or false, error, line (, block).
+-- code: source text, or for Blocks carts also the program table itself (so errors point at its blocks).
 function cart.boot(m, c, code)
   m:reset()
   if c.sheet then c.sprites = bs.png_encode(c.sheet) end -- edits from the sprite editor
@@ -65,7 +68,16 @@ function cart.boot(m, c, code)
     local _, err, line = m:status()
     return false, "Game Kit: " .. err, line
   end
-  if not m:load(c.lang, code or c.code) then
+  code = code or c.code
+  if c.lang == "blocks" then
+    -- blocks become Python first; c.compiled keeps the line -> block map for errors
+    local program = type(code) == "table" and code or json.decode(code)
+    if type(program) ~= "table" then return false, "main.blocks is broken" end
+    local result, key, block = compile.run(program, c.info.title)
+    if not result then return false, i18n.t(key), nil, block end
+    c.compiled, code = result, result.code
+  end
+  if not m:load(c.lang == "asm" and "asm" or "python", code) then
     local _, err, line = m:status()
     return false, err, line
   end

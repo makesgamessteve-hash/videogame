@@ -16,7 +16,7 @@ Setz dich an den Schreibtisch und drück die Benutzen-Taste. Der KITE-16 begrü�
 
 ## Dein erstes Modul
 
-Öffne Module und wähle Pixel Garden. Du siehst seinen Code. Ändere eine Zahl und drück Start. Spiel ein bisschen, dann drück Esc, um zurückzukommen. So funktioniert alles Spielemachen: ändern, starten, schauen, wiederholen.
+Öffne Module und wähle Pixel Garden (Blocks). Du siehst seine Blöcke. Ändere eine Zahl und drück Start. Spiel ein bisschen, dann drück Esc, um zurückzukommen. So funktioniert alles Spielemachen: ändern, starten, schauen, wiederholen.
 
 ## Der Bildschirm
 

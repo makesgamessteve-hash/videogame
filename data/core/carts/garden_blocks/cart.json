@@ -1,0 +1,73 @@
+{
+  "title": "Pixel Garden (Blocks)",
+  "author": "Grandma Ada",
+  "language": "blocks",
+  "code": "main.blocks",
+  "sprites": "sprites.png",
+  "view": "topdown",
+  "levels": [
+    "garden1",
+    "garden2"
+  ],
+  "tiles": {
+    ".": {
+      "sprite": 0
+    },
+    "#": {
+      "sprite": 1,
+      "solid": true
+    },
+    "~": {
+      "sprite": 2,
+      "solid": true,
+      "water": true
+    },
+    "*": {
+      "sprite": 3,
+      "solid": true,
+      "light": true
+    },
+    "X": {
+      "sprite": 4,
+      "exit": true
+    }
+  },
+  "things": {
+    "P": {
+      "type": "player",
+      "name": "You",
+      "sprite": 8,
+      "hp": 3,
+      "speed": 1
+    },
+    "s": {
+      "type": "enemy",
+      "name": "Slime",
+      "sprite": 9,
+      "hp": 2,
+      "speed": 0.5,
+      "power": 1
+    },
+    "B": {
+      "type": "boss",
+      "name": "Big Weed",
+      "sprite": 10,
+      "hp": 8,
+      "speed": 0.4,
+      "power": 1
+    },
+    "c": {
+      "type": "loot",
+      "name": "Coin",
+      "sprite": 11,
+      "value": 1
+    },
+    "u": {
+      "type": "upgrade",
+      "name": "Speed Boots",
+      "sprite": 12,
+      "stat": "speed",
+      "amount": 0.5
+    }
+  }
+}

@@ -4,6 +4,7 @@
 local i18n = require("i18n")
 local cart = require("kite.cart")
 local editor = require("kite.editor")
+local blocks_editor = require("kite.blocks.editor")
 local keyboard = require("kite.keyboard")
 local seq = require("audio.sequencer")
 
@@ -51,18 +52,31 @@ function kos.load_playground(code, lang)
   status(i18n.t("os.welcome"))
 end
 
+-- What to boot: the live blocks program, or the editor's text.
+function kos.source() return kos.cart.lang == "blocks" and kos.editor.program or kos.editor:text() end
+
+-- Blocks carts edit in the blocks view, everything else in the text editor.
+function kos.code_view() return kos.cart and kos.cart.lang == "blocks" and "blocks" or "editor" end
+
+local function open_editor(c)
+  kos.cart = c
+  kos.editor = c.lang == "blocks" and blocks_editor.new(c.code, c.info) or editor.new(c.code, c.lang)
+  kos.view = kos.code_view()
+end
+
 local function select_cart(entry)
   local c, err = cart.read(entry.id, entry.source)
   if not c then return status(err, BAD) end
-  kos.cart = c
-  kos.editor = editor.new(c.code, c.lang)
-  kos.view = "editor"
+  open_editor(c)
   status(c.info.title or c.id)
 end
 
-local function show_error(err, line, where)
-  kos.view = "editor"
-  if where == "kit" then
+local function show_error(err, line, where, block)
+  kos.view = kos.code_view()
+  if kos.view == "blocks" then
+    kos.editor:mark_error(block or (line and kos.cart.compiled and kos.cart.compiled.map[line]))
+    status(err, BAD)
+  elseif where == "kit" then
     status(i18n.t("os.kit_error", { line = line, msg = err }), BAD)
   else
     kos.editor.error_line = line
@@ -73,9 +87,9 @@ end
 
 function kos.run()
   if not kos.cart then return status(i18n.t("os.no_cart"), BAD) end
-  kos.editor.error_line = nil
-  local ok, err, line = cart.boot(kos.machine, kos.cart, kos.editor:text())
-  if not ok then return show_error(err, line, err:find("^Game Kit") and "kit" or "cart") end
+  kos.editor.error_line, kos.editor.error_block = nil, nil
+  local ok, err, line, block = cart.boot(kos.machine, kos.cart, kos.source())
+  if not ok then return show_error(err, line, err:find("^Game Kit") and "kit" or "cart", block) end
   kos.view = "run"
   kos.player = nil
   local missing = cart.checklist(kos.cart)
@@ -95,14 +109,31 @@ end
 
 function kos.show_asm()
   if not kos.cart then return status(i18n.t("os.no_cart"), BAD) end
-  local ok, err, line = cart.boot(kos.machine, kos.cart, kos.editor:text())
-  if not ok then return show_error(err, line, "cart") end
+  local ok, err, line, block = cart.boot(kos.machine, kos.cart, kos.source())
+  if not ok then return show_error(err, line, "cart", block) end
   kos.asm_text, kos.asm_top, kos.view = kos.machine:disasm(), 1, "asm"
+end
+
+-- Blocks → Python, one way: the first press asks, the second converts.
+function kos.convert()
+  if not kos.convert_armed then
+    kos.convert_armed = true
+    return status(i18n.t("blk.convert_ask"), ACCENT)
+  end
+  kos.convert_armed = false
+  local result = kos.editor:python()
+  if not result then return status(kos.editor.compile_error, BAD) end
+  local c = kos.cart
+  c.lang, c.info.language, c.code_file, c.info.code = "python", "python", "main.py", "main.py"
+  kos.editor = editor.new(result.code, "python")
+  kos.editor.dirty = true
+  kos.view = "editor"
+  status(i18n.t("blk.converted"), GOOD)
 end
 
 local function back()
   kos.player = nil
-  if kos.view == "run" or kos.view == "asm" then kos.view = "editor"
+  if kos.view == "run" or kos.view == "asm" then kos.view = kos.code_view()
   elseif kos.view == "desktop" then kos.quit = true
   else kos.view = "desktop" end
 end
@@ -114,7 +145,7 @@ local function buttons()
   if kos.view == "desktop" then
     local function app(name) return function() kos.open_app(name) end end
     local icons = { { "os.carts", function() kos.view = "carts"; kos.carts = cart.list() end },
-                    { "os.code", function() if kos.cart then kos.view = "editor" else status(i18n.t("os.no_cart"), BAD) end end },
+                    { "os.code", function() if kos.cart then kos.view = kos.code_view() else status(i18n.t("os.no_cart"), BAD) end end },
                     { "os.art", app("art") }, { "os.anim", app("anim") }, { "os.level", app("level") },
                     { "os.sound", app("sound") }, { "os.music", app("music") }, { "os.library", app("library") },
                     { "os.net", app("net") }, { "os.run", kos.run }, { "os.off", function() kos.quit = true end } }
@@ -125,6 +156,11 @@ local function buttons()
     right("os.back", back)
     if kos.view == "editor" then
       right("os.asm", kos.show_asm)
+      right("os.save", kos.save)
+      right("os.run", kos.run)
+    elseif kos.view == "blocks" then
+      right("blk.convert", kos.convert)
+      right(kos.editor.show_python and "blk.blocks" or "blk.python", function() kos.editor:toggle_python() end)
       right("os.save", kos.save)
       right("os.run", kos.run)
     elseif kos.view == "app" then
@@ -180,8 +216,15 @@ end
 -- buttons: {left, right, up, down, a, b} for the running cart.
 function kos.update(dt, pad, touch_active)
   kos.touch = touch_active
-  if bs.key_pressed("Escape") then back() end
+  local editing = kos.view == "blocks" and kos.editor.edit
+  if bs.key_pressed("Escape") and not editing then back() end
   local p = kos.pointer()
+  if kos.view == "blocks" then
+    p = kos.editor:pointer(p, pad)
+    if not (p.pressed and not kos.editor.edit and kos.click(p.x, p.y)) then kos.editor:update(dt, p) end
+    if ctrl() and bs.key_pressed("R") then kos.run() elseif ctrl() and bs.key_pressed("S") then kos.save() end
+    return true
+  end
   local handled = p.pressed and kos.view ~= "run" and kos.view ~= "app" and kos.click(p.x, p.y)
   if kos.view == "app" then
     if p.pressed and kos.click(p.x, p.y) then p.pressed = false end
@@ -259,6 +302,9 @@ function kos.draw()
     local h = kos.H - 20 - 14 - (kos.touch and keyboard.h or 0)
     kos.editor:draw(cv, 4, 22, kos.W - 8, h)
     if kos.touch then keyboard.draw(cv, keyboard.layout(0, kos.H - keyboard.h, kos.W)) end
+  elseif kos.view == "blocks" then
+    draw_bar((kos.cart.info.title or kos.cart.id) .. (kos.editor.dirty and " *" or ""))
+    kos.editor:draw(cv)
   elseif kos.view == "app" then
     local title = kos.cart and (kos.cart.info.title or kos.cart.id) .. " - " or ""
     draw_bar(title .. i18n.t("os." .. kos.app_name) .. (kos.cart and kos.cart.dirty and " *" or ""))
@@ -273,7 +319,7 @@ function kos.draw()
     end
   end
   draw_buttons()
-  if not (kos.view == "editor" and kos.touch) then draw_status() end
+  if not ((kos.view == "editor" and kos.touch) or (kos.view == "blocks" and kos.editor.edit)) then draw_status() end
   return cv
 end
 

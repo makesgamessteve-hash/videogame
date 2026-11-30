@@ -166,7 +166,7 @@ describe("KITE OS", function()
     key("Return")
     expect(kos.view).to_be("carts")
     key("Return")
-    expect(kos.view).to_be("editor")
+    expect(kos.view).to_be("blocks")             -- the first sample (Bug Catcher) is a Blocks cart
     key("Escape")
     kos.click(30 + 86 * 4 + 5, 154)                -- Off
     expect(kos.quit).to_be(true)
@@ -226,5 +226,87 @@ describe("cart files", function()
     for _, e in ipairs(cart.list()) do if e.id == "bad" and e.source == "user" then listed = true end end
     expect(listed).to_be(true)
     bs.user_remove("carts/bad/main.asm")
+  end)
+end)
+
+describe("KITE OS with blocks", function()
+  local json = require("lib.json")
+  local function blocks_cart(program)
+    kos.init()
+    local c = { id = "blk", source = "sample", lang = "blocks", info = { title = "Blk", language = "blocks" },
+                levels = {}, code = json.encode(program), code_file = "main.blocks" }
+    kos.cart = c
+    kos.editor = require("kite.blocks.editor").new(c.code, c.info)
+    kos.view = kos.code_view()
+    return c
+  end
+  it("marks the block behind a compile error and a runtime error", function()
+    local bad = { op = "var_set", args = { "ghost", 1 } }
+    blocks_cart({ scripts = { { x = 0, y = 0, blocks = { { op = "ev_start", args = {} }, bad } } } })
+    expect(kos.view).to_be("blocks")
+    kos.run()
+    expect(kos.view).to_be("blocks")
+    expect(kos.editor.error_block).to_be(kos.editor.program.scripts[1].blocks[2])
+    -- runtime: dividing by zero every frame
+    local div = { op = "pl_speed", args = { { op = "op_math", args = { 1, "/", 0 } } } }
+    blocks_cart({ scripts = { { x = 0, y = 0, blocks = { { op = "ev_frame", args = {} }, div } } } })
+    kos.cart.levels = {}
+    kos.run()
+    for _ = 1, 3 do tick() end
+    expect(kos.view).to_be("blocks")
+    expect(kos.editor.error_block).to_be(kos.editor.program.scripts[1].blocks[2])
+    kos.show_asm()
+    expect(kos.view).to_be("asm")
+    key("Escape")
+    expect(kos.view).to_be("blocks")
+  end)
+
+  it("toggles the Python view and converts to Python after asking", function()
+    blocks_cart({ scripts = { { x = 0, y = 0, blocks = { { op = "ev_start", args = {} }, { op = "pl_speed", args = { 2 } } } } } })
+    tick()
+    kos.click(kos.W - 3 * 66 + 30, 8)        -- Python
+    expect(kos.editor.show_python).to_be(true)
+    tick()
+    kos.click(kos.W - 2 * 66 + 30, 8)        -- Convert: asks first
+    expect(kos.convert_armed).to_be(true)
+    expect(kos.view).to_be("blocks")
+    kos.click(kos.W - 2 * 66 + 30, 8)        -- ...then converts
+    expect(kos.view).to_be("editor")
+    expect(kos.cart.lang).to_be("python")
+    expect(kos.editor:text():find("player.speed = 2", 1, true) ~= nil).to_be(true)
+    -- a cart that does not compile cannot be converted
+    blocks_cart({ scripts = { { x = 0, y = 0, blocks = { { op = "ev_start", args = {} }, { op = "pl_speed", args = { "x" } } } } } })
+    kos.convert(); kos.convert()
+    expect(kos.view).to_be("blocks")
+    -- Escape closes an open field before it leaves the editor
+    kos.editor.edit = { kind = "num", value = "" }
+    key("Escape")
+    expect(kos.view).to_be("blocks")
+    -- Ctrl+R runs from the blocks view
+    kos.editor.edit = nil
+    bs.inject_key("Left Ctrl", true)
+    key("R")
+    bs.inject_key("Left Ctrl", false)
+    tick()
+    expect(kos.view).to_be("blocks")      -- the broken cart reports instead of running
+  end)
+
+  it("opens blocks carts from the list and from the desktop", function()
+    kos.init()
+    local entry
+    for _, c in ipairs(cart.list()) do if c.id == "garden_blocks" then entry = c end end
+    kos.view, kos.carts = "carts", { entry }
+    kos.selected = 1
+    key("Return")
+    expect(kos.view).to_be("blocks")
+    key("Escape")
+    expect(kos.view).to_be("desktop")
+    kos.click(14 + 76 + 5, 85)                -- Code
+    expect(kos.view).to_be("blocks")
+    bs.inject_key("Left Ctrl", true)
+    key("S")
+    bs.inject_key("Left Ctrl", false)
+    tick()
+    expect(kos.cart.source).to_be("user")
   end)
 end)

@@ -1,0 +1,184 @@
+{
+ "version": 1,
+ "vars": [
+  "caught"
+ ],
+ "scripts": [
+  {
+   "x": 8,
+   "y": 8,
+   "blocks": [
+    {
+     "op": "ev_start",
+     "args": []
+    },
+    {
+     "op": "pl_speed",
+     "args": [
+      1.5
+     ]
+    },
+    {
+     "op": "pl_hearts",
+     "args": [
+      4
+     ]
+    },
+    {
+     "op": "var_set",
+     "args": [
+      "caught",
+      0
+     ]
+    },
+    {
+     "op": "lk_say",
+     "args": [
+      "Catch the butterflies!"
+     ]
+    }
+   ]
+  },
+  {
+   "x": 8,
+   "y": 100,
+   "blocks": [
+    {
+     "op": "ev_enemy",
+     "args": []
+    },
+    {
+     "op": "ct_ifelse",
+     "args": [
+      {
+       "op": "op_cmp",
+       "args": [
+        {
+         "op": "gm_dist",
+         "args": []
+        },
+        "<",
+        5
+       ]
+      }
+     ],
+     "body": [
+      {
+       "op": "gm_chase",
+       "args": [
+        1
+       ]
+      }
+     ],
+     "else": [
+      {
+       "op": "gm_wander",
+       "args": [
+        0.5
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 8,
+   "y": 190,
+   "blocks": [
+    {
+     "op": "ev_collect",
+     "args": []
+    },
+    {
+     "op": "ct_if",
+     "args": [
+      {
+       "op": "gm_is",
+       "args": [
+        "f"
+       ]
+      }
+     ],
+     "body": [
+      {
+       "op": "var_change",
+       "args": [
+        "caught",
+        1
+       ]
+      },
+      {
+       "op": "snd_note",
+       "args": [
+        880,
+        0.1
+       ]
+      },
+      {
+       "op": "lk_say",
+       "args": [
+        {
+         "op": "op_join",
+         "args": [
+          "Butterflies: ",
+          {
+           "op": "var_get",
+           "args": [
+            "caught"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 8,
+   "y": 290,
+   "blocks": [
+    {
+     "op": "ev_defeat",
+     "args": []
+    },
+    {
+     "op": "gm_score",
+     "args": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "x": 8,
+   "y": 340,
+   "blocks": [
+    {
+     "op": "ev_draw",
+     "args": []
+    },
+    {
+     "op": "lk_text",
+     "args": [
+      {
+       "op": "op_join",
+       "args": [
+        "Net: ",
+        {
+         "op": "var_get",
+         "args": [
+          "caught"
+         ]
+        }
+       ]
+      },
+      4,
+      14
+     ]
+    }
+   ]
+  }
+ ]
+}

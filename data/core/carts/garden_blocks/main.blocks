@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "vars": [
+  "bonus"
+ ],
+ "scripts": [
+  {
+   "x": 8,
+   "y": 8,
+   "blocks": [
+    {
+     "op": "ev_start",
+     "args": []
+    },
+    {
+     "op": "pl_speed",
+     "args": [
+      1
+     ]
+    },
+    {
+     "op": "pl_hearts",
+     "args": [
+      3
+     ]
+    },
+    {
+     "op": "lk_bg",
+     "args": [
+      3
+     ]
+    },
+    {
+     "op": "lk_say",
+     "args": [
+      "Water the garden!"
+     ]
+    }
+   ]
+  },
+  {
+   "x": 8,
+   "y": 110,
+   "blocks": [
+    {
+     "op": "ev_collect",
+     "args": []
+    },
+    {
+     "op": "ct_if",
+     "args": [
+      {
+       "op": "op_and",
+       "args": [
+        {
+         "op": "op_cmp",
+         "args": [
+          {
+           "op": "gm_score_get",
+           "args": []
+          },
+          ">",
+          9
+         ]
+        },
+        {
+         "op": "op_cmp",
+         "args": [
+          {
+           "op": "var_get",
+           "args": [
+            "bonus"
+           ]
+          },
+          "=",
+          0
+         ]
+        }
+       ]
+      }
+     ],
+     "body": [
+      {
+       "op": "lk_say",
+       "args": [
+        "10 coins! You are rich!"
+       ]
+      },
+      {
+       "op": "var_set",
+       "args": [
+        "bonus",
+        1
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

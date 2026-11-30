@@ -23,3 +23,10 @@ On touch screens the KITE OS SHALL offer an on-screen keyboard with the symbols 
 #### Scenario: Typing on a tablet
 - **WHEN** the player taps keys on the on-screen keyboard
 - **THEN** the characters appear in the editor
+
+### Requirement: Blocks carts
+The KITE OS SHALL open carts whose language is `blocks` in the blocks editor, and Run SHALL compile the blocks and start the cart.
+
+#### Scenario: Open a Blocks cart
+- **WHEN** the player selects a Blocks cart
+- **THEN** the blocks editor opens with its program

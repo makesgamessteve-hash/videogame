@@ -26,3 +26,10 @@ The English and German editions SHALL contain the same books with the same examp
 #### Scenario: Missing translation
 - **WHEN** a book exists in English but its German edition has fewer examples
 - **THEN** the automated tests fail
+
+### Requirement: KITE Blocks book
+The bookshelf SHALL contain a *KITE Blocks* book in English and German. It SHALL explain every block category with small examples.
+
+#### Scenario: Read about blocks
+- **WHEN** the player opens the KITE Blocks book
+- **THEN** it explains events, player, looks, sound, control, variables, game and operator blocks

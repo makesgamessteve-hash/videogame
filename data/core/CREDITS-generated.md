@@ -5,7 +5,9 @@ License: CC BY 4.0, Copyright (c) 2026 Steve (see LICENSE-ASSETS.md).
 
 | File | Generator |
 |---|---|
+| `carts/bug_catcher/sprites.png` | `carts/bug_catcher` |
 | `carts/dungeon_dash/sprites.png` | `carts/dungeon_dash` |
+| `carts/garden_blocks/sprites.png` | `carts/garden_blocks` |
 | `carts/pixel_garden/sprites.png` | `carts/pixel_garden` |
 | `library/instruments.json` | `library` |
 | `library/songs/boss_battle.json` | `library/songs` |
