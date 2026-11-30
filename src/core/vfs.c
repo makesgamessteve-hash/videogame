@@ -55,3 +55,33 @@ void *bs_vfs_read(const char *path, size_t *size) {
     if (bs_vfs_resolve(path, real, sizeof real) != 0) return NULL;
     return SDL_LoadFile(real, size);
 }
+
+char *bs_vfs_list(const char *dir) {
+    char **all = NULL;
+    int nall = 0;
+    if (SDL_strstr(dir, "..")) return NULL;
+    for (int i = 0; i < g_count; i++) {
+        char full[1024];
+        int n = 0;
+        SDL_snprintf(full, sizeof full, "%s/%s", g_mounts[i], dir);
+        char **names = SDL_GlobDirectory(full, "*", 0, &n);
+        if (!names) continue;
+        all = SDL_realloc(all, sizeof *all * (size_t)(nall + n));
+        for (int k = 0; k < n; k++) all[nall++] = SDL_strdup(names[k]);
+        SDL_free(names);
+    }
+    qsort(all, (size_t)nall, sizeof *all, cmp_str);
+    size_t total = 1;
+    for (int i = 0; i < nall; i++) total += SDL_strlen(all[i]) + 1;
+    char *out = SDL_malloc(total);
+    out[0] = 0;
+    for (int i = 0; i < nall; i++) {
+        if (i == 0 || SDL_strcmp(all[i], all[i - 1]) != 0) {
+            if (out[0]) SDL_strlcat(out, "\n", total);
+            SDL_strlcat(out, all[i], total);
+        }
+    }
+    for (int i = 0; i < nall; i++) SDL_free(all[i]);
+    SDL_free(all);
+    return out;
+}

@@ -14,6 +14,7 @@ void bs_save_set_dir(const char *dir) {
 
 const char *bs_save_dir(void) { return g_dir; }
 void bs_save_set_flush(void (*flush)(void)) { g_flush = flush; }
+void bs_save_flush(void) { if (g_flush) g_flush(); }
 
 int bs_save_name_ok(const char *n) {
     size_t len = SDL_strlen(n);

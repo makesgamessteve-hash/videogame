@@ -1,0 +1,9 @@
+# Sample cartridges
+
+Written for Byte Storm. Code (`.py`, `.asm`) is MIT; cart data (`cart.json`, `levels/*.json`) and the
+generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
+
+| Cart | Files |
+|---|---|
+| `pixel_garden` | `cart.json`, `main.py`, `levels/garden1.json`, `levels/garden2.json`, `sprites.png` (from `scripts/tools/assets.lua`) |
+| `hello_asm` | `cart.json`, `main.asm` |

@@ -13,4 +13,6 @@ int  bs_vfs_mount_count(void);
 int  bs_vfs_resolve(const char *path, char *out, size_t outsz);
 /* Reads a whole file (NUL-terminated). Caller frees with SDL_free. NULL if missing. */
 void *bs_vfs_read(const char *path, size_t *size);
+/* Sorted, de-duplicated names inside a folder across all mounts, joined by '\n' (SDL_free). */
+char *bs_vfs_list(const char *dir);
 #endif

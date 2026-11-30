@@ -23,7 +23,6 @@ room.materials = {
   books   = { tex = "textures/books.png", tile = 0.6, rough = 0.8 },
   metal   = { tex = "textures/metal.png", tile = 0.3, rough = 0.35, metal = 0.9 },
   plastic = { color = { 0.86, 0.83, 0.74 }, rough = 0.5 },
-  screen  = { color = { 0.1, 0.55, 0.35 }, emissive = 0.7, rough = 0.2 },
   bulb    = { color = { 1.0, 0.85, 0.6 }, emissive = 6, unlit = true },
   wax     = { color = { 0.95, 0.9, 0.8 }, emissive = 0.15, rough = 0.6 },
 }
@@ -53,7 +52,6 @@ room.parts = {
   carpet = { B(1.2, 0, 1.4, 2.8, 0.01, 2.9, { solid = false }) },
   books = { B(0.03, 0.98, 0.65, 0.33, 1.3, 1.75), B(0.03, 0.03, 0.65, 0.33, 0.35, 1.2) },
   plastic = { B(1.62, 0.76, 0.08, 2.38, 1.32, 0.52), B(1.7, 0.76, 0.52, 2.3, 0.79, 0.68) },
-  screen = { B(1.7, 0.84, 0.52, 2.3, 1.26, 0.53, { solid = false }) },
   metal = { B(1.42, 0.76, 0.1, 1.46, 1.35, 0.14, { solid = false }), B(1.35, 1.32, 0.05, 1.55, 1.42, 0.25, { solid = false }) },
   bulb = { B(1.41, 1.3, 0.11, 1.49, 1.33, 0.19, { solid = false, no_shadow = true }) },
   wax = { B(0.12, 1.53, 1.5, 0.2, 1.66, 1.58, { solid = false }) },
@@ -71,6 +69,7 @@ room.lights = {
   { x = 2.0, y = 1.05, z = 0.8, color = { 0.15, 0.6, 0.38 }, range = 1.6 },                   -- KITE screen glow
   { x = 0.16, y = 1.75, z = 1.54, color = { 1.4, 0.7, 0.25 }, range = 2.5, flicker = true },  -- candle
 }
+room.screen = { x0 = 1.7, y0 = 0.84, x1 = 2.3, y1 = 1.26, z = 0.525 } -- the KITE-16 monitor glass
 room.candle = { x = 0.16, y = 1.67, z = 1.54 }
 room.cat = { x = 3.5, y = 0.5, z = 2.3, size = 0.45 }
 room.robot = { x = 0.18, y = 1.53, z = 0.95, scale = 0.025 }
@@ -85,6 +84,13 @@ function room.colliders()
   end
   table.sort(out, function(a, b) return a.min.x + a.min.y * 7 + a.min.z * 13 < b.min.x + b.min.y * 7 + b.min.z * 13 end)
   return out
+end
+
+-- The monitor glass as a quad whose texture shows the KITE screen (v = 0 at the top).
+function room.screen_mesh()
+  local s = room.screen
+  return shapes.builder():quad({ s.x0, s.y0, s.z }, { s.x1, s.y0, s.z }, { s.x1, s.y1, s.z }, { s.x0, s.y1, s.z },
+    { 0, 0, 1 }, { 0, 1, 1, 1, 1, 0, 0, 0 }):build()
 end
 
 -- Build one mesh per material. Returns a list of {mesh, opts} ready for bs.draw.

@@ -1,0 +1,45 @@
+/* libFuzzer targets for everything that reads untrusted cartridge data.
+   Build with -DBS_FUZZ=ON (clang); one binary per target via -DFUZZ_TARGET=<n>. */
+#include "kite/vm.h"
+#include "kite/builtins.h"
+#include "kite/python.h"
+#include "kite/asm.h"
+#include "kite/kjson.h"
+#include "render/voxel.h"
+#include <SDL3/SDL.h>
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    char *src = SDL_malloc(size + 1);
+    SDL_memcpy(src, data, size);
+    src[size] = 0;
+    char err[200];
+    int line;
+#if FUZZ_TARGET == 3
+    bs_vox *v = bs_vox_parse(data, size, err, sizeof err);
+    if (v) {
+        bs_mesh_free(bs_vox_mesh(&v->frames[0]));
+        bs_vox_free(v);
+    }
+#else
+    kvm *vm = SDL_malloc(sizeof *vm);
+    kvm_init(vm, 1 << 20);
+    kbuiltins_register(vm, 1);
+#if FUZZ_TARGET == 0
+    int p = kite_compile_python(vm, src, err, sizeof err, &line);
+#elif FUZZ_TARGET == 1
+    int p = kite_assemble(vm, src, err, sizeof err, &line);
+#else
+    kv out;
+    int p = -1;
+    kjson_parse(vm, src, size, &out, err, sizeof err);
+#endif
+    if (p >= 0) { /* run what compiled, briefly */
+        kvm_start_proto(vm, p);
+        kvm_run(vm, 20000);
+    }
+    kvm_free(vm);
+    SDL_free(vm);
+#endif
+    SDL_free(src);
+    return 0;
+}

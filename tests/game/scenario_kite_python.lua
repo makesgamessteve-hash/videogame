@@ -1,0 +1,56 @@
+-- Sit at the KITE-16, open Pixel Garden, break the code (error line shown), fix it, run the game,
+-- walk around, look at the assembly, save a copy, and stand up again.
+local T = require("lib")
+
+return function()
+  local game = require("main")
+  local kos = require("kite.os")
+  local i18n = require("i18n")
+  i18n.set("en")
+  game.player.x, game.player.z, game.player.yaw = 2, 1.0, 0
+  T.wait(1)
+  T.press("E")
+  T.expect(game.mode == "computer", "at the computer")
+  T.press("Return")                        -- desktop -> cart list
+  T.expect(kos.view == "carts", "cart list")
+  T.wait(1)
+  T.shot("kite_carts")
+  local idx
+  for i, c in ipairs(kos.carts) do if c.id == "pixel_garden" then idx = i end end
+  kos.selected = idx
+  T.press("Return")
+  T.expect(kos.view == "editor", "editor open")
+  T.shot("kite_editor")
+  -- type a bug at the end of the program and run it
+  local original = kos.editor:text()
+  kos.editor:goto_line(#kos.editor.lines)
+  kos.editor:insert("x = (")
+  bs.inject_key("Left Ctrl", true)
+  T.press("R")
+  bs.inject_key("Left Ctrl", false)
+  T.wait(1)
+  T.expect(kos.view == "editor" and kos.editor.error_line == #kos.editor.lines, "syntax error marked on its line")
+  T.shot("kite_error")
+  kos.editor:set_text(original)
+  bs.inject_key("Left Ctrl", true)
+  T.press("R")
+  bs.inject_key("Left Ctrl", false)
+  T.expect(kos.view == "run", "game running")
+  T.hold("Right", 1.0)
+  T.shot("kite_running")
+  T.expect(kos.machine:global("player").x > 20, "player walked in the cart")
+  T.press("Escape")
+  T.expect(kos.view == "editor", "back to the editor")
+  T.press("F7")
+  T.expect(kos.view == "asm", "assembly view")
+  T.press("Down")
+  T.shot("kite_assembly")
+  T.press("Escape")
+  bs.inject_key("Left Ctrl", true)
+  T.press("S")
+  bs.inject_key("Left Ctrl", false)
+  T.expect(kos.cart.source == "user", "saved as my copy")
+  T.press("Escape")
+  T.press("Escape")
+  T.expect(game.mode == "room", "stood up")
+end

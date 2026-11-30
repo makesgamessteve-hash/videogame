@@ -10,4 +10,5 @@ char *bs_save_read(const char *name, size_t *len);                   /* SDL_free
 int  bs_save_remove(const char *name);
 /* Called after every successful write (web: flush browser storage). */
 void bs_save_set_flush(void (*flush)(void));
+void bs_save_flush(void); /* run the flush hook, if any */
 #endif

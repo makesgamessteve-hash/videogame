@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "core/save.h"
 #include "core/vfs.h"
+#include "core/userfs.h"
 #include "script/lcov.h"
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -46,12 +47,18 @@ static void mount_data(const char *data_dir) {
 }
 
 static void set_save_dir(const char *override) {
-    if (override) { bs_save_set_dir(override); return; }
-    char *pref = SDL_GetPrefPath("bytestorm", "bytestorm");
-    char dir[1100];
-    SDL_snprintf(dir, sizeof dir, "%ssaves", pref ? pref : "./");
-    bs_save_set_dir(dir);
-    SDL_free(pref);
+    char dir[1100], user[1100];
+    if (override) {
+        bs_save_set_dir(override);
+        SDL_snprintf(user, sizeof user, "%s/user", override);
+    } else {
+        char *pref = SDL_GetPrefPath("bytestorm", "bytestorm");
+        SDL_snprintf(dir, sizeof dir, "%ssaves", pref ? pref : "./");
+        SDL_snprintf(user, sizeof user, "%suser", pref ? pref : "./");
+        bs_save_set_dir(dir);
+        SDL_free(pref);
+    }
+    bs_userfs_set_root(user);
 }
 
 static int start_scripts(bs_app *app) {

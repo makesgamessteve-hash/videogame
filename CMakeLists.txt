@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(BS_TESTS "Build unit tests" ON)
 option(BS_COVERAGE "Instrument for coverage (gcc/clang)" OFF)
+option(BS_FUZZ "Build libFuzzer targets (clang)" OFF)
 
 if(EMSCRIPTEN)
   set(BS_TESTS OFF)
@@ -96,5 +97,20 @@ if(BS_TESTS)
              --save-dir ${CMAKE_BINARY_DIR}/test_saves --scenario ${sc}
              --lua-coverage ${CMAKE_BINARY_DIR}/${name}.info)
     set_tests_properties(${name} PROPERTIES LABELS "game;gl")
+  endforeach()
+endif()
+
+# ---- Fuzzing (untrusted input: compilers, JSON, .vox) --------------------
+if(BS_FUZZ)
+  target_compile_options(bsengine PRIVATE -fsanitize=fuzzer-no-link,address)
+  target_link_options(bsengine PUBLIC -fsanitize=address)
+  foreach(t python asm json vox)
+    set(names python asm json vox)
+    list(FIND names ${t} idx)
+    add_executable(fuzz_${t} tests/fuzz/fuzz_targets.c)
+    target_compile_definitions(fuzz_${t} PRIVATE FUZZ_TARGET=${idx})
+    target_compile_options(fuzz_${t} PRIVATE -fsanitize=fuzzer,address)
+    target_link_options(fuzz_${t} PRIVATE -fsanitize=fuzzer,address)
+    target_link_libraries(fuzz_${t} PRIVATE bsengine)
   endforeach()
 endif()

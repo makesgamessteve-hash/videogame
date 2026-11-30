@@ -1,0 +1,88 @@
+-- Cartridges: folders with cart.json, code, levels and sprites. Built-in samples live in
+-- data/core/carts (read-only); the player's own carts live in their user folder.
+local json = require("lib.json")
+
+local cart = {}
+
+local function reader(source)
+  if source == "user" then return bs.user_read end
+  return bs.read
+end
+
+-- Only folders that contain a cart.json count as carts.
+function cart.list()
+  local out = {}
+  for _, src in ipairs({ { "sample", bs.list_dir("carts") }, { "user", bs.user_list("carts") } }) do
+    for _, name in ipairs(src[2]) do
+      if reader(src[1])("carts/" .. name .. "/cart.json") then out[#out + 1] = { id = name, source = src[1] } end
+    end
+  end
+  return out
+end
+
+-- Load every file of a cart. Returns the cart table or nil, error.
+function cart.read(id, source)
+  local read = reader(source)
+  local base = "carts/" .. id .. "/"
+  local text = read(base .. "cart.json")
+  if not text then return nil, "cart.json is missing" end
+  local info, err = json.decode(text)
+  if type(info) ~= "table" then return nil, "cart.json: " .. tostring(err) end
+  local c = { id = id, source = source, info = info, info_text = text, levels = {} }
+  c.lang = info.language == "asm" and "asm" or "python"
+  c.code_file = info.code or (c.lang == "asm" and "main.asm" or "main.py")
+  c.code = read(base .. c.code_file) or ""
+  c.sprites = info.sprites and read(base .. info.sprites)
+  for _, name in ipairs(info.levels or {}) do
+    local lt = read(base .. "levels/" .. name .. ".json")
+    local level = lt and json.decode(lt)
+    if type(level) ~= "table" then return nil, "level " .. name .. " is missing or broken" end
+    c.levels[name] = level
+  end
+  return c
+end
+
+-- The publishing checklist: what a cart still needs before the lightning can pull you in.
+function cart.checklist(c)
+  local missing, kinds = {}, {}
+  for _, t in pairs(c.info.things or {}) do kinds[t.type or "?"] = true end
+  if #(c.info.levels or {}) == 0 then missing[#missing + 1] = "level" end
+  if not kinds.enemy then missing[#missing + 1] = "enemy" end
+  if not kinds.boss then missing[#missing + 1] = "boss" end
+  if not (kinds.loot or kinds.upgrade) then missing[#missing + 1] = "loot" end
+  return missing
+end
+
+-- Put a cart into a KITE machine and start it. Returns true or false, error, line.
+function cart.boot(m, c, code)
+  m:reset()
+  if c.sprites then m:sprites(c.sprites) end
+  m:json("_cart", c.info_text)
+  m:json("_levels", next(c.levels) and json.encode(c.levels) or "{}")
+  local kit = bs.read("kite/kit.py")
+  if kit and not m:load("python", kit, true) then
+    local _, err, line = m:status()
+    return false, "Game Kit: " .. err, line
+  end
+  if not m:load(c.lang, code or c.code) then
+    local _, err, line = m:status()
+    return false, err, line
+  end
+  return true
+end
+
+-- Save code into the player's copy of the cart (samples are copied on first save).
+function cart.save_code(c, code)
+  if c.source ~= "user" then
+    local id = "my_" .. c.id
+    local base = "carts/" .. id .. "/"
+    bs.user_write(base .. "cart.json", c.info_text)
+    if c.sprites then bs.user_write(base .. c.info.sprites, c.sprites) end
+    for name, level in pairs(c.levels) do bs.user_write(base .. "levels/" .. name .. ".json", json.encode(level)) end
+    c.id, c.source = id, "user"
+  end
+  c.code = code
+  return bs.user_write("carts/" .. c.id .. "/" .. c.code_file, code)
+end
+
+return cart

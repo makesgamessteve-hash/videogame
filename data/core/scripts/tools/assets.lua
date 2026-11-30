@@ -130,6 +130,82 @@ gen.sprites = {
   end,
 }
 
+-- ---- cartridge sprite sheets (KITE palette, 16x16 cells, 8 per row) ----
+-- Characters: '.' transparent, '0'..'9' and 'a'..'v' = KITE palette colour 0..31.
+local KITE_PALETTE = {
+  0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8,
+  0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA,
+  0x291814, 0x111D35, 0x422136, 0x125359, 0x742F29, 0x49333B, 0xA28879, 0xF3EF7D,
+  0xBE1250, 0xFF6C24, 0xA8E72E, 0x00B543, 0x065AB5, 0x754665, 0xFF6E59, 0xFF9D81 }
+
+local function sheet(cells, rows)
+  return texture(128, 16 * rows, function(_, _, x, y)
+    local art = cells[(y // 16) * 8 + (x // 16)]
+    if not art then return 0, 0, 0, 0 end
+    local ch = art[y % 16 + 1]:sub(x % 16 + 1, x % 16 + 1)
+    if ch == "." then return 0, 0, 0, 0 end
+    local c = KITE_PALETTE[tonumber(ch, 32) + 1]
+    return (c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, 1
+  end)
+end
+
+local GARDEN = {
+  [0] = { -- grass
+    "3333333333333333", "333b333333333b33", "3333333333333333", "33333333b3333333",
+    "3333333333333333", "3b33333333333333", "333333333333b333", "3333333333333333",
+    "33333b3333333333", "3333333333333333", "333333333b333333", "3333333333333333",
+    "3b33333333333b33", "3333333333333333", "333333b333333333", "3333333333333333" },
+  [1] = { -- hedge
+    "3bb33bbb33bb33b3", "bbbbbbbbbbbbbbbb", "b3bbbb3bbbbb3bbb", "bbbbbbbbbbbbbbbb",
+    "bb3bbbbb3bbbbb3b", "bbbbbbbbbbbbbbbb", "bbbbb3bbbbbb3bbb", "b3bbbbbbb3bbbbbb",
+    "bbbbbbbbbbbbbbbb", "bbb3bbbbbbbb3bbb", "bbbbbbb3bbbbbbbb", "b3bbbbbbbbbbbbb3",
+    "bbbbbb3bbbb3bbbb", "3bbbbbbbbbbbbbbb", "33333333333333333", "0000000000000000" },
+  [2] = { -- pond water
+    "cccccccccccccccc", "cc77cccccccccccc", "cccccccccc77cccc", "cccccccccccccccc",
+    "c1111ccccccccccc", "cccccccc1111cccc", "cccccccccccccccc", "ccccc77ccccccccc",
+    "cccccccccccccccc", "cccccccccccc77cc", "cc1111cccccccccc", "cccccccccccccccc",
+    "cccccccc1111cccc", "cccccccccccccccc", "c77ccccccccccccc", "cccccccccccccccc" },
+  [3] = { -- lantern
+    "3333333333333333", "333333aaaa333333", "33333aaaaaa33333", "33333a9779a33333",
+    "33333a7777a33333", "33333a9779a33333", "33333aaaaaa33333", "3333335555333333",
+    "3333333553333333", "3333333553333333", "3333333553333333", "3333333553333333",
+    "3333333553333333", "3333355555533333", "3333555555553333", "3333333333333333" },
+  [4] = { -- garden gate (exit)
+    "3333333333333333", "3334444444444333", "3344444444444433", "3440000000000443",
+    "3400000000000043", "3400000000000043", "3400000000000043", "340000000000a043",
+    "3400000000000043", "3400000000000043", "3400000000000043", "3400000000000043",
+    "3400000000000043", "3400000000000043", "3444444444444443", "3333333333333333" },
+  [8] = { -- the kid
+    "................", "......4444......", ".....444444.....", ".....4ffff4.....",
+    ".....f0ff0f.....", ".....ffffff.....", "......f88f......", ".....cccccc.....",
+    "....cccccccc....", "...fccccccccf...", "...f.cccccc.f...", ".....111111.....",
+    ".....11..11.....", ".....11..11.....", ".....44..44.....", "................" },
+  [9] = { -- slime
+    "................", "................", "................", "................",
+    "................", "......bbbb......", "....bbbbbbbb....", "...bbbbbbbbbb...",
+    "..bb7bbbbb7bbb..", "..bb0bbbbb0bbb..", "..bbbbbbbbbbbb..", "..bbbb3333bbbb..",
+    "..bbbbbbbbbbbb..", "...3bbbbbbbb3...", "....33333333....", "................" },
+  [10] = { -- Big Weed (boss)
+    "......8888......", ".....888888.....", "....88a88a88....", ".....888888.....",
+    "......b33b......", "...bb.b33b.bb...", "..bbbbb33bbbbb..", ".bb0bbb33bbb0bb.",
+    ".b000bb33bb000b.", "..bb.bb33bb.bb..", ".....bb33bb.....", "....bbb33bbb....",
+    "...bbbb33bbbb...", "..33333333333...", ".3333333333333..", "................" },
+  [11] = { -- coin
+    "................", "................", "................", "......aaaa......",
+    ".....aaaaaa.....", "....aa9999aa....", "....aa9aa9aa....", "....aa9aa9aa....",
+    "....aa9aa9aa....", "....aa9999aa....", ".....aaaaaa.....", "......aaaa......",
+    "................", "................", "................", "................" },
+  [12] = { -- speed boots
+    "................", "................", "................", "................",
+    "....88....88....", "....88....88....", "....88....88....", "....88....88....",
+    "....888...888...", "....8888..8888..", "...88888.88888..", "...77777.77777..",
+    "................", "................", "................", "................" },
+}
+
+gen.carts = {
+  pixel_garden = function() return sheet(GARDEN, 2) end,
+}
+
 -- ---- voxel models (MagicaVoxel .vox) ----
 local function vox_file(sx, sy, sz, frames, palette)
   local function chunk(id, content, children)
@@ -199,6 +275,10 @@ return function(out)
   end
   for name, fn in pairs(gen.voxels) do
     emit("voxels", name .. ".vox", bs.write_file(out .. "/voxels/" .. name .. ".vox", fn()))
+  end
+  for name, fn in pairs(gen.carts) do
+    bs.mkdir(out .. "/carts/" .. name)
+    emit("carts/" .. name, "sprites.png", bs.png_write(out .. "/carts/" .. name .. "/sprites.png", fn()))
   end
   table.sort(written)
   bs.write_file(out .. "/CREDITS-generated.md", string.format(CREDIT_HEADER, SEED) .. table.concat(written, "\n") .. "\n")

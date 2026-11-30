@@ -7,6 +7,7 @@ local player = require("player")
 local bedroom = require("world.bedroom")
 local sprite = require("lib.sprite")
 local shapes = require("lib.shapes")
+local kos = require("kite.os")
 
 local game = { room = bedroom, clock = 21.5 }
 
@@ -22,6 +23,8 @@ local quad = shapes.sprite_quad()
 local robot = assert(bs.vox_load("voxels/robot.vox"))
 local robot_frames = { bs.vox_mesh(robot, 1), bs.vox_mesh(robot, 2) }
 local robot_pal = bs.vox_palette(robot)
+local screen_mesh = bedroom.screen_mesh()
+kos.init()
 
 function game.start()
   i18n.set(i18n.detect(bs.locale()))
@@ -29,11 +32,14 @@ function game.start()
   game.player = player.new(s.x, s.y, s.z, s.yaw)
   game.captured = false
   game.target = nil
+  game.mode = "room"
 end
 
 local actions = {
   kite = function()
-    hud.show(i18n.t("msg.kite_not_ready"))
+    game.mode = "computer"
+    game.captured = false
+    kos.quit = false
     bs.tone({ wave = "square", freq = 880, dur = 0.06, vol = 0.3 })
     bs.tone({ wave = "square", freq = 1320, dur = 0.08, vol = 0.3 })
   end,
@@ -51,6 +57,16 @@ function game.update(dt)
   if input.pressed("language") then
     i18n.set(i18n.next_language())
     hud.show(i18n.t("msg.language"))
+  end
+  if game.mode == "computer" then
+    local pad = { input.down("left"), input.down("right"), input.down("forward"), input.down("back"),
+                  input.down("kite_a") or input.down("jump") or input.down("interact"), input.down("kite_b") }
+    kos.update(dt, pad, touch.active)
+    if kos.quit then game.mode = "room" end
+    bs.capture_mouse(false)
+    hud.update(dt)
+    input.end_step()
+    return
   end
   if not touch.active then
     if input.pressed("release") then game.captured = false
@@ -89,6 +105,12 @@ function game.draw()
   local r = bedroom.robot
   bs.draw(robot_frames[math.floor(t * 2) % 2 + 1], { x = r.x, y = r.y, z = r.z, scale = r.scale,
                                                     yaw = math.pi / 2, tex = robot_pal, rough = 0.4 })
+  bs.draw(screen_mesh, { tex = kos.draw(), unlit = true, emissive = 0.2, no_shadow = true })
+  if game.mode == "computer" then
+    bs.image(kos.screen, 0, 0, kos.W, kos.H)
+    if kos.view == "run" then touch.draw() end
+    return
+  end
   local prompt = game.target and i18n.t(game.target.prompt, { key = input.key_label("interact") })
   local hint = not game.captured and not touch.active and bs.last_device() ~= "gamepad" and i18n.t("hud.click_to_look")
   hud.draw(prompt, hint or nil)

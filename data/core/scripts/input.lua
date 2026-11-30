@@ -10,6 +10,8 @@ input.bindings = {
   interact = { keys = { "E", "Return" }, pad = { "x" }, mouse = { 1 } },
   language = { keys = { "F2" } },
   release  = { keys = { "Escape" }, pad = { "start" } },
+  kite_a   = { keys = { "Z", "Space" }, pad = { "a" } },
+  kite_b   = { keys = { "X" }, pad = { "b" } },
 }
 input.look_speed = { mouse = 0.0025, pad = 2.5, touch = 0.012 }
 

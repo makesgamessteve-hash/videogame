@@ -16,6 +16,7 @@
 #define S(L) bs_script_from(L)
 
 static void push_mesh(lua_State *L, bs_mesh *mesh);
+void bs_api_kite_register(lua_State *L);
 static float optf(lua_State *L, int i, float d) { return (float)luaL_optnumber(L, i, d); }
 static unsigned optc(lua_State *L, int i) { return (unsigned)luaL_optinteger(L, i, 0xFFFFFFFF); }
 
@@ -315,20 +316,26 @@ static int l_vox_palette(lua_State *L) {
 }
 
 /* ---- textures & 2D ---- */
+typedef struct { bs_texture *t; int owned; } tex_ud;
+
 static int l_tex_gc(lua_State *L) {
-    bs_texture **t = luaL_checkudata(L, 1, TEX_MT);
-    bs_texture_free(*t);
-    *t = NULL;
+    tex_ud *u = luaL_checkudata(L, 1, TEX_MT);
+    if (u->owned) bs_texture_free(u->t);
+    u->t = NULL;
     return 0;
 }
 
-static void push_tex(lua_State *L, bs_texture *t) {
-    bs_texture **ud = lua_newuserdatauv(L, sizeof *ud, 0);
-    *ud = t;
+void bs_push_texture(lua_State *L, bs_texture *t, int owned) {
+    tex_ud *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->t = t;
+    u->owned = owned;
     luaL_setmetatable(L, TEX_MT);
 }
 
-static bs_texture *check_tex(lua_State *L, int i) { return *(bs_texture **)luaL_checkudata(L, i, TEX_MT); }
+static void push_tex(lua_State *L, bs_texture *t) { bs_push_texture(L, t, 1); }
+
+bs_texture *bs_check_texture(lua_State *L, int i) { return ((tex_ud *)luaL_checkudata(L, i, TEX_MT))->t; }
+static bs_texture *check_tex(lua_State *L, int i) { return bs_check_texture(L, i); }
 
 static int l_texture(lua_State *L) {
     bs_texture *t = bs_texture_load(luaL_checkstring(L, 1));
@@ -593,4 +600,5 @@ void bs_api_register(lua_State *L) {
     lua_pop(L, 3);
     luaL_newlib(L, api);
     lua_setglobal(L, "bs");
+    bs_api_kite_register(L);
 }
