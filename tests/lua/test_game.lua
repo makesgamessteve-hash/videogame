@@ -14,7 +14,9 @@ describe("main game", function()
     game.start()
     expect(game.player.z).to_be(game.room.spawn.z)
     game.draw()
-    expect(bs.draw_count() >= #game.room.boxes).to_be(true)
+    local n = 0
+    for _ in pairs(game.room.parts) do n = n + 1 end
+    expect(bs.draw_count() >= n).to_be(true)
   end)
 
   it("captures and releases the mouse", function()
@@ -56,6 +58,16 @@ describe("main game", function()
     bs.inject_key("E", false)
     expect(hud.message).to_be(i18n.t("msg.books"))
     game.draw()
+  end)
+
+  it("advances the clock and keeps the candle burning", function()
+    local before = game.clock
+    bs.inject_key("F3", true)
+    step()
+    bs.inject_key("F3", false)
+    expect(game.clock).to_be((before + 3) % 24)
+    step(60)
+    expect(bs.particle_count() > 0).to_be(true)
   end)
 
   it("hides the mouse hint for gamepad and touch players and lets messages expire", function()

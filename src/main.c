@@ -59,7 +59,7 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     if (bs_args_parse(argc, argv, &args) != 0) return SDL_APP_FAILURE;
     SDL_SetAppMetadata("Byte Storm", "0.0.1", "io.github.makesgamessteve-hash.bytestorm");
     int has_gl = 0, is_es = 0;
-    if (!args.test_dir) {
+    if (!args.test_dir && !args.tool) {
         if (args.headless) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
             BS_ERROR("SDL_Init: %s", SDL_GetError());

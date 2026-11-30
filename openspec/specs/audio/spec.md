@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the game plays synthesized sounds.
+Defines how the game plays synthesized sounds and tones, with or without an audio device.
 
 ## Requirements
 

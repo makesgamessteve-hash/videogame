@@ -1,0 +1,34 @@
+# Spec Delta
+
+## Purpose
+Defines how the 3D world is lit and rendered: realistic light, shadows, atmosphere and effects at a deliberately low internal resolution.
+
+## ADDED Requirements
+
+### Requirement: Physically based lighting with shadows
+The renderer SHALL shade surfaces with roughness/metalness materials lit by a sun or moon and point lights, SHALL cast shadows from the sun/moon and from one chosen point light, and SHALL darken creases with ambient occlusion.
+
+#### Scenario: Lamp shadow
+- **WHEN** an object stands between the desk lamp and the wall
+- **THEN** the wall behind it is darker than the lit wall next to it
+
+### Requirement: Atmosphere
+The renderer SHALL draw a sky that changes with time of day (including sun, moon and stars), height fog, and light shafts from the sun or moon.
+
+#### Scenario: Night
+- **WHEN** the time of day is midnight
+- **THEN** the sky is dark with stars and the moon lights the scene
+
+### Requirement: Fire, smoke, rain and water
+The renderer SHALL draw particle effects for fire, smoke, sparks, rain and magic, and water surfaces that move, reflect the sky and show what is beneath them.
+
+#### Scenario: Candle
+- **WHEN** a fire emitter burns for one second
+- **THEN** glowing particles rise and fade, and nearby surfaces are lit
+
+### Requirement: Quality tiers
+The renderer SHALL offer a reduced-cost tier for phones and VR that keeps the scene readable while disabling expensive passes.
+
+#### Scenario: Mobile tier
+- **WHEN** the mobile tier is selected
+- **THEN** SSAO, volumetric light and point-light shadows are off and the frame still renders lit and fogged

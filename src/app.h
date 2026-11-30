@@ -14,6 +14,8 @@ typedef struct {
     const char *lua_cov;  /* write Lua coverage (lcov) to this file at exit */
     const char *scenario; /* run this scenario script alongside the game */
     const char *save_dir; /* override the save folder */
+    const char *tool;     /* run data script scripts/tools/<tool>.lua and exit */
+    const char *out_dir;  /* output folder for tools */
 } bs_args;
 
 typedef struct {
@@ -22,6 +24,7 @@ typedef struct {
     bs_scene scene;
     bs_input input;
     bs_mixer mixer;
+    bs_particles particles;
     bs_renderer renderer;
     bs_script script;
     int has_gl, is_es;

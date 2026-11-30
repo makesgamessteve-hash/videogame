@@ -10,5 +10,6 @@ rm -f build/coverage/*.info
 ctest --preset coverage
 gcovr --config gcovr.cfg --object-directory build/coverage
 python3 tools/lua_coverage.py 95 build/coverage/*.info
+python3 tools/check_licenses.py
 if command -v openspec >/dev/null; then openspec validate --all --strict; fi
 echo "check.sh: all gates passed"

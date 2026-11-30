@@ -1,0 +1,91 @@
+local shapes = require("lib.shapes")
+local noise = require("lib.noise")
+local sprite = require("lib.sprite")
+local bedroom = require("world.bedroom")
+
+describe("shapes", function()
+  it("builds boxes with optional faces", function()
+    local m = shapes.builder(0.5):box(0, 0, 0, 1, 1, 1):build()
+    local v, t = bs.mesh_info(m)
+    expect(v).to_be(24)
+    expect(t).to_be(12)
+    local open = shapes.builder():box(0, 0, 0, 1, 1, 1, { "top", "bottom" }):build()
+    v = bs.mesh_info(open)
+    expect(v).to_be(16)
+  end)
+
+  it("builds cylinders and sprite quads", function()
+    local m = shapes.builder():cylinder(0, 0, 0.5, 0, 1, 6):build()
+    local v = bs.mesh_info(m)
+    expect(v).to_be(6 * 12)
+    local d = shapes.builder():cylinder(0, 0, 0.5, 0, 1):build()
+    expect((bs.mesh_info(d))).to_be(12 * 12)
+    expect((bs.mesh_info(shapes.sprite_quad()))).to_be(4)
+  end)
+end)
+
+describe("noise", function()
+  it("is deterministic and tileable", function()
+    local a, b = noise.rng(7), noise.rng(7)
+    expect(a()).to_be(b())
+    local neg = noise.rng(-5)
+    expect(neg() >= 0).to_be(true)
+    local zero = noise.rng(0)
+    expect(zero() >= 0).to_be(true)
+    local f = noise.fbm(3, 4, 3)
+    expect(f(0, 0.3)).to_be_near(f(1, 0.3), 1e-9)
+    local x = f(0.37, 0.61)
+    expect(x >= 0 and x <= 1).to_be(true)
+  end)
+end)
+
+describe("sprite", function()
+  it("maps frames to uv rectangles and times to frames", function()
+    local uv = sprite.frame_uv(5, 4, 2)
+    expect(uv[1]).to_be(0.25)
+    expect(uv[2]).to_be(0.5)
+    expect(sprite.frame_at({ frames = 4, fps = 8 }, 0.6)).to_be(0)
+    expect(sprite.frame_at({ frames = 4, fps = 8, loop = false }, 10)).to_be(3)
+  end)
+end)
+
+describe("bedroom", function()
+  it("builds a mesh per material", function()
+    local parts = bedroom.build()
+    local n = 0
+    for _ in pairs(bedroom.parts) do n = n + 1 end
+    expect(#parts).to_be(n)
+    for _, p in ipairs(parts) do expect(p.mesh ~= nil).to_be(true) end
+  end)
+
+  it("has solid colliders but walk-through details", function()
+    for _, b in ipairs(bedroom.colliders()) do expect(b.solid ~= false).to_be(true) end
+  end)
+
+  it("fails loudly when a texture is missing", function()
+    bedroom.materials.floor.tex = "textures/missing.png"
+    expect(function() bedroom.build() end).to_fail("missing.png")
+    bedroom.materials.floor.tex = "textures/wood_floor.png"
+  end)
+end)
+
+describe("asset generator", function()
+  it("writes every asset deterministically", function()
+    local gen = require("tools.assets")
+    local dir = os.getenv("BS_TEST_OUT") or "build"
+    bs.mkdir(dir .. "/gen_a")
+    bs.mkdir(dir .. "/gen_b")
+    local a = gen(dir .. "/gen_a")
+    gen(dir .. "/gen_b")
+    expect(#a >= 10).to_be(true)
+    for _, f in ipairs({ "textures/wood.png", "sprites/pixel_cat.png", "voxels/robot.vox" }) do
+      local fa = io.open(dir .. "/gen_a/" .. f, "rb"):read("a")
+      local fb = io.open(dir .. "/gen_b/" .. f, "rb"):read("a")
+      expect(#fa > 0 and fa == fb).to_be(true)
+    end
+    local f = io.open(dir .. "/plain_file", "w")
+    f:write("x")
+    f:close()
+    expect(function() gen(dir .. "/plain_file/sub") end).to_fail("could not write")
+  end)
+end)

@@ -4,14 +4,18 @@
 #include "core/save.h"
 #include "core/vfs.h"
 #include "render/render.h"
+#include "render/voxel.h"
+#include "core/image.h"
 #include <SDL3/SDL.h>
 #include "lua.h"
 #include "lauxlib.h"
 
 #define MESH_MT "bs.mesh"
 #define TEX_MT "bs.texture"
+#define VOX_MT "bs.vox"
 #define S(L) bs_script_from(L)
 
+static void push_mesh(lua_State *L, bs_mesh *mesh);
 static float optf(lua_State *L, int i, float d) { return (float)luaL_optnumber(L, i, d); }
 static unsigned optc(lua_State *L, int i) { return (unsigned)luaL_optinteger(L, i, 0xFFFFFFFF); }
 
@@ -51,24 +55,117 @@ static int l_mesh_gc(lua_State *L) {
 }
 
 static int l_mesh_cube(lua_State *L) {
-    float half = optf(L, 1, 0.5f);
-    bs_mesh **m = lua_newuserdatauv(L, sizeof *m, 0);
-    *m = bs_mesh_cube(half);
-    luaL_setmetatable(L, MESH_MT);
+    push_mesh(L, bs_mesh_cube(optf(L, 1, 0.5f)));
     return 1;
 }
 
-/* bs.draw(mesh, x, y, z, yaw, pitch, sx, r, g, b, sy, sz) */
+static float numf(lua_State *L, int t, const char *k, float d) {
+    lua_getfield(L, t, k);
+    float v = (float)luaL_optnumber(L, -1, d);
+    lua_pop(L, 1);
+    return v;
+}
+
+static int boolf(lua_State *L, int t, const char *k) {
+    lua_getfield(L, t, k);
+    int v = lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    return v;
+}
+
+static void arrayf(lua_State *L, int t, const char *k, float *out, int n) {
+    lua_getfield(L, t, k);
+    if (lua_istable(L, -1))
+        for (int i = 0; i < n; i++) {
+            lua_rawgeti(L, -1, i + 1);
+            if (lua_isnumber(L, -1)) out[i] = (float)lua_tonumber(L, -1);
+            lua_pop(L, 1);
+        }
+    lua_pop(L, 1);
+}
+
+static bs_texture *check_tex(lua_State *L, int i);
+
+/* Material from an options table at index t. */
+static bs_material read_material(lua_State *L, int t) {
+    bs_material m = bs_material_default();
+    arrayf(L, t, "color", m.color, 4);
+    arrayf(L, t, "uv", m.uv, 4);
+    m.rough = numf(L, t, "rough", m.rough);
+    m.metal = numf(L, t, "metal", m.metal);
+    m.emissive = numf(L, t, "emissive", 0);
+    m.flags = (boolf(L, t, "billboard") ? BS_DRAW_BILLBOARD : 0) | (boolf(L, t, "alpha_test") ? BS_DRAW_ALPHA_TEST : 0) |
+              (boolf(L, t, "no_shadow") ? BS_DRAW_NO_SHADOW : 0) | (boolf(L, t, "unlit") ? BS_DRAW_UNLIT : 0);
+    lua_getfield(L, t, "tex");
+    if (!lua_isnil(L, -1)) m.tex = check_tex(L, lua_gettop(L));
+    lua_pop(L, 1);
+    return m;
+}
+
+/* bs.draw(mesh, {x,y,z, yaw,pitch,roll, sx,sy,sz | scale, color={r,g,b,a}, tex, uv, rough, metal,
+                  emissive, alpha_test, unlit, no_shadow, billboard}) */
 static int l_draw(lua_State *L) {
     bs_mesh **m = luaL_checkudata(L, 1, MESH_MT);
-    bs_vec3 pos = bs_v3(optf(L, 2, 0), optf(L, 3, 0), optf(L, 4, 0));
-    float yaw = optf(L, 5, 0), pitch = optf(L, 6, 0), sx = optf(L, 7, 1);
-    bs_vec3 sc = bs_v3(sx, optf(L, 11, sx), optf(L, 12, sx));
+    if (lua_isnoneornil(L, 2)) {
+        lua_settop(L, 1);
+        lua_newtable(L);
+    }
+    luaL_checktype(L, 2, LUA_TTABLE);
+    float sc = numf(L, 2, "scale", 1);
+    bs_vec3 pos = bs_v3(numf(L, 2, "x", 0), numf(L, 2, "y", 0), numf(L, 2, "z", 0));
+    bs_vec3 size = bs_v3(numf(L, 2, "sx", sc), numf(L, 2, "sy", sc), numf(L, 2, "sz", sc));
     bs_mat4 model = bs_m4_mul(bs_m4_translate(pos),
-                    bs_m4_mul(bs_m4_rotate(bs_v3(0, 1, 0), yaw),
-                    bs_m4_mul(bs_m4_rotate(bs_v3(1, 0, 0), pitch), bs_m4_scale(sc))));
-    bs_scene_add(S(L)->scene, *m, model, optf(L, 8, 1), optf(L, 9, 1), optf(L, 10, 1));
+                    bs_m4_mul(bs_m4_rotate(bs_v3(0, 1, 0), numf(L, 2, "yaw", 0)),
+                    bs_m4_mul(bs_m4_rotate(bs_v3(1, 0, 0), numf(L, 2, "pitch", 0)),
+                    bs_m4_mul(bs_m4_rotate(bs_v3(0, 0, 1), numf(L, 2, "roll", 0)), bs_m4_scale(size)))));
+    bs_material mat = read_material(L, 2);
+    bs_scene_add(S(L)->scene, *m, model, &mat);
     return 0;
+}
+
+static void push_mesh(lua_State *L, bs_mesh *mesh) {
+    bs_mesh **m = lua_newuserdatauv(L, sizeof *m, 0);
+    *m = mesh;
+    luaL_setmetatable(L, MESH_MT);
+}
+
+/* bs.mesh_build(verts, indices): 8 floats per vertex (pos, normal, uv), 0-based indices */
+static int l_mesh_build(lua_State *L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    int nf = (int)luaL_len(L, 1), ni = (int)luaL_len(L, 2);
+    luaL_argcheck(L, nf > 0 && nf % BS_VERTEX_FLOATS == 0, 1, "need 8 numbers per vertex");
+    luaL_argcheck(L, ni > 0 && ni % 3 == 0, 2, "need 3 indices per triangle");
+    int nv = nf / BS_VERTEX_FLOATS;
+    float *v = SDL_malloc(sizeof(float) * (size_t)nf);
+    unsigned *idx = SDL_malloc(sizeof(unsigned) * (size_t)ni);
+    for (int i = 0; i < nf; i++) {
+        lua_rawgeti(L, 1, i + 1);
+        v[i] = (float)lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+    for (int i = 0; i < ni; i++) {
+        lua_rawgeti(L, 2, i + 1);
+        lua_Integer k = lua_tointeger(L, -1);
+        lua_pop(L, 1);
+        if (k < 0 || k >= nv) {
+            SDL_free(v);
+            SDL_free(idx);
+            return luaL_error(L, "index %d out of range", (int)k);
+        }
+        idx[i] = (unsigned)k;
+    }
+    push_mesh(L, bs_mesh_create(v, nv, idx, ni));
+    SDL_free(v);
+    SDL_free(idx);
+    return 1;
+}
+
+static int l_mesh_info(lua_State *L) {
+    bs_mesh **m = luaL_checkudata(L, 1, MESH_MT);
+    lua_pushinteger(L, (*m)->nverts);
+    lua_pushinteger(L, (*m)->nindices / 3);
+    return 2;
 }
 
 static int l_draw_count(lua_State *L) { lua_pushinteger(L, S(L)->scene->count); return 1; }
@@ -99,6 +196,122 @@ static int l_point_light(lua_State *L) {
 static int l_clear(lua_State *L) {
     S(L)->scene->clear = bs_v3(optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 0));
     return 0;
+}
+
+static int l_sky(lua_State *L) {
+    bs_scene_sky(S(L)->scene, (float)luaL_checknumber(L, 1), optf(L, 2, 0));
+    return 0;
+}
+
+static int l_fog(lua_State *L) {
+    bs_scene *sc = S(L)->scene;
+    sc->fog_density = optf(L, 1, 0);
+    sc->fog_height = optf(L, 2, 3);
+    return 0;
+}
+
+static int l_render_settings(lua_State *L) {
+    static const char *tiers[] = {"high", "mobile", NULL};
+    luaL_checktype(L, 1, LUA_TTABLE);
+    bs_scene *sc = S(L)->scene;
+    lua_getfield(L, 1, "tier");
+    if (!lua_isnil(L, -1)) sc->tier = luaL_checkoption(L, -1, "high", tiers);
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "dither");
+    if (!lua_isnil(L, -1)) sc->dither = lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    sc->bloom = numf(L, 1, "bloom", sc->bloom);
+    sc->shafts = numf(L, 1, "shafts", sc->shafts);
+    sc->exposure = numf(L, 1, "exposure", sc->exposure);
+    sc->sun_shadow_radius = numf(L, 1, "shadow_radius", sc->sun_shadow_radius);
+    return 0;
+}
+
+static int l_shadow_light(lua_State *L) {
+    S(L)->scene->shadow_light = (int)luaL_checkinteger(L, 1) - 1;
+    return 0;
+}
+
+static int l_water(lua_State *L) {
+    bs_water w = {optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 1), optf(L, 4, 1), optf(L, 5, 0),
+                  {optf(L, 6, 0.1f), optf(L, 7, 0.3f), optf(L, 8, 0.35f)}};
+    lua_pushboolean(L, bs_scene_water(S(L)->scene, &w) >= 0);
+    return 1;
+}
+
+static int l_emit(lua_State *L) {
+    bs_particles *ps = S(L)->scene->particles;
+    int kind = bs_particles_kind(luaL_checkstring(L, 1));
+    luaL_argcheck(L, kind >= 0, 1, "unknown particle kind");
+    float tint[4] = {optf(L, 7, 1), optf(L, 8, 1), optf(L, 9, 1), optf(L, 10, 1)};
+    int n = ps ? bs_particles_emit(ps, kind, bs_v3(optf(L, 2, 0), optf(L, 3, 0), optf(L, 4, 0)),
+                                   (int)luaL_optinteger(L, 5, 1), optf(L, 6, 0.02f), tint) : 0;
+    lua_pushinteger(L, n);
+    return 1;
+}
+
+static int l_particle_count(lua_State *L) {
+    bs_particles *ps = S(L)->scene->particles;
+    lua_pushinteger(L, ps ? ps->count : 0);
+    return 1;
+}
+
+static int l_wind(lua_State *L) {
+    bs_particles *ps = S(L)->scene->particles;
+    if (ps) ps->wind = bs_v3(optf(L, 1, 0), optf(L, 2, 0), optf(L, 3, 0));
+    return 0;
+}
+
+/* ---- voxels ---- */
+static bs_vox *check_vox(lua_State *L, int i) { return *(bs_vox **)luaL_checkudata(L, i, VOX_MT); }
+
+static int l_vox_gc(lua_State *L) {
+    bs_vox **v = luaL_checkudata(L, 1, VOX_MT);
+    bs_vox_free(*v);
+    *v = NULL;
+    return 0;
+}
+
+static int l_vox_load(lua_State *L) {
+    size_t n;
+    char *data = bs_vfs_read(luaL_checkstring(L, 1), &n), err[128] = "file not found";
+    bs_vox *v = data ? bs_vox_parse(data, n, err, sizeof err) : NULL;
+    SDL_free(data);
+    if (!v) {
+        lua_pushnil(L);
+        lua_pushstring(L, err);
+        return 2;
+    }
+    bs_vox **ud = lua_newuserdatauv(L, sizeof *ud, 0);
+    *ud = v;
+    luaL_setmetatable(L, VOX_MT);
+    return 1;
+}
+
+static int l_vox_frames(lua_State *L) {
+    bs_vox *v = check_vox(L, 1);
+    lua_pushinteger(L, v->nframes);
+    lua_pushinteger(L, v->frames[0].sx);
+    lua_pushinteger(L, v->frames[0].sy);
+    lua_pushinteger(L, v->frames[0].sz);
+    return 4;
+}
+
+static int l_vox_mesh(lua_State *L) {
+    bs_vox *v = check_vox(L, 1);
+    int f = (int)luaL_optinteger(L, 2, 1);
+    luaL_argcheck(L, f >= 1 && f <= v->nframes, 2, "no such frame");
+    bs_mesh *m = bs_vox_mesh(&v->frames[f - 1]);
+    if (!m) return 0;
+    push_mesh(L, m);
+    return 1;
+}
+
+static void push_tex(lua_State *L, bs_texture *t);
+
+static int l_vox_palette(lua_State *L) {
+    push_tex(L, bs_vox_palette_texture(check_vox(L, 1)));
+    return 1;
 }
 
 /* ---- textures & 2D ---- */
@@ -139,6 +352,24 @@ static int l_texture_set(lua_State *L) {
 
 static int l_texture_get(lua_State *L) {
     lua_pushinteger(L, bs_texture_get(check_tex(L, 1), (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3)));
+    return 1;
+}
+
+static int l_png_write(lua_State *L) {
+    bs_texture *t = check_tex(L, 2);
+    lua_pushboolean(L, bs_image_write_png(luaL_checkstring(L, 1), t->w, t->h, t->pixels, 0) == 0);
+    return 1;
+}
+
+static int l_mkdir(lua_State *L) {
+    lua_pushboolean(L, SDL_CreateDirectory(luaL_checkstring(L, 1)));
+    return 1;
+}
+
+static int l_write_file(lua_State *L) {
+    size_t n;
+    const char *data = luaL_checklstring(L, 2, &n);
+    lua_pushboolean(L, SDL_SaveFile(luaL_checkstring(L, 1), data, n));
     return 1;
 }
 
@@ -329,6 +560,11 @@ static const luaL_Reg api[] = {
     {"read", l_read}, {"locale", l_locale},
     {"mesh_cube", l_mesh_cube}, {"draw", l_draw}, {"draw_count", l_draw_count}, {"camera", l_camera},
     {"light", l_light}, {"point_light", l_point_light}, {"clear", l_clear},
+    {"mesh_build", l_mesh_build}, {"mesh_info", l_mesh_info}, {"sky", l_sky}, {"fog", l_fog},
+    {"render_settings", l_render_settings}, {"shadow_light", l_shadow_light}, {"water", l_water},
+    {"emit", l_emit}, {"particle_count", l_particle_count}, {"wind", l_wind},
+    {"vox_load", l_vox_load}, {"vox_frames", l_vox_frames}, {"vox_mesh", l_vox_mesh}, {"vox_palette", l_vox_palette},
+    {"png_write", l_png_write}, {"mkdir", l_mkdir}, {"write_file", l_write_file},
     {"texture", l_texture}, {"texture_new", l_texture_new}, {"texture_set", l_texture_set},
     {"texture_get", l_texture_get}, {"texture_size", l_texture_size},
     {"rect", l_rect}, {"image", l_image}, {"text", l_text}, {"text_width", l_text_width}, {"quad_count", l_quad_count},
@@ -351,7 +587,10 @@ void bs_api_register(lua_State *L) {
     luaL_newmetatable(L, TEX_MT);
     lua_pushcfunction(L, l_tex_gc);
     lua_setfield(L, -2, "__gc");
-    lua_pop(L, 2);
+    luaL_newmetatable(L, VOX_MT);
+    lua_pushcfunction(L, l_vox_gc);
+    lua_setfield(L, -2, "__gc");
+    lua_pop(L, 3);
     luaL_newlib(L, api);
     lua_setglobal(L, "bs");
 }

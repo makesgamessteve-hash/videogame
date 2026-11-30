@@ -35,6 +35,8 @@ int  bs_script_run_tests(bs_script *s, const char *test_dir);
 /* Scenario: a file returning a function, run as a coroutine once per frame. */
 int  bs_script_scenario_load(bs_script *s, const char *path);
 int  bs_script_scenario_step(bs_script *s); /* 0 running, 1 passed, -1 failed */
+/* Tool mode: run scripts/tools/<name>.lua, which returns function(out_dir). 0 on success. */
+int  bs_script_run_tool(bs_script *s, const char *name, const char *out_dir);
 void bs_api_register(lua_State *L);
 bs_script *bs_script_from(lua_State *L);
 #endif

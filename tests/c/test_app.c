@@ -72,7 +72,7 @@ UTEST(app, test_mode_and_coverage_file) {
     ASSERT_EQ(1, bs_app_init(&app, &a, 0, 0));
     ASSERT_EQ(1, app.exit_code);
     bs_app_shutdown(&app);
-    a.lua_cov = BS_SOURCE_DIR "/no/such/dir/x.info";
+    a.lua_cov = BS_SOURCE_DIR "/README.md/x.info";
     a.test_dir = NULL;
     ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
     bs_app_shutdown(&app);
@@ -155,5 +155,21 @@ UTEST(app, to_internal_and_save_dir) {
     a.save_dir = BS_SOURCE_DIR "/build/test_saves2";
     bs_app app;
     ASSERT_EQ(0, bs_app_init(&app, &a, 0, 0));
+    bs_app_shutdown(&app);
+}
+
+UTEST(app, tool_mode) {
+    bs_args a = {0};
+    char *argv[] = {"bs", "--tool", "ok", "--out", BS_SOURCE_DIR "/build"};
+    ASSERT_EQ(0, bs_args_parse(5, argv, &a));
+    a.data_dir = FIX("a");
+    bs_app app;
+    ASSERT_EQ(1, bs_app_init(&app, &a, 0, 0));
+    ASSERT_EQ(0, app.exit_code);
+    bs_app_shutdown(&app);
+    a.tool = "runerr";
+    a.out_dir = NULL;
+    ASSERT_EQ(1, bs_app_init(&app, &a, 0, 0));
+    ASSERT_EQ(1, app.exit_code);
     bs_app_shutdown(&app);
 }

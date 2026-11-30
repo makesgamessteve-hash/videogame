@@ -11,7 +11,7 @@ local function fake(mx, my, jump)
 end
 
 local function run(p, inp, seconds)
-  for _ = 1, math.floor(seconds * 60) do p:update(1 / 60, inp, bedroom.boxes) end
+  for _ = 1, math.floor(seconds * 60) do p:update(1 / 60, inp, bedroom.colliders()) end
 end
 
 describe("player", function()
@@ -41,11 +41,11 @@ describe("player", function()
     local p = player.new(2, 0, 2.6, 0)
     run(p, fake(), 0.2)
     p.y, p.vy = 1.2, 40
-    p:update(1 / 60, fake(), bedroom.boxes)
+    p:update(1 / 60, fake(), bedroom.colliders())
     expect(p.vy).to_be(0)                         -- bumped its head
     local q = player.new(2, 0, 2.6, 0)
     run(q, fake(), 0.2)
-    q:update(1 / 60, fake(0, 0, true), bedroom.boxes)
+    q:update(1 / 60, fake(0, 0, true), bedroom.colliders())
     expect(q.y > 0).to_be(true)
   end)
 
@@ -63,11 +63,13 @@ describe("player", function()
 
   it("finds what it looks at", function()
     local p = player.new(2, 0, 1.0, 0)
-    local t, dist = p:look_target(bedroom.boxes, 1.6)
+    local boxes = bedroom.colliders()
+    for _, b in ipairs(bedroom.interactive) do table.insert(boxes, 1, b) end
+    local t, dist = p:look_target(boxes, 1.6)
     expect(t.id).to_be("kite")
     expect(dist < 1.6).to_be(true)
     p.yaw = math.pi                                -- facing the back wall
-    expect(p:look_target(bedroom.boxes, 1.6)).to_be(nil)
+    expect(p:look_target(boxes, 1.6)).to_be(nil)
     local ex, ey = p:eye()
     expect(ex).to_be(2)
     expect(ey > 1).to_be(true)

@@ -85,7 +85,7 @@ UTEST(script, bs_api) {
     ASSERT_EQ(3.0f, sc.eye.z);
     ASSERT_NEAR(-1.0f, sc.light_dir.y, 1e-6f);
     ASSERT_NEAR(0.2f, sc.clear.y, 1e-6f);
-    ASSERT_EQ(0, run(&s, "local c = bs.mesh_cube(); bs.draw(c, 1,2,3, 0.5, 0.2, 2, 1,0,0, 3, 4); assert(bs.draw_count() == 1)"));
+    ASSERT_EQ(0, run(&s, "local c = bs.mesh_cube(); bs.draw(c, {x=1, y=2, z=3, yaw=0.5, pitch=0.2, roll=0.1, sx=2, color={1,0,0,1}}); assert(bs.draw_count() == 1)"));
     ASSERT_EQ(0, run(&s, "assert(require('sub.mod').value == 42)"));
     ASSERT_EQ(-1, run(&s, "require('nope.missing')"));
     ASSERT_EQ(-1, run(&s, "bs.draw(42)"));
@@ -148,7 +148,7 @@ UTEST(lcov, exact_lines) {
     bs_lcov_totals(&lines, &hit);
     ASSERT_EQ(8, lines);
     ASSERT_EQ(0, bs_lcov_write(BS_SOURCE_DIR "/build/lcov_test.info"));
-    ASSERT_EQ(-1, bs_lcov_write(BS_SOURCE_DIR "/no/such/dir/x.info"));
+    ASSERT_EQ(-1, bs_lcov_write(BS_SOURCE_DIR "/README.md/x.info"));
     size_t n;
     char *txt = SDL_LoadFile(BS_SOURCE_DIR "/build/lcov_test.info", &n);
     ASSERT_TRUE(strstr(txt, "covme.lua\nDA:1,") != NULL);

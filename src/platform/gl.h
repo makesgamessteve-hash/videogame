@@ -75,6 +75,9 @@
     X(void, glFramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
     X(GLenum, glCheckFramebufferStatus, (GLenum)) \
     X(void, glDrawBuffers, (GLsizei, const GLenum *)) \
+    X(void, glReadBuffer, (GLenum)) \
+    X(void, glColorMask, (GLboolean, GLboolean, GLboolean, GLboolean)) \
+    X(void, glPolygonOffset, (GLfloat, GLfloat)) \
     X(void, glGenRenderbuffers, (GLsizei, GLuint *)) \
     X(void, glDeleteRenderbuffers, (GLsizei, const GLuint *)) \
     X(void, glBindRenderbuffer, (GLenum, GLuint)) \
@@ -152,6 +155,9 @@ BS_GL_FUNCS(BS_GL_DECL)
 #define glFramebufferTexture2D bs_glFramebufferTexture2D
 #define glCheckFramebufferStatus bs_glCheckFramebufferStatus
 #define glDrawBuffers bs_glDrawBuffers
+#define glReadBuffer bs_glReadBuffer
+#define glColorMask bs_glColorMask
+#define glPolygonOffset bs_glPolygonOffset
 #define glGenRenderbuffers bs_glGenRenderbuffers
 #define glDeleteRenderbuffers bs_glDeleteRenderbuffers
 #define glBindRenderbuffer bs_glBindRenderbuffer

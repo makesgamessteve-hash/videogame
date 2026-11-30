@@ -18,6 +18,8 @@ int bs_args_parse(int argc, char **argv, bs_args *a) {
         else if (SDL_strcmp(o, "--lua-coverage") == 0 && has_val) a->lua_cov = argv[++i];
         else if (SDL_strcmp(o, "--scenario") == 0 && has_val) a->scenario = argv[++i];
         else if (SDL_strcmp(o, "--save-dir") == 0 && has_val) a->save_dir = argv[++i];
+        else if (SDL_strcmp(o, "--tool") == 0 && has_val) a->tool = argv[++i];
+        else if (SDL_strcmp(o, "--out") == 0 && has_val) a->out_dir = argv[++i];
         else if (SDL_strncmp(o, "-psn_", 5) == 0) continue; /* macOS Finder launch argument */
         else {
             BS_ERROR("unknown or incomplete option: %s", o);
@@ -67,6 +69,8 @@ int bs_app_init(bs_app *app, const bs_args *args, int has_gl, int is_es) {
     bs_scene_init(&app->scene);
     bs_input_init(&app->input);
     bs_mixer_init(&app->mixer, 48000);
+    bs_particles_init(&app->particles, 12345);
+    app->scene.particles = &app->particles;
     bs_lcov_enable(args->lua_cov != NULL);
     mount_data(args->data_dir);
     set_save_dir(args->save_dir);
@@ -74,6 +78,11 @@ int bs_app_init(bs_app *app, const bs_args *args, int has_gl, int is_es) {
         bs_script_init(&app->script, &app->scene, &app->input, &app->mixer);
         int failures = bs_script_run_tests(&app->script, args->test_dir);
         app->exit_code = failures ? 1 : 0;
+        return 1;
+    }
+    if (args->tool) {
+        bs_script_init(&app->script, &app->scene, &app->input, &app->mixer);
+        app->exit_code = bs_script_run_tool(&app->script, args->tool, args->out_dir ? args->out_dir : ".") ? 1 : 0;
         return 1;
     }
     if (has_gl) {
@@ -124,8 +133,10 @@ int bs_app_tick(bs_app *app, double real_dt, int win_w, int win_h) {
     int steps = app->args.headless ? 1 : bs_loop_advance(&app->loop, real_dt);
     for (int i = 0; i < steps; i++) {
         if (bs_script_update(&app->script, app->loop.step) != 0) return fail(app);
+        bs_particles_update(&app->particles, (float)app->loop.step);
         bs_input_end_step(&app->input);
     }
+    app->scene.time = (float)app->script.time;
     if (bs_script_draw(&app->script) != 0) return fail(app);
     if (app->has_gl) bs_render_frame(&app->renderer, &app->scene, win_w, win_h);
     else bs_scene_clear(&app->scene);

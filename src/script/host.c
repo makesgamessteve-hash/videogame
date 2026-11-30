@@ -243,3 +243,21 @@ int bs_script_scenario_step(bs_script *s) {
     s->scenario = NULL;
     return 1;
 }
+
+int bs_script_run_tool(bs_script *s, const char *name, const char *out_dir) {
+    char path[256];
+    SDL_snprintf(path, sizeof path, "scripts/tools/%s.lua", name);
+    if (bs_script_loadfile(s, path) != 0) {
+        BS_ERROR("tool: %s", lua_tostring(s->L, -1));
+        lua_pop(s->L, 1);
+        return -1;
+    }
+    if (pcall(s, 0, 1) != 0) return -1;
+    if (!lua_isfunction(s->L, -1)) {
+        lua_pop(s->L, 1);
+        BS_ERROR("tool %s must return a function", name);
+        return -1;
+    }
+    lua_pushstring(s->L, out_dir);
+    return pcall(s, 1, 0);
+}
