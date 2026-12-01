@@ -12,7 +12,7 @@ typedef struct {
     unsigned char door;       /* a door sits in the middle of the cell */
 } r3_tile;
 
-typedef struct { float x, y, scale, z; int spr; } r3_sprite;
+typedef struct { float x, y, scale, z; int spr, cells; } r3_sprite; /* cells: 1 = 16x16, 2 = 32x32... */
 
 typedef struct {
     int w, h;
@@ -34,7 +34,7 @@ void  r3_set_tile(kite_r3 *r, int ch, int wall, int floor, int ceil, int door);
 int   r3_set_map(kite_r3 *r, int w, int h, const char *const *rows); /* rows may be shorter than w */
 void  r3_set_open(kite_r3 *r, int cx, int cy, float open);
 int   r3_solid(const kite_r3 *r, int cx, int cy);                    /* walls, closed doors, outside */
-void  r3_add_sprite(kite_r3 *r, float x, float y, int spr, float scale, float z);
+void  r3_add_sprite(kite_r3 *r, float x, float y, int spr, float scale, float z, int cells);
 float r3_ray(const kite_r3 *r, float x, float y, float ang, float maxd);
 /* Draw into the screen using sprite-sheet cells; clears the sprite list. */
 void  r3_render(kite_r3 *r, bs_texture *screen, const bs_texture *sheet);

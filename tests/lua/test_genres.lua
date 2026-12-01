@@ -1,0 +1,64 @@
+-- The genre games, played by bots through their buttons, the way a person would.
+local cart = require("kite.cart")
+
+local function play(id, bot, frames)
+  local m = bs.kite_new()
+  local c = assert(cart.read(id, "sample"))
+  local ok, err, line = cart.boot(m, c)
+  if not ok then error(id .. ": " .. tostring(err) .. " (line " .. tostring(line) .. ")") end
+  local st = bot.new()
+  for f = 1, frames do
+    m:frame(bot.buttons(st, m))
+    local s, e, l = m:status()
+    if s == "error" then error(id .. " at frame " .. f .. ": " .. e .. " (line " .. tostring(l) .. ")") end
+    if bot.done(st, m) then return m, st, f end
+  end
+  return m, st, frames
+end
+
+describe("genre games", function()
+  it("Neon Siege can be won: three levels, key cards, the Warden", function()
+    local bot = require("bot_neon")
+    local m, st, f = play("neon_siege", bot, 14000)
+    expect(m:global("state")).to_be(5)
+    expect(m:global("me").kills >= 15).to_be(true)
+    expect(m:global("_save").best_time > 0).to_be(true)
+    expect(f < 14000).to_be(true)
+    expect(st.deaths <= 2).to_be(true)
+  end)
+
+  it("every sprite sheet is drawn from its art source", function()
+    local lib = require("tools.art.lib")
+    local n = 0
+    for _, file in ipairs(bs.list_dir("scripts/tools/art")) do
+      local name = file:match("^(.+)%.lua$")
+      if name and name ~= "lib" then
+        local spec = require("tools.art." .. name)
+        local made, saved = lib.sheet(spec.rows, spec.sprites), bs.png_decode(bs.read("carts/" .. spec.cart .. "/sprites.png"))
+        local w, h = bs.texture_size(made)
+        expect(select(1, bs.texture_size(saved))).to_be(w)
+        for y = 0, h - 1, 3 do
+          for x = 0, w - 1, 3 do
+            if bs.texture_get(made, x, y) ~= bs.texture_get(saved, x, y) then
+              error(spec.cart .. ": sprites.png is out of date at " .. x .. "," .. y .. " (run --tool cartart)")
+            end
+          end
+        end
+        n = n + 1
+      end
+    end
+    expect(n >= 1).to_be(true)
+    expect(require("tools.cartart")("build/cartart_out")).to_be(n)
+  end)
+
+  it("every genre cart has the same texts in English and German", function()
+    for _, e in ipairs(cart.list()) do
+      local c = e.source == "sample" and cart.read(e.id, "sample")
+      local s = c and c.info.strings
+      if s then
+        for k in pairs(s.en) do expect(s.de[k] ~= nil).to_be(true, e.id .. ": " .. k) end
+        for k in pairs(s.de) do expect(s.en[k] ~= nil).to_be(true, e.id .. ": " .. k) end
+      end
+    end
+  end)
+end)

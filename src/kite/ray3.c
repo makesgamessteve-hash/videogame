@@ -50,9 +50,9 @@ int r3_solid(const kite_r3 *r, int cx, int cy) {
     return !t->door || r->open[cy * r->w + cx] < 0.9f;
 }
 
-void r3_add_sprite(kite_r3 *r, float x, float y, int spr, float scale, float z) {
+void r3_add_sprite(kite_r3 *r, float x, float y, int spr, float scale, float z, int cells) {
     if (r->nspr == R3_MAX_SPRITES) return;
-    r->spr[r->nspr++] = (r3_sprite){x, y, scale, z, spr};
+    r->spr[r->nspr++] = (r3_sprite){x, y, scale, z, spr, cells < 1 ? 1 : cells > 8 ? 8 : cells};
 }
 
 typedef struct { float t, u; int tile, side; } hit;
@@ -99,15 +99,18 @@ float r3_ray(const kite_r3 *r, float x, float y, float ang, float maxd) {
     return cast(r, x, y, cosf(ang), sinf(ang), maxd, &h) ? h.t : maxd;
 }
 
-static unsigned texel(const bs_texture *sheet, int cell, float u, float v) {
+/* Sample a square of `size` cells starting at sprite cell `cell` (u, v in 0..1). */
+static unsigned texel_n(const bs_texture *sheet, int cell, int size, float u, float v) {
     if (!sheet || cell < 0) return 0;
-    int cols = sheet->w / 16;
+    int cols = sheet->w / 16, px = 16 * size;
     if (cols == 0) return 0;
-    int tx = (int)(u * 16), ty = (int)(v * 16);
-    tx = tx < 0 ? 0 : tx > 15 ? 15 : tx;
-    ty = ty < 0 ? 0 : ty > 15 ? 15 : ty;
+    int tx = (int)(u * (float)px), ty = (int)(v * (float)px);
+    tx = tx < 0 ? 0 : tx > px - 1 ? px - 1 : tx;
+    ty = ty < 0 ? 0 : ty > px - 1 ? px - 1 : ty;
     return bs_texture_get(sheet, cell % cols * 16 + tx, cell / cols * 16 + ty);
 }
+
+static unsigned texel(const bs_texture *sheet, int cell, float u, float v) { return texel_n(sheet, cell, 1, u, v); }
 
 static unsigned shade(unsigned c, float k, unsigned fog, float f) {
     unsigned out = 0xFF;
@@ -197,7 +200,7 @@ void r3_render(kite_r3 *r, bs_texture *s, const bs_texture *sheet) {
             if (ty >= r->zbuf[c]) continue;
             float u = ((float)c + 0.5f - left) / size;
             for (int y = y0 < 0 ? 0 : y0; y < y1 && y < vh; y++) {
-                unsigned t = texel(sheet, r->spr[i].spr, u, ((float)y + 0.5f - top) / size);
+                unsigned t = texel_n(sheet, r->spr[i].spr, r->spr[i].cells, u, ((float)y + 0.5f - top) / size);
                 if (t & 0xFF) put(s, vx + c, vy + y, shade(t, 1, r->fog, fog_of(r, ty)));
             }
         }

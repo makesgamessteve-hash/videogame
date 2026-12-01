@@ -356,8 +356,8 @@ static int k_r3_door(kvm *vm, kv *a, int n, kv *ret, void *ud) {
 }
 
 static int k_r3_sprite(kvm *vm, kv *a, int n, kv *ret, void *ud) {
-    ARGS(3, 5, "r3_sprite"); N(0, 0, x); N(1, 0, y); N(2, 0, s); N(3, 1, scale); N(4, 0, z);
-    r3_add_sprite(&M(vm)->r3, (float)x, (float)y, (int)s, (float)scale, (float)z);
+    ARGS(3, 6, "r3_sprite"); N(0, 0, x); N(1, 0, y); N(2, 0, s); N(3, 1, scale); N(4, 0, z); N(5, 1, cells);
+    r3_add_sprite(&M(vm)->r3, (float)x, (float)y, (int)s, (float)scale, (float)z, (int)cells);
     return 0;
 }
 

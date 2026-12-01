@@ -30,6 +30,33 @@ local function errors(lang, cases)
 end
 
 describe("KITE C", function()
+  it("reads letters of a text like real C", function()
+    local m = run("c", [[
+#include "kite.h"
+const char *rows[] = {"#.g", "ab"};
+int found = 0;
+int end = -1;
+void update(void) {
+  for (int y = 0; y < 2; y++) {
+    for (int x = 0; x < 3; x++) {
+      if (rows[y][x] == 'g') found = x;
+    }
+  }
+  end = rows[1][5];
+}
+]], 3)
+    expect(m:global("found")).to_be(2)
+    expect(m:global("end")).to_be(0)            -- past the end reads like C's '\0'
+    errors("c", {
+      { '#include "kite.h"\nint x = 0;\nvoid update(void) { const char *s = "ab"; x = s[1.5]; }', "Text positions must be whole numbers" },
+      { '#include "kite.h"\nint x = 0;\nvoid update(void) { const char *s = "ab"; x = s[x - 1]; }', "outside the text" },
+    })
+    local mm = bs.kite_new()
+    mm:load("python", "print(_charat(5, 1))")
+    mm:frame({})
+    expect(mm:status()).to_be("error")
+  end)
+
   it("runs real C", function()
     local m = run("c", [[
 #include "kite.h"

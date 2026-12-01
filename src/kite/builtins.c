@@ -365,6 +365,15 @@ static kv deep_copy(kvm *vm, kv v) {
     return v;
 }
 
+/* _charat(s, i): the character code at i (KITE C's s[i]); 0 past the end. */
+static int b_charat(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (n != 2 || a[0].t != KT_STR || a[1].t != KT_INT) return kvm_error(vm, "_charat() needs a text and a position");
+    int64_t i = a[1].u.i;
+    if (i < 0) return kvm_error(vm, "Position %lld is outside the text", (long long)i);
+    *ret = kv_int(i < KSTR(a[0])->len ? (unsigned char)KSTR(a[0])->s[i] : 0);
+    return 0;
+}
+
 /* _array(n, template): a list of n independent copies of template. */
 static int b_array(kvm *vm, kv *a, int n, kv *ret, void *ud) {
     if (n != 2 || a[0].t != KT_INT || a[0].u.i < 0 || a[0].u.i > 65536) return kvm_error(vm, "Array size must be 0..65536");
@@ -379,7 +388,8 @@ void kbuiltins_register(kvm *vm, unsigned seed) {
         {"print", b_print}, {"len", b_len}, {"range", b_range}, {"str", b_str}, {"int", b_int},
         {"float", b_float}, {"bool", b_bool}, {"abs", b_abs}, {"min", b_min}, {"max", b_max},
         {"round", b_round}, {"list", b_list}, {"obj", b_obj}, {"type", b_type},
-        {"_cdiv", b_cdiv}, {"_cmod", b_cmod}, {"_array", b_array}};
+        {"_cdiv", b_cdiv}, {"_cmod", b_cmod}, {"_array", b_array},
+        {"_charat", b_charat}};
     for (size_t i = 0; i < SDL_arraysize(core); i++) kvm_native(vm, core[i].n, core[i].f, NULL);
     const char *rn[] = {"randint", "random", "choice"};
     knative_fn rf[] = {b_randint, b_random, b_choice};

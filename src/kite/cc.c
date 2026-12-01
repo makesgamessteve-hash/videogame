@@ -687,6 +687,17 @@ static cval primary(Cc *c) {
 static cval postfix(Cc *c, cval v) {
     for (;;) {
         if (accept(c, "[")) {
+            if (!v.t.nd && v.t.k == TY_STR) { /* s[i] is a character code, 0 past the end like C's '\0' */
+                int src = to_reg(c, v), base = alloc(c), sreg = alloc(c), key = alloc(c);
+                emit(c, K_ABC(OP_MOVE, sreg, src, 0));
+                cty it = expr_to(c, key);
+                if (it.k != TY_INT && it.k != TY_BOOL) fail(c, "Text positions must be whole numbers");
+                expect(c, "]");
+                call_named(c, base, "_charat", 2);
+                c->freereg = base + 1;
+                v = (cval){D_REG, base, 0, T_INT};
+                continue;
+            }
             if (!v.t.nd) fail(c, "Only arrays can use [ ]");
             int obj = to_reg(c, v), key = alloc(c);
             cty it = expr_to(c, key);

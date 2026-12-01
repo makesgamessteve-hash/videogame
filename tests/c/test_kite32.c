@@ -146,13 +146,13 @@ UTEST(kite32, raycaster) {
     ASSERT_NEAR(1.3f, r3_ray(&r, 2.5f, 1.2f, 1.5707964f, 64), 1e-3f); /* walking south into the door */
     /* render: east-facing view, wall straight ahead (red), floor (green) below, ceiling (blue) above */
     r.x = 1.5f; r.y = 1.5f; r.ang = 0;
-    r3_add_sprite(&r, 2.5f, 1.5f, 3, 1, 0);   /* white sprite in front of the wall */
-    r3_add_sprite(&r, 3.2f, 1.5f, 3, 0.5f, 0);
-    r3_add_sprite(&r, 0.5f, 1.5f, 3, 1, 0);   /* behind the camera */
+    r3_add_sprite(&r, 2.5f, 1.5f, 3, 1, 0, 1);   /* white sprite in front of the wall */
+    r3_add_sprite(&r, 3.2f, 1.5f, 0, 0.5f, 0, 2); /* a 2x2-cell sprite */
+    r3_add_sprite(&r, 0.5f, 1.5f, 3, 1, 0, 1);   /* behind the camera */
     r3_render(&r, s, sh);
     ASSERT_EQ(0xFFFFFFFFu, bs_texture_get(s, 32, 16));
     ASSERT_EQ(0, r.nspr);
-    for (int i = 0; i < R3_MAX_SPRITES + 3; i++) r3_add_sprite(&r, 3, 3, 0, 1, 0);
+    for (int i = 0; i < R3_MAX_SPRITES + 3; i++) r3_add_sprite(&r, 3, 3, 0, 1, 0, i % 12); /* 0 and 9+ cells are clamped */
     ASSERT_EQ(R3_MAX_SPRITES, r.nspr);
     r.nspr = 0;
     r3_render(&r, s, sh);
@@ -256,7 +256,7 @@ UTEST(kite32, chips_from_a_cart) {
     const char *src =
         "r3_tile('#', 2, -1, -1)\nr3_tile('.', -1, 0, 1)\nr3_tile('D', 3, 0, 1, True)\n"
         "r3_map(['#####', '#.D.#', '#####'])\nr3_door(2, 1, 0.5)\nr3_sky(1, 5)\nr3_fog(0, 8)\n"
-        "r3_cam(1.5, 1.5, 0, 0.5, 10)\nr3_sprite(3, 1.5, 4)\nview3d(0, 0, 320, 120)\nr3_draw()\n"
+        "r3_cam(1.5, 1.5, 0, 0.5, 10)\nr3_sprite(3, 1.5, 4, 1, 0, 2)\nview3d(0, 0, 320, 120)\nr3_draw()\n"
         "print(round(r3_ray(1.5, 1.5, 0), 2), r3_solid(0, 0), r3_solid(1, 1))\n"
         "ship = v3_mesh()\na = v3_vert(ship, 0, 1, 0)\nb = v3_vert(ship, -1, -1, 0)\nc = v3_vert(ship, 1, -1, 0)\n"
         "v3_face(ship, a, c, b, 8)\nv3_cam(0, 0, -4, 0, 0, 0)\nv3_fov(60)\nv3_light(0, -1, 1)\nview3d(0, 120, 320, 60)\n"

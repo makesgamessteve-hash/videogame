@@ -80,7 +80,7 @@ void r3_cam(float x, float y, float angle, float eye, float pitch);
 void r3_sky(int ceil_color, int floor_color);
 void r3_fog(int color, float distance);
 void r3_door(int x, int y, float open);
-void r3_sprite(float x, float y, int sprite, float scale, float z);
+void r3_sprite(float x, float y, int sprite, float scale, float z, int cells); /* cells: 1 = 16x16, 2 = 32x32 */
 void r3_draw(void);
 float r3_ray(float x, float y, float angle, float max_distance);
 bool r3_solid(float x, float y);
