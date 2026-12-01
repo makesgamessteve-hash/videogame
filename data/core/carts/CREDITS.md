@@ -16,3 +16,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `kite_boot` | `cart.json`, `main.asm` |
 | `kite32_tour` | `cart.json`, `main.py`, `sprites.png` (library dungeon sheet) |
 | `neon_siege` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/neon_siege.lua` via `--tool cartart`) |
+| `starwing_patrol` | `cart.json`, `main.py` (models built in code) |

@@ -27,6 +27,14 @@ describe("genre games", function()
     expect(st.deaths <= 2).to_be(true)
   end)
 
+  it("Starwing Patrol can be won: five missions in space", function()
+    local m, st, f = play("starwing_patrol", require("bot_starwing"), 14000)
+    expect(m:global("state")).to_be("end")
+    expect(st.losses <= 3).to_be(true)
+    expect(m:global("_save").unlocked).to_be(4)
+    expect(m:global("_save").best > 0).to_be(true)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

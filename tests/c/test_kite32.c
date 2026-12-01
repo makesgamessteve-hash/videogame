@@ -237,6 +237,24 @@ UTEST(kite32, vector_chip) {
     v3_render(&v, s, pal, 2, 0);
     bs_texture *big = bs_texture_create(80, 60, NULL);
     v3_render(&v, big, pal, 2, 0);             /* a bigger screen gets a new z-buffer */
+    /* only faces that run counter-clockwise as the viewer sees them are drawn */
+    kite_v3 w;
+    v3_init(&w);
+    int tri = v3_new_mesh(&w);
+    v3_vert(&w, tri, 0, 1, 0);
+    v3_vert(&w, tri, -1, -1, 0);
+    v3_vert(&w, tri, 1, -1, 0);
+    v3_face(&w, tri, 0, 1, 2, 1);
+    v3_camera(&w, 0, 0, -4, 0, 0, 0);
+    v3_draw(&w, tri, 0, 0, 0, 0, 0, 0, 1);
+    bs_canvas_clear(s, 0x000000FF);
+    v3_render(&w, s, pal, 2, 0);
+    ASSERT_NE(0x000000FFu, bs_texture_get(s, 32, 24));
+    v3_draw(&w, tri, 0, 0, 0, 3.14159265f, 0, 0, 1);  /* turned around: its back faces us */
+    bs_canvas_clear(s, 0x000000FF);
+    v3_render(&w, s, pal, 2, 0);
+    ASSERT_EQ(0x000000FFu, bs_texture_get(s, 32, 24));
+    v3_free(&w);
     while (v3_new_mesh(&v) >= 0) {}
     ASSERT_EQ(V3_MAX_MESHES, v.nmesh);
     v3_free(&v);
