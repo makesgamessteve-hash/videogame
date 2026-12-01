@@ -14,4 +14,7 @@ int  bs_canvas_text(bs_texture *t, const bs_texture *font, const char *utf8, int
 /* Copy src rect to dst (transparent pixels skipped), optionally mirrored and scaled by an integer. */
 void bs_canvas_blit(bs_texture *dst, const bs_texture *src, int sx, int sy, int sw, int sh, int dx, int dy,
                     int flip_x, int scale);
+/* Copy src rect into a dst rect of any size (nearest pixel, transparent skipped), optionally mirrored. */
+void bs_canvas_stretch(bs_texture *dst, const bs_texture *src, int sx, int sy, int sw, int sh,
+                       int dx, int dy, int dw, int dh, int flip_x);
 #endif

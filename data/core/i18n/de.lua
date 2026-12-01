@@ -288,4 +288,5 @@ return {
   ["set.vignette"] = "VR: Rand beim Gehen dunkler",
   ["set.on"] = "An", ["set.off"] = "Aus",
   ["set.vr_note"] = "Gamepad: Stick bewegt den Pfeil, A klickt, B geht zurück.",
+  ["set.gore"] = "Blut und Gewalt",
 }

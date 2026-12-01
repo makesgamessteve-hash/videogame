@@ -124,8 +124,10 @@ describe("KITE OS", function()
     kos.click(20, 30 + 14 * 50)                    -- empty row
     local garden
     for i, c in ipairs(kos.carts) do if c.id == "pixel_garden" then garden = i end end
-    kos.click(20, 30 + (garden - 1) * 14 + 2)
+    kos.selected = garden                          -- show garden's page
+    kos.click(20, 30 + (garden - 1) % 15 * 14 + 2)
     expect(kos.view).to_be("editor")
+    kos.selected = 1
     kos.click(100, 40)                             -- place the cursor
     kos.touch = true
     tick()

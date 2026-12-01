@@ -224,7 +224,7 @@ UTEST(assembler, errors) {
     ASSERT_EQ(1, run_lang(1, "NEWLIST R0, 1, 2", e, 100));
     ASSERT_EQ(1, run_lang(1, "HALT R0", e, 100));
     ASSERT_EQ(1, run_lang(1, "MOV R0, -", e, 100));
-    ASSERT_EQ(2, run_lang(1, "LOAD R0, 70000", e, 100));
+    ASSERT_EQ(2, run_lang(1, "LOAD R0, 140000", e, 100));
     ASSERT_TRUE(strstr(e, "Memory address") != NULL);
     ASSERT_EQ(2, run_lang(1, "STORE 1, \"x\"", e, 100));
     ASSERT_EQ(2, run_lang(1, "POP R0", e, 100));

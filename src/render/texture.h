@@ -13,5 +13,6 @@ bs_texture *bs_texture_load(const char *vfs_path);                     /* NULL i
 void bs_texture_set(bs_texture *t, int x, int y, unsigned rgba);       /* 0xRRGGBBAA */
 unsigned bs_texture_get(const bs_texture *t, int x, int y);
 void bs_texture_touch(bs_texture *t);
+void bs_texture_resize(bs_texture *t, int w, int h);                   /* cleared; same handle */
 void bs_texture_free(bs_texture *t);
 #endif

@@ -42,6 +42,11 @@ static int c_text(lua_State *L) {
     lua_pushinteger(L, bs_canvas_text(bs_check_texture(L, 1), font(L), luaL_checkstring(L, 2), ci(L, 3), ci(L, 4), col(L, 5)));
     return 1;
 }
+static int c_stretch(lua_State *L) {
+    bs_canvas_stretch(bs_check_texture(L, 1), bs_check_texture(L, 2), ci(L, 3), ci(L, 4), ci(L, 5), ci(L, 6), ci(L, 7), ci(L, 8),
+                      ci(L, 9), ci(L, 10), lua_toboolean(L, 11));
+    return 0;
+}
 static int c_blit(lua_State *L) {
     bs_canvas_blit(bs_check_texture(L, 1), bs_check_texture(L, 2), ci(L, 3), ci(L, 4), ci(L, 5), ci(L, 6), ci(L, 7), ci(L, 8),
                    lua_toboolean(L, 9), (int)luaL_optinteger(L, 10, 1));
@@ -95,17 +100,44 @@ static int m_load(lua_State *L) {
     return 1;
 }
 
-/* m:frame({left, right, up, down, a, b}) */
+/* m:frame({left, right, up, down, a, b, c, d, start}) */
 static int m_frame(lua_State *L) {
     kite_machine *m = check_m(L);
     if (lua_istable(L, 2))
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < KITE_BUTTONS; i++) {
             lua_rawgeti(L, 2, i + 1);
             m->btn[i] = (unsigned char)lua_toboolean(L, -1);
             lua_pop(L, 1);
         }
     kite_machine_frame(m);
     return 0;
+}
+
+/* m:model(16 or 32): right after m:reset(). */
+static int m_model(lua_State *L) {
+    kite_machine *m = check_m(L);
+    kite_machine_set_model(m, (int)luaL_checkinteger(L, 2));
+    lua_pushinteger(L, m->w);
+    lua_pushinteger(L, m->h);
+    return 2;
+}
+
+/* m:mouse(x, y, left, right) in KITE screen pixels. */
+static int m_mouse(lua_State *L) {
+    kite_machine *m = check_m(L);
+    m->mouse_x = (int)luaL_checknumber(L, 2);
+    m->mouse_y = (int)luaL_checknumber(L, 3);
+    m->mouse[0] = (unsigned char)lua_toboolean(L, 4);
+    m->mouse[1] = (unsigned char)lua_toboolean(L, 5);
+    return 0;
+}
+
+/* m:save_dirty(): true once after the cart called save(). */
+static int m_save_dirty(lua_State *L) {
+    kite_machine *m = check_m(L);
+    lua_pushboolean(L, m->save_dirty);
+    m->save_dirty = 0;
+    return 1;
 }
 
 static int m_screen(lua_State *L) {
@@ -273,7 +305,8 @@ static int l_list_dir(lua_State *L) { return split_lines(L, bs_vfs_list(luaL_che
 
 void bs_api_kite_register(lua_State *L) {
     static const luaL_Reg canvas[] = {{"clear", c_clear}, {"pset", c_pset}, {"line", c_line}, {"rect", c_rect},
-                                      {"fill", c_fill}, {"circ", c_circ}, {"text", c_text}, {"blit", c_blit}, {NULL, NULL}};
+                                      {"fill", c_fill}, {"circ", c_circ}, {"text", c_text}, {"blit", c_blit},
+                                      {"stretch", c_stretch}, {NULL, NULL}};
     luaL_getmetatable(L, TEX_MT);
     lua_newtable(L);
     luaL_setfuncs(L, canvas, 0);
@@ -282,7 +315,8 @@ void bs_api_kite_register(lua_State *L) {
     static const luaL_Reg methods[] = {{"reset", m_reset}, {"sprites", m_sprites}, {"json", m_json}, {"load", m_load},
                                        {"frame", m_frame}, {"screen", m_screen}, {"status", m_status},
                                        {"console", m_console}, {"print", m_print}, {"disasm", m_disasm},
-                                       {"global", m_global}, {"set_global", m_set_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames}, {NULL, NULL}};
+                                       {"global", m_global}, {"set_global", m_set_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames},
+                                       {"model", m_model}, {"mouse", m_mouse}, {"save_dirty", m_save_dirty}, {NULL, NULL}};
     luaL_newmetatable(L, MACHINE_MT);
     lua_newtable(L);
     luaL_setfuncs(L, methods, 0);

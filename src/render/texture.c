@@ -42,6 +42,15 @@ unsigned bs_texture_get(const bs_texture *t, int x, int y) {
 
 void bs_texture_touch(bs_texture *t) { t->dirty = 1; }
 
+void bs_texture_resize(bs_texture *t, int w, int h) {
+    bs_render_release_texture(t); /* the GPU copy has the old size; it is made again on next use */
+    SDL_free(t->pixels);
+    t->w = w;
+    t->h = h;
+    t->pixels = SDL_calloc((size_t)w * (size_t)h, 4);
+    t->dirty = 1;
+}
+
 void bs_texture_free(bs_texture *t) {
     if (!t) return;
     bs_render_release_texture(t);

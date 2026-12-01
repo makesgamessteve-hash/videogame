@@ -456,6 +456,93 @@ Each milestone is a set of OpenSpec changes, every one ending with green CI and 
 - Cart export/import, gallery on Pages (PR-moderated), example mod + modding guide + Lua API docs, full WebXR (VR keyboard, comfort options), accessibility pass, performance tiers, final translations review.
 - v1.0 is a milestone on `main` (no tags or GitHub Releases).
 
+### Part 2: the genre library (v2)
+
+Decided with you (Dec 2026):
+- The new games are **KITE carts**: readable and remixable like every sample.
+- Big games opt into a stronger machine, the **KITE-32**. The KITE-16 stays the beginner machine and old carts are unchanged.
+- 3D is **retro pseudo-3D** from chips built into the KITE-32.
+- Each genre is a **solid demo**: one complete loop, 15-45 minutes of play.
+- The games are spread over all six languages.
+- **Mature content is allowed** (blood and gore where the genre calls for it), behind a Settings switch. There is still no online communication or data collection.
+- Every game is original: its own name, characters, art and levels. Genres only, no recreations of existing games.
+
+#### The KITE-32
+A cart sets `"machine": "kite32"` in `cart.json`. Compared with the KITE-16 it has:
+
+| | KITE-16 | KITE-32 |
+|---|---|---|
+| Screen | 240×135 | 320×180 (shown 1.5× on the KITE screen) |
+| Colours | 32 | 64, and `pal(i, rgb)` can change any of them |
+| CPU budget per frame | 400k instructions | 2M instructions |
+| Buttons | 6 | 9 (adds C, D and START), plus the mouse (`mouse()`, `mousep()`) |
+| Sprites | 16×16 cells | also `sspr` (any size, scaled), and multi-cell `spr(n, x, y, flip, w, h)` |
+| Saves | none | `save(key, value)` / `load(key)`: JSON values kept per cart in the player's files |
+| Texts | English in code | `tr(key)` reads the cart's `strings` (EN/DE) for the player's language |
+
+- **Raycaster chip (`r3_…`)**, for 90s-style first-person games:
+  - A grid map with textured walls, floors and ceilings taken from the sprite sheet.
+  - Sliding doors, billboard sprites with a depth buffer, distance fog, looking up and down, and a jumping or crouching eye height.
+  - A fast `r3_ray` for hitscan and line of sight.
+- **Vector chip (`v3_…`)**, for space and flight games:
+  - Meshes defined by the cart, a camera with yaw, pitch and roll, and flat shading with one light, using a z-buffer.
+  - Wireframe mode, 3D lines (lasers) and points (stars).
+- **Gore flag**: `GORE` is true unless the player switched it off in Settings. Games must check it before drawing blood.
+- **Bindings**:
+  - Python, Assembler (`SYS`) and Scheme call the new functions directly.
+  - C gets prototypes in `kite.h`, where `SCREEN_W`/`SCREEN_H` are now runtime values.
+  - The fidelity stubs know every new function.
+  - Haskell games draw through data (shapes), so their KITE-32 shapes and input arrive with the Haskell tactics game in M15.
+
+#### Milestones
+- **M14: KITE-32 engine.**
+  - The machine modes and every addition above, with both chips and their bindings in all languages.
+  - KITE OS support (320×180 display, mouse, extra buttons, saves).
+  - The gore switch in Settings, and the book *KITE-32* (EN/DE).
+  - C and Lua tests for everything, at ≥95% coverage.
+- **M15: Wave 1, seven genres.** Working names, all original:
+
+  | Genre | Game | Language |
+  |---|---|---|
+  | Farming life sim | *Thistledown Farm* | Python |
+  | Action RPG dungeon crawler | *Ashen Depths* | C |
+  | First-person shooter | *Neon Siege* | C (raycaster) |
+  | Sidescrolling platformer | *Rooftop Runner* | Scheme |
+  | Squad tactics | *Iron Mercs* | Haskell |
+  | 4X strategy | *Ages of Ember* | Python |
+  | Space combat sim | *Starwing Patrol* | Python (vector chip) |
+
+- **M16: Wave 2, Action and Thinking.**
+
+  | Genre | Language |
+  |---|---|
+  | Shoot 'em up | Assembler |
+  | Beat 'em up | C |
+  | Racing (pseudo-3D road) | C |
+  | Fighting | Python |
+  | Puzzle | Blocks |
+  | Tower defense | Scheme |
+  | City builder | Python |
+  | Roguelike | Haskell |
+
+- **M17: Wave 3, Story and Other.**
+
+  | Genre | Language |
+  |---|---|
+  | Point-and-click adventure | Python |
+  | Turn-based RPG | C |
+  | Visual novel | Blocks |
+  | Rhythm | Assembler |
+  | Sports | C |
+  | Survival and crafting | Python |
+  | Stealth | Haskell |
+
+Every game ships with:
+- EN/DE strings;
+- a cart test that boots it and lets a scripted bot play through its main loop;
+- the fidelity check for its language;
+- an entry in the library list.
+
 ---
 
 ## 5. Risks & mitigations
@@ -469,7 +556,7 @@ Each milestone is a set of OpenSpec changes, every one ending with green CI and 
 | GitHub Pages: no COOP/COEP, size | Single-threaded design, lazy data packs, compressed assets, initial download budget **≤ 30 MB** |
 | Procedural art can look "samey" | Strong low-res art direction (it hides generator artifacts), template + seed curation, a curation pass with you, hand-polish later |
 | Determinism differs between platforms | Fixed timestep, own VM math, per-platform replay hashes only where unavoidable |
-| Kids audience | No online communication or data collection, file-based sharing, moderated gallery, photosensitivity option, readable fonts, gentle failure, teacher mode |
+| Audience (kids for v1; mature content allowed in the v2 genre games, behind the gore switch) | No online communication or data collection, file-based sharing, moderated gallery, photosensitivity option, readable fonts, gentle failure, teacher mode |
 | Commits straight to `main` | Local `tools/check.sh` gate before every push. Small, always-green commits. |
 | Unsigned macOS builds trigger Gatekeeper warnings | Documented "right-click → Open". Signing/notarization needs an Apple developer account (out of scope unless you have one). |
 

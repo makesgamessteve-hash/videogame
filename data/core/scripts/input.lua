@@ -12,6 +12,9 @@ input.bindings = {
   release  = { keys = { "Escape" }, pad = { "start" } },
   kite_a   = { keys = { "Z", "Space" }, pad = { "a" } },
   kite_b   = { keys = { "X" }, pad = { "b" } },
+  kite_c   = { keys = { "C" }, pad = { "y" } },
+  kite_d   = { keys = { "V" }, pad = { "leftshoulder" } },
+  kite_start = { keys = { "Return" }, pad = { "rightshoulder" } },
 }
 input.look_speed = { mouse = 0.0025, pad = 2.5, touch = 0.012 }
 

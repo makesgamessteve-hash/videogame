@@ -27,7 +27,7 @@ typedef enum {
 #define K_ABC(op, a, b, c) ((uint32_t)(op) | ((uint32_t)(a) & 0xFF) << 8 | ((uint32_t)(b) & 0xFF) << 16 | ((uint32_t)(c) & 0xFF) << 24)
 #define K_ABX(op, a, bx) ((uint32_t)(op) | ((uint32_t)(a) & 0xFF) << 8 | ((uint32_t)(bx) & 0xFFFF) << 16)
 
-#define KITE_RAM 65536
+#define KITE_RAM 131072
 #define KITE_STACK 16384
 #define KITE_FRAMES 200
 #define KITE_PSTACK 256

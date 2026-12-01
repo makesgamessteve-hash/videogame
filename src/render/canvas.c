@@ -71,3 +71,17 @@ void bs_canvas_blit(bs_texture *dst, const bs_texture *src, int sx, int sy, int 
                 for (int a = 0; a < scale; a++) bs_texture_set(dst, dx + i * scale + a, dy + j * scale + b, c);
         }
 }
+
+void bs_canvas_stretch(bs_texture *dst, const bs_texture *src, int sx, int sy, int sw, int sh,
+                       int dx, int dy, int dw, int dh, int flip_x) {
+    if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+    for (int j = 0; j < dh; j++) {
+        if (dy + j < 0 || dy + j >= dst->h) continue;
+        int v = sy + j * sh / dh;
+        for (int i = 0; i < dw; i++) {
+            int u = i * sw / dw;
+            unsigned c = bs_texture_get(src, sx + (flip_x ? sw - 1 - u : u), v);
+            if (c & 0xFF) bs_texture_set(dst, dx + i, dy + j, c);
+        }
+    }
+}

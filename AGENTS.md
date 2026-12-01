@@ -8,8 +8,10 @@
   Never bake assets into the binary.
 - Every logic change ships with tests. **Line coverage must stay ≥95% for C and for Lua**
   (`tools/check.sh`). Excluded glue: `src/main.c`, `src/platform/` (see `docs/testing.md`).
-- All player-facing text exists in English and German (`data/core/i18n/`). Audience is kids:
-  gentle tone, no gore, no online communication or data collection.
+- All player-facing text exists in English and German (`data/core/i18n/`, or a cart's `strings`).
+  Mature content (combat, blood, gore) is allowed in genre games where it fits, but blood and gore
+  are drawn only while the Settings gore switch is on (`GORE` in carts). No online communication
+  or data collection. Every game is original: genres yes, recreations of existing games no.
 - Commit straight to `main`; run `./tools/check.sh` before every push so `main` stays green.
 - Code: MIT. Assets: CC BY 4.0 (`LICENSE-ASSETS.md`). Record third-party code in `THIRD_PARTY_NOTICES.md`.
 

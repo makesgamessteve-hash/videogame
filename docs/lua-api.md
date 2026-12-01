@@ -68,7 +68,7 @@ Colours are `0xRRGGBBAA` integers. 3D units are metres; `y` is up.
 | `bs.text(s, x, y, rgba)` / `bs.text_width(s)` | Pixel-font text. |
 | `bs.quad_count()` | 2D quads queued so far. |
 
-Canvas methods (on textures from `bs.texture_new`): `tex:clear(c)`, `tex:pset(x, y, c)`, `tex:line(x0, y0, x1, y1, c)`, `tex:rect(x, y, w, h, c)`, `tex:fill(x, y, w, h, c)`, `tex:circ(x, y, r, c, filled)`, `tex:text(s, x, y, c)`, `tex:blit(src, sx, sy, sw, sh, dx, dy, flip, scale)`.
+Canvas methods (on textures from `bs.texture_new`): `tex:clear(c)`, `tex:pset(x, y, c)`, `tex:line(x0, y0, x1, y1, c)`, `tex:rect(x, y, w, h, c)`, `tex:fill(x, y, w, h, c)`, `tex:circ(x, y, r, c, filled)`, `tex:text(s, x, y, c)`, `tex:blit(src, sx, sy, sw, sh, dx, dy, flip, scale)`, `tex:stretch(src, sx, sy, sw, sh, dx, dy, dw, dh, flip)`.
 
 ## Input
 
@@ -120,3 +120,6 @@ Canvas methods (on textures from `bs.texture_new`): `tex:clear(c)`, `tex:pset(x,
 | `m:budget(n)` | Instructions per frame. |
 | `m:music()` | The song the program asked for since the last call. |
 | `m:frames()` | Frames run so far. |
+| `m:model(16 or 32)` | Make it a KITE-16 or a KITE-32 (right after `m:reset()`); returns the screen size. |
+| `m:mouse(x, y, left, right)` | Where the mouse is, in KITE screen pixels, and its buttons. |
+| `m:save_dirty()` | True once after the program called `save()`; the host then writes its `_save` global. |

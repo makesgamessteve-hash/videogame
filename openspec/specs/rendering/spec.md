@@ -40,3 +40,10 @@ The player SHALL be able to choose between "Beautiful" (high tier) and "Fast" (m
 #### Scenario: Slow computer
 - **WHEN** the player picks "Fast"
 - **THEN** the game renders with the mobile tier from then on, also after a restart
+
+### Requirement: Gore switch
+Settings SHALL have a "Blood and gore" option, on by default, that carts read as GORE before drawing blood or gore.
+
+#### Scenario: Switched off
+- **WHEN** the player switches "Blood and gore" off
+- **THEN** every cart started afterwards sees GORE as false

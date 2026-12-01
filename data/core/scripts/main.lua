@@ -283,8 +283,11 @@ function game.update(dt)
     return
   end
   if game.mode == "computer" then
+    -- on the KITE-32 the mouse is its own device, so a click is not also the A button
+    local k32 = kos.cart and cart.model(kos.cart) == 32
     local pad = { input.down("left"), input.down("right"), input.down("forward"), input.down("back"),
-                  input.down("kite_a") or input.down("jump") or input.down("interact"), input.down("kite_b") }
+                  input.down("kite_a") or input.down("jump") or (not k32 and input.down("interact")), input.down("kite_b"),
+                  input.down("kite_c"), input.down("kite_d"), input.down("kite_start") }
     kos.update(dt, pad, touch.active)
     if kos.quit then game.mode = "room" end
     if kos.peek_level then -- the level editor's "3D": walk through that level right away

@@ -24,6 +24,16 @@ describe("base64", function()
   end)
 end)
 
+-- Remove a cart the test installed, so the player's folder stays as it was.
+local function uninstall(id)
+  for _, dir in ipairs({ "levels", "voxels" }) do
+    for _, f in ipairs(bs.user_list("carts/" .. id .. "/" .. dir)) do bs.user_remove("carts/" .. id .. "/" .. dir .. "/" .. f) end
+    bs.user_remove("carts/" .. id .. "/" .. dir)
+  end
+  for _, f in ipairs(bs.user_list("carts/" .. id)) do bs.user_remove("carts/" .. id .. "/" .. f) end
+  bs.user_remove("carts/" .. id)
+end
+
 describe("sharing carts", function()
   local function clear_imports()
     for _, f in ipairs(bs.user_list("imports")) do bs.user_remove("imports/" .. f) end
@@ -43,6 +53,9 @@ describe("sharing carts", function()
     expect(mine.code).to_be("print('remix')")
     local again = share.install(pack)
     expect(again ~= id and again:match("^dungeon_dash_%d+$") ~= nil).to_be(true)
+    uninstall(id)
+    uninstall(again)
+    expect(cart.read(id, "user")).to_be(nil)
   end)
 
   it("exports to the exports folder and imports from imports", function()
@@ -56,6 +69,7 @@ describe("sharing carts", function()
     expect(#share.imports()).to_be(1)
     local id = share.import("garden.kitecart")
     expect(cart.read(id, "user").lang).to_be("blocks")
+    uninstall(id)
     expect(#share.imports()).to_be(0)                     -- installed files leave the imports folder
     bs.user_remove("imports/notes.txt")
   end)
@@ -99,6 +113,7 @@ describe("sharing carts", function()
     app.draw(cv)
     app.update(0, { x = 20, y = 122, pressed = true })    -- first file: garden
     expect(app.notice:find("pixel_garden", 1, true) ~= nil).to_be(true)
+    uninstall(app.notice:match("(pixel_garden[%w_]*)"))
     app.update(0, { x = 20, y = 122, pressed = true })    -- now junk
     expect(app.notice).to_be(i18n.t("net.import_not_a_cart"))
     app.update(0, { x = 20, y = 260, pressed = true })    -- nothing there

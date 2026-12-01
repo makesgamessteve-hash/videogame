@@ -10,7 +10,8 @@ settings.OPTIONS = {
   { id = "calm_flashes", choices = { false, true } },     -- softer lightning and damage flashes
   { id = "look", choices = { 1, 1.5, 2, 0.5, 0.75 } },     -- look speed
   { id = "invert", choices = { false, true } },
-  { id = "relaxed", choices = { false, true } },           -- relaxed storms: more hearts, slower glitchlings
+  { id = "relaxed", choices = { false, true } },
+  { id = "gore", choices = { true, false } },              -- blood and gore in the genre games           -- relaxed storms: more hearts, slower glitchlings
   { id = "snap_turn", choices = { true, false } },         -- VR: turn in 30 degree steps
   { id = "vignette", choices = { true, false } },          -- VR: darker edges while moving
 }

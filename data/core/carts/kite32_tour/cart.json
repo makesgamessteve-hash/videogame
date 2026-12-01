@@ -1,0 +1,18 @@
+{
+  "title": "KITE-32 Tour",
+  "author": "Grandma Ada",
+  "language": "python",
+  "code": "main.py",
+  "machine": "kite32",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "walk": "Arrows: walk   A: vector chip",
+      "fly": "Arrows: steer   A: raycaster"
+    },
+    "de": {
+      "walk": "Pfeile: gehen   A: Vektor-Chip",
+      "fly": "Pfeile: lenken   A: Raycaster"
+    }
+  }
+}

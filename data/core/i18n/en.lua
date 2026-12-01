@@ -288,4 +288,5 @@ return {
   ["set.vignette"] = "VR: dim edges when moving",
   ["set.on"] = "On", ["set.off"] = "Off",
   ["set.vr_note"] = "Gamepad: the stick moves the arrow, A clicks, B goes back.",
+  ["set.gore"] = "Blood and gore",
 }

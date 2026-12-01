@@ -192,7 +192,7 @@ local function buttons()
       right("os.run", kos.run)
     elseif kos.view == "run" then
       right("os.stop", back)
-      if require("story").can_enter() then
+      if require("story").can_enter() and #(kos.cart.info.levels or {}) > 0 then
         x = x - 66
         add("enter.button", function() kos.enter_requested = true end, x, 2, 62, 14)
       end
@@ -209,8 +209,9 @@ function kos.click(x, y)
     if inside(b, x, y) then b.fn(); return true end
   end
   if kos.view == "carts" then
-    local i = math.floor((y - 30) / 14) + 1 + (kos.selected - 1) // CART_ROWS * CART_ROWS
-    if y >= 27 and kos.carts[i] then select_cart(kos.carts[i]); return true end
+    local row = math.floor((y - 30) / 14) -- only the rows shown on this page
+    local i = row + 1 + (kos.selected - 1) // CART_ROWS * CART_ROWS
+    if y >= 27 and row < CART_ROWS and kos.carts[i] then select_cart(kos.carts[i]); return true end
   elseif kos.view == "editor" then
     if kos.touch and y >= kos.H - keyboard.h then
       local k = keyboard.hit(keyboard.layout(0, kos.H - keyboard.h, kos.W), x, y)
@@ -286,7 +287,10 @@ function kos.update(dt, pad, touch_active)
     if bs.key_pressed("Up") or bs.key_pressed("PageUp") then kos.asm_top = math.max(1, kos.asm_top - 10) end
   elseif kos.view == "run" then
     if p.pressed then kos.click(p.x, p.y) end
+    local sx = cart.model(kos.cart) == 32 and 1.5 or 2 -- KITE screen pixels per canvas pixel
+    kos.machine:mouse(p.x / sx, p.y / sx, p.down, bs.mouse_down(3))
     kos.machine:frame(pad)
+    cart.persist(kos.machine, kos.cart)
     local song = kos.machine:music()
     if song then
       local songs = kos.cart.info.songs or {}
@@ -326,7 +330,9 @@ function kos.draw()
   local cv = kos.screen
   cv:clear(BG)
   if kos.view == "run" then
-    cv:blit(kos.machine:screen(), 0, 0, 240, 135, 0, 0, false, 2)
+    local scr = kos.machine:screen()
+    local w, h = bs.texture_size(scr)
+    cv:stretch(scr, 0, 0, w, h, 0, 0, kos.W, kos.H, false)
     draw_buttons()
     return cv
   end

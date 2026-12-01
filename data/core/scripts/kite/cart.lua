@@ -68,9 +68,14 @@ end
 -- code: source text, or for Blocks carts also the program table itself (so errors point at its blocks).
 function cart.boot(m, c, code)
   m:reset()
+  m:model(cart.model(c))
   if c.sheet then c.sprites = bs.png_encode(c.sheet) end -- edits from the sprite editor
   if c.sprites then m:sprites(c.sprites) end
   m:json("_cart", json.encode(c.info))
+  m:json("LANG", json.encode(i18n.lang()))
+  m:json("GORE", require("settings").get("gore") and "true" or "false")
+  local saved = c.id and bs.user_read(cart.save_path(c))
+  if saved and pcall(json.decode, saved) then m:json("_save", saved) end
   m:json("_levels", next(c.levels) and json.encode(c.levels) or "{}")
   local kit = bs.read("kite/kit.py")
   if kit and not m:load("python", kit, true) then
@@ -101,6 +106,18 @@ function cart.boot(m, c, code)
     return false, err, line
   end
   return true
+end
+
+-- 32 for carts that ask for the KITE-32 ("machine": "kite32" in cart.json), else 16.
+function cart.model(c) return c.info.machine == "kite32" and 32 or 16 end
+
+-- Where a cart's own save data (save()/load()) lives in the player's files.
+function cart.save_path(c) return "saves/" .. c.id:gsub("^my_", "") .. ".json" end
+
+-- After a frame: keep what the cart saved. Returns true when something was written.
+function cart.persist(m, c)
+  if not m:save_dirty() or not c.id then return false end
+  return bs.user_write(cart.save_path(c), json.encode(m:global("_save") or {}))
 end
 
 -- Save every file of the cart into the player's folder (samples become "my_<name>").

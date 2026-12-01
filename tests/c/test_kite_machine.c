@@ -138,7 +138,7 @@ UTEST(machine, drawing_natives) {
     ASSERT_EQ(0, kite_machine_set_sprites(m, bs_vfs_read("carts/pixel_garden/sprites.png", &n), n));
     ASSERT_TRUE(run_frames(m, "spr(9, 0, 0, True)\nspr(-1, 0, 0)\nspr(500, 0, 0)\n", 1) == NULL);
     /* argument errors */
-    const char *errs[] = {"cls('x')", "pset(1)", "text()", "spr()", "peek(-1)", "poke(70000, 1)", "defined(5)", "btn()"};
+    const char *errs[] = {"cls('x')", "pset(1)", "text()", "spr()", "peek(-1)", "poke(140000, 1)", "defined(5)", "btn()"};
     for (size_t i = 0; i < sizeof errs / sizeof *errs; i++) {
         kite_machine_reset(m);
         ASSERT_TRUE(run_frames(m, errs[i], 1) != NULL);
