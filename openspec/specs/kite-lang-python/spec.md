@@ -23,3 +23,10 @@ Compile and runtime errors SHALL name the line and explain the problem in plain 
 #### Scenario: Unsupported feature
 - **WHEN** a program uses `class`
 - **THEN** the error says that `class` is not supported in KITE Python yet
+
+### Requirement: Conditional expressions
+`a if c else b` SHALL evaluate only the chosen side.
+
+#### Scenario: The other side is not run
+- **WHEN** a program evaluates `1 if True else boom()`
+- **THEN** boom is never called
