@@ -96,6 +96,10 @@ if(BS_TESTS)
   add_test(NAME example_mod COMMAND bytestorm --headless --data ${CMAKE_CURRENT_SOURCE_DIR}/data
            --mods ${CMAKE_CURRENT_SOURCE_DIR}/docs/example-mods --test ${CMAKE_CURRENT_SOURCE_DIR}/tests/mod
            --save-dir ${CMAKE_BINARY_DIR}/mod_saves --lua-coverage ${CMAKE_BINARY_DIR}/example_mod.info)
+  # The genre games, each played through by a bot (slow, so in their own test)
+  add_test(NAME genre_games COMMAND bytestorm --headless --data ${CMAKE_CURRENT_SOURCE_DIR}/data
+           --test ${CMAKE_CURRENT_SOURCE_DIR}/tests/genres
+           --save-dir ${CMAKE_BINARY_DIR}/genre_saves --lua-coverage ${CMAKE_BINARY_DIR}/genre_games.info)
   # Every gallery cart must install and run in the real game.
   add_test(NAME gallery_setup COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/gallery
            -DDST=${CMAKE_BINARY_DIR}/gallery_saves -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/gallery_setup.cmake)

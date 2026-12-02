@@ -35,6 +35,18 @@ describe("genre games", function()
     expect(m:global("_save").best > 0).to_be(true)
   end)
 
+  it("Thistledown Farm: a week of tilling, planting, watering, harvesting and shipping", function()
+    local bot = require("bot_farm")
+    local st0 = bot.new()
+    local m = play("thistledown_farm", { new = function() local s = bot.new(); s.until_day = 8; return s end,
+                                         buttons = bot.buttons, done = bot.done }, 30000)
+    local farm = m:global("farm")
+    expect(farm.day >= 8).to_be(true)
+    expect(farm.earned > 0).to_be(true)
+    expect(m:global("_save").farm.day).to_be(farm.day)  -- saved every night
+    expect(st0.toggle).to_be(false)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

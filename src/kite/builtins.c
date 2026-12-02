@@ -198,11 +198,12 @@ static int m_sqrt_guard(kvm *vm, kv *a, int n, kv *ret, void *ud) {
 
 /* ---- methods ---- */
 enum { M_APPEND, M_POP, M_INSERT, M_REMOVE, M_INDEX, M_GET, M_KEYS, M_VALUES, M_ITEMS, M_UPPER, M_LOWER,
-       M_JOIN, M_SPLIT, M_STARTSWITH, M_COUNT };
+       M_JOIN, M_SPLIT, M_STARTSWITH, M_DPOP, M_COUNT };
 static const struct { const char *name; int type; } methods[M_COUNT] = {
     {"append", KT_LIST}, {"pop", KT_LIST}, {"insert", KT_LIST}, {"remove", KT_LIST}, {"index", KT_LIST},
     {"get", KT_DICT}, {"keys", KT_DICT}, {"values", KT_DICT}, {"items", KT_DICT},
-    {"upper", KT_STR}, {"lower", KT_STR}, {"join", KT_STR}, {"split", KT_STR}, {"startswith", KT_STR}};
+    {"upper", KT_STR}, {"lower", KT_STR}, {"join", KT_STR}, {"split", KT_STR}, {"startswith", KT_STR},
+    {"pop", KT_DICT}};
 
 int kbuiltin_method(kvm *vm, kv self, const char *name) {
     for (int i = 0; i < M_COUNT; i++)
@@ -251,6 +252,19 @@ int kbuiltin_call_method(kvm *vm, kv self, int m, kv *a, int n, kv *ret) {
         if (m == M_INDEX) { *ret = kv_int(i); return 0; }
         SDL_memmove(&l->a[i], &l->a[i + 1], sizeof(kv) * (size_t)(l->len - i - 1));
         l->len--;
+        return 0;
+    }
+    case M_DPOP: { /* d.pop(key[, default]) */
+        NARGS(1, 2, "pop");
+        kv *v = kdict_get(KDICT(self), a[0]);
+        if (!v) {
+            if (n > 1) { *ret = a[1]; return 0; }
+            char k[64] = "";
+            kv_format(a[0], k, sizeof k, 1);
+            return kvm_error(vm, "The key %s is not in the dictionary", k);
+        }
+        *ret = *v;
+        kdict_del(KDICT(self), a[0]);
         return 0;
     }
     case M_GET: {
