@@ -30,3 +30,5 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `rust_street` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/rust_street.lua`) |
 | `brightmoor` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/brightmoor.lua`) |
 | `deepdelve` | `cart.json`, `main.hs`, `sprites.png` (from `scripts/tools/art/deepdelve.lua`) |
+| `hollow_lantern` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/hollow_lantern.lua`) |
+| `wrenhaven_letters` | `cart.json`, `main.blocks`, `sprites.png` (from `scripts/tools/art/wrenhaven_letters.lua`) |
