@@ -281,7 +281,7 @@ roll n g@(Game _ _ _ _ _ _ seed _ _ _ _ _ _ _ _) = (r, withSeed s g)
   where (r, s) = rand seed n
 
 hurtHero :: Int -> Game -> Game
-hurtHero dmg g = withHero (Hero x y (hp - dmg) mhp mi w a f gold inv c k sc) (addFx (Fx x y (negate dmg) 30) g)
+hurtHero dmg g = withHero (Hero x y (hp - dmg) mhp mi w a f gold inv c k sc) (addFx (Fx 0 0 99 10) (addFx (Fx x y (negate dmg) 30) g))
   where Hero x y hp mhp mi w a f gold inv c k sc = heroOf g
 
 -- ---------------- starting ----------------
@@ -638,22 +638,26 @@ camera (Hero x y _ _ _ _ _ _ _ _ _ _ _) = (clamp 0 (mapW - viewW) (x - viewW `di
 
 world :: Game -> [Shape]
 world (Game _ _ lv@(Level m seen v) h@(Hero hx hy _ _ _ _ _ _ _ _ _ _ _) ms is _ _ _ t fx lore _ _ _) =
-  tiles ++ itemShapes ++ monShapes ++ [Sprite 8 ((hx - cx) * 16) ((hy - cy) * 16)] ++ concatMap fxShape fx
+  tiles ++ itemShapes ++ monShapes ++ [Sprite 8 (px hx) (py hy)] ++ concatMap fxShape fx
   where
     (cx, cy) = camera h
-    tiles = [ Sprite (tileSprite (m ! i) (v ! i)) (sx * 16) (sy * 16)
+    shaking = any (\(Fx _ _ s _) -> s == 99) fx -- you were hurt: the view shakes a little
+    ox = if shaking then [-2, 2, -1, 1] !! (t `mod` 4) else 0
+    px x = (x - cx) * 16 + ox
+    py y = (y - cy) * 16
+    tiles = [ Sprite (tileSprite (m ! i) (v ! i)) (sx * 16 + ox) (sy * 16)
             | sy <- [0 .. viewH - 1], sx <- [0 .. viewW - 1], let i = idx (cx + sx) (cy + sy), seen ! i ]
-    itemShapes = [ Sprite (itemSprite lore k) ((x - cx) * 16) ((y - cy) * 16) | Item k x y <- is, v ! idx x y, onView x y ]
-    monShapes = concat [ [Sprite (9 + k) ((x - cx) * 16) ((y - cy) * 16)]
-                         ++ (if hp < monHp k then [Box ((x - cx) * 16 + 2) ((y - cy) * 16) (hp * 12 `div` monHp k) 2 8] else [])
+    itemShapes = [ Sprite (itemSprite lore k) (px x) (py y) | Item k x y <- is, v ! idx x y, onView x y ]
+    monShapes = concat [ [Sprite (9 + k) (px x) (py y)]
+                         ++ (if hp < monHp k then [Box (px x + 2) (py y) (hp * 12 `div` monHp k) 2 8] else [])
                        | Mon k x y hp _ _ <- ms, v ! idx x y, onView x y ]
     onView x y = x >= cx && y >= cy && x < cx + viewW && y < cy + viewH
     fxShape (Fx x y s f)
-      | not (onView x y) = []
-      | s < 0 = [Text (show (negate s)) ((x - cx) * 16 + 5) ((y - cy) * 16 - 4 - (30 - f) `div` 3) 10]
-      | s == 32 = [Gore 32 ((x - cx) * 16) ((y - cy) * 16)]
-      | s == 36 = if v ! idx x y then [Sprite 36 ((x - cx) * 16) ((y - cy) * 16)] else []
-      | otherwise = [Sprite s ((x - cx) * 16) ((y - cy) * 16)]
+      | s == 99 || not (onView x y) = []
+      | s < 0 = [Text (show (negate s)) (px x + 5) (py y - 4 - (30 - f) `div` 3) 10]
+      | s == 32 = [Gore 32 (px x) (py y)]
+      | s == 36 = if v ! idx x y then [Sprite 36 (px x) (py y)] else []
+      | otherwise = [Sprite s (px x) (py y)]
 
 tileSprite :: Char -> Bool -> Int
 tileSprite c lit = base + (if lit then 0 else 4)
@@ -702,6 +706,7 @@ title (Game _ _ _ _ _ _ _ _ _ t _ _ best _ _) =
   [ Fill 0 ] ++ torches ++
   [ Sprite 8 152 34, Label "title" "" 124 60 9, Label "tagline" "" 20 80 7
   , Label "keys1" "" 20 104 13, Label "keys2" "" 20 114 13
-  , Label "best" (" " ++ show (best `div` 10000) ++ "   " ) 20 140 6, Label "best_score" (" " ++ show (best `mod` 10000)) 160 140 6 ]
+  , if best >= 60000 then Label "best_won" "" 20 140 10 else Label "best" (" " ++ show (best `div` 10000)) 20 140 6
+  , Label "best_score" (" " ++ show (best `mod` 10000)) 160 140 6 ]
   ++ (if (t `div` 30) `mod` 2 == 0 then [Label "press" "" 124 160 10] else [])
   where torches = [Sprite 1 (x * 16) 0 | x <- [0 .. 19]] ++ [Sprite (37 + (t `div` 8) `mod` 2) (x * 16) 16 | x <- [2, 17]]

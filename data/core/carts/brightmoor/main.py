@@ -50,6 +50,7 @@ VALUE_COL = [53, 54, 9, 10, 26, 11]
 ZONE_COL = [0, 0, 11, 12, 10]
 POL_COL = [0, 22, 5, 4, 20, 2]
 SPEED_TEXT = ["||", ">", ">>", ">>>"]
+CAR_COL = [8, 12, 10, 7]
 
 
 def idx(x, y):
@@ -499,7 +500,7 @@ def end_month():
         fanfare()
     if pop > load("best", 0):
         save("best", pop)
-    floaters.append([140, 2, ("+" if net >= 0 else "") + str(net), 11 if net >= 0 else 8, 60])
+    floaters.append([3, MAP_Y + 1, ("+" if net >= 0 else "") + str(net), 11 if net >= 0 else 8, 60])
     if money < 0:
         debt += 1
         say("in_debt", " " + str(6 - debt))
@@ -910,7 +911,10 @@ def draw_map():
                     spr(2, sx, sy)
             k = kind[i]
             if k == ROAD:
-                spr(road_sprite(wx, wy), sx, sy)
+                r = road_sprite(wx, wy)
+                spr(r, sx, sy)
+                if (wx * 7 + wy * 13) % 100 < traffic:   # more traffic, more cars
+                    drive(r, sx, sy, wx * 5 + wy * 3)
             elif k >= RES and k <= IND:
                 spr(8 + (k - 2) * 4 + lvl[i], sx, sy)
                 if lvl[i] > 0 and pwr[i] == 0 and blink:
@@ -935,6 +939,16 @@ def draw_map():
     if tool >= PLANT and tool != LINE and RADIUS[tool] > 0:
         r = RADIUS[tool] * T
         circ(ox + (cur_x - cam_x) * T + 8, oy + (cur_y - cam_y) * T + 8, r, 13)
+
+
+def drive(r, sx, sy, seed):
+    # a little car going along the road (horizontal roads: across, vertical: down)
+    p = (tick // 2 + seed * 3) % 16
+    col = CAR_COL[seed % 4]
+    if r == 5:
+        rectfill(sx + 4, sy + p, 3, 4, col)
+    else:
+        rectfill(sx + p, sy + 4, 4, 3, col)
 
 
 def draw_overlay(ox, oy):
@@ -1048,14 +1062,14 @@ def draw_budget():
     text(tr("net") + " " + money_text(net), 24, 84, 11 if net >= 0 else 8)
     text(tr("jobs") + " " + str(cjobs + ijobs), 168, 60, 7)
     text(tr("traffic") + " " + str(traffic) + "%", 168, 72, 7)
+    text(tr("ov_pollution") + " " + str(polluted), 168, 96, 7)
     text(tr("happy") + " " + str(happy) + "%", 168, 84, 7)
-    text(tr("demand") + "  R " + str(dem[0]) + "  C " + str(dem[1]) + "  I " + str(dem[2]), 24, 100, 6)
-    names = ["village", "town", "city"]
-    text(tr("rank") + " " + tr(names[tier]), 24, 114, 10)
+    text(tr("demand") + "  R " + str(dem[0]) + "  C " + str(dem[1]) + "  I " + str(dem[2]), 24, 108, 6)
+    text(tr("rank" + str(tier)), 24, 120, 10)
     nxt = TOWN if tier == 0 else (CITY if tier == 1 else WIN_POP)
-    text(tr("next") + " " + str(nxt) + " " + tr("citizens"), 24, 126, 6)
+    text(tr("next") + " " + str(nxt) + " " + tr("citizens"), 24, 132, 6)
     if power_short:
-        text(tr("power_short"), 24, 140, 8)
+        text(tr("power_short"), 24, 144, 8)
     text(tr("budget_keys"), 24, 154, 13)
 
 

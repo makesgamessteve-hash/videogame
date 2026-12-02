@@ -164,7 +164,7 @@ static void show(kvm *vm, kv v, char *buf, size_t size, int prec) {
         klist *l = KLIST(v);
         if (!l->len || l->a[0].t != KT_INT) break;
         if (l->a[0].u.i == -4) { /* an array, as GHC shows it: array (lo,hi) [(lo,x),...] */
-            SDL_snprintf(tmp, sizeof tmp, "array (%lld,%lld) [", (long long)l->a[1].u.i, (long long)l->a[2].u.i);
+            SDL_snprintf(tmp, sizeof tmp, "%sarray (%lld,%lld) [", prec > 10 ? "(" : "", (long long)l->a[1].u.i, (long long)l->a[2].u.i);
             put(buf, size, tmp);
             for (int i = 3; i < l->len; i++) {
                 SDL_snprintf(tmp, sizeof tmp, "%s(%lld,", i > 3 ? "," : "", (long long)(l->a[1].u.i + i - 3));
@@ -172,7 +172,7 @@ static void show(kvm *vm, kv v, char *buf, size_t size, int prec) {
                 show(vm, l->a[i], buf, size, 0);
                 put(buf, size, ")");
             }
-            put(buf, size, "]");
+            put(buf, size, prec > 10 ? "])" : "]");
             return;
         }
         if (l->a[0].u.i < 0) { /* tuple */

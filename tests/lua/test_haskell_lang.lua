@@ -205,7 +205,7 @@ results =
   [ show (sum [1 .. 5000 :: Int], length (replicate 3000 'x'), foldl (+) 0 [1 .. 4000 :: Int])
   , show (elem 2999 [1 .. 3000 :: Int], any (> 2999) [1 .. 3000 :: Int], all (< 3001) [1 .. 3000 :: Int], or (map (== 0) [1 .. 3000 :: Int]))
   , show (grid ! 1, grid ! 5, bounds grid, elems (grid // [(2, 'I'), (5, '?')]), elems grid)
-  , show (listArray (0, 2) [[1], [], [2, 3]] :: Array Int [Int])
+  , show (listArray (0, 2) [[1], [], [2, 3]] :: Array Int [Int], bounds (listArray (1, 0) [] :: Array Int Int), Just grid)
   , show (sum (elems (foldl (\a i -> a // [(i `mod` 10, a ! (i `mod` 10) + i)]) (listArray (0, 9) (replicate 10 0)) [1 .. 2000 :: Int])))
   ]
 ]==])
@@ -218,7 +218,7 @@ results =
 (12502500,3000,8002000)
 (True,True,True,False)
 ('k','!',(1,5),"kIte?","kite!")
-array (0,2) [(0,[1]),(1,[]),(2,[2,3])]
+(array (0,2) [(0,[1]),(1,[]),(2,[2,3])],(1,0),Just (array (1,5) [(1,'k'),(2,'i'),(3,'t'),(4,'e'),(5,'!')]))
 2001000
 ]])
     errors({
