@@ -65,4 +65,26 @@ describe("Wrenhaven Letters", function()
     expect(m:global("_save").chap).to_be(1)
     expect(m:global("_save").pc).to_be(0)
   end)
+
+  it("is a Blocks program the editor opens, shows and turns into Python", function()
+    local c = assert(cart.read("wrenhaven_letters", "sample"))
+    expect(c.lang).to_be("blocks")
+    local e = require("kite.blocks.editor").new(c.code, c.info)
+    e:draw(bs.texture_new(480, 270))
+    e:toggle_python()
+    expect(e.compile_error).to_be(nil)
+    expect(e.compiled.code:find('sc_s.append("p1")', 1, true) ~= nil).to_be(true)
+    e:draw(bs.texture_new(480, 270))
+  end)
+
+  it("keeps every line short and in both languages", function()
+    local info = require("lib.json").decode(bs.read("carts/wrenhaven_letters/cart.json"))
+    local n = 0
+    for k, v in pairs(info.strings.en) do
+      expect(info.strings.de[k] ~= nil).to_be(true, k)
+      expect(utf8.len(v) <= 37 and utf8.len(info.strings.de[k]) <= 37).to_be(true, k)
+      n = n + 1
+    end
+    expect(n > 600).to_be(true)
+  end)
 end)
