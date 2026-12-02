@@ -19,3 +19,10 @@ The KITE OS SHALL show the instruction listing of the current program, with labe
 #### Scenario: Python listing
 - **WHEN** the player opens the assembly view of a Python cart
 - **THEN** each function is listed with its instructions and the Python line each one came from
+
+### Requirement: Eight arguments for SYS and CALL
+SYS and CALL SHALL pass up to 8 values, and no operand SHALL be silently dropped.
+
+#### Scenario: sspr from assembler
+- **WHEN** an assembler program calls SYS sspr with 8 values
+- **THEN** sspr receives all 8
