@@ -22,9 +22,18 @@ seq :: a -> b -> b
 not :: Bool -> Bool
 (&&), (||) :: Bool -> Bool -> Bool
 
+-- Data.Array with Int indices (import Data.Array): listArray (lo, hi) xs, a ! i, a // [(i, x)], bounds, elems.
+-- Looking up takes one step, however big the array is. Unlike GHC, // computes the new values right away.
+data Array i e = KiteArray
+listArray :: (Int, Int) -> [e] -> Array Int e
+(!) :: Array Int e -> Int -> e
+(//) :: Array Int e -> [(Int, e)] -> Array Int e
+bounds :: Array Int e -> (Int, Int)
+elems :: Array Int e -> [e]
+
 infixr 9 .
 infixr 0 $
-infixl 9 !!
+infixl 9 !!, !, //
 infixr 5 ++
 
 data Maybe a = Nothing | Just a

@@ -128,6 +128,25 @@ view (World n) =
   where r = n `mod` 20
 ```
 
+## Arrays
+
+A list is slow to look into far down. An array (import Data.Array) finds any element at once: listArray makes one, a ! i reads place i, a // [(i, x)] makes a copy with new places, and bounds and elems tell what is inside.
+
+```haskell
+import Kite
+import Data.Array
+
+room :: Array Int Char
+room =
+  listArray (0, 4) "#...#"
+
+opened :: Array Int Char
+opened = room // [(0, '.')]
+
+look :: Int -> Char
+look i = opened ! i
+```
+
 ## What KITE Haskell leaves out
 
-Your own type classes, do and IO, records with { } and modules other than Kite. Games here are pure functions, so you won't miss them.
+Your own type classes, do and IO, records with { } and modules other than Kite and Data.Array. Games here are pure functions, so you won't miss them.

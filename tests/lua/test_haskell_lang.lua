@@ -193,6 +193,53 @@ defeat _ = [AddScore 100]
     expect((m:status())).to_be("running")
   end)
 
+  it("runs long loops in constant space and has Data.Array (same output as GHC)", function()
+    local m, ok, err = boot([==[
+import Kite
+import Data.Array
+grid :: Array Int Char
+grid = listArray (1, 5) "kite!"
+
+results :: [String]
+results =
+  [ show (sum [1 .. 5000 :: Int], length (replicate 3000 'x'), foldl (+) 0 [1 .. 4000 :: Int])
+  , show (grid ! 1, grid ! 5, bounds grid, elems (grid // [(2, 'I'), (5, '?')]), elems grid)
+  , show (listArray (0, 2) [[1], [], [2, 3]] :: Array Int [Int])
+  , show (sum (elems (foldl (\a i -> a // [(i `mod` 10, a ! (i `mod` 10) + i)]) (listArray (0, 9) (replicate 10 0)) [1 .. 2000 :: Int])))
+  ]
+]==])
+    expect(ok and true or err).to_be(true)
+    m:budget(10000000) -- well past the 200 calls deep a non-tail loop could go
+    m:frame({})
+    m:load("python", "out = []\nfor s in _hlist(hs_results):\n    out.append(_hstr(s))\nres = '\\n'.join(out) + '\\n'\n")
+    m:frame({})
+    expect(m:global("res")).to_be([[
+(12502500,3000,8002000)
+('k','!',(1,5),"kIte?","kite!")
+array (0,2) [(0,[1]),(1,[]),(2,[2,3])]
+2001000
+]])
+    errors({
+      { "import Data.Array\nmain = listArray (0, 3) [1, 2] ! 0", "needs 4 elements but got 2" },
+      { "import Data.Array\nmain = listArray (0, 1) [1, 2] ! 2", "outside 0..1" },
+      { "import Data.Array\nmain = elems (listArray (0, 1) [1, 2] // [(-1, 0)])", "outside 0..1" },
+      { "import Data.Array\nmain = listArray (0, 1) \"ab\" ! True", "expected" },
+    })
+    for _, case in ipairs({ { "_hindex(1, 2)", "! needs an array" }, { "_hbounds()", "bounds needs 1 arguments" },
+                            { "_hlistarray(1)", "listArray needs 2 arguments" }, { "_hlistarray(1, None)", "(first, last)" },
+                            { "_hlistarray(_hforce(hs_bad), None)", "whole numbers" }, { "_hlistarray(_hforce(hs_huge), None)", "too big" },
+                            { "_hupdate(_hforce(hs_grid), _hl([1]))", "(place, value)" } }) do
+      local m2 = boot("import Data.Array\ngrid :: Array Int Int\ngrid = listArray (0, 0) [0]\nbad :: (Double, Int)\nbad = (1.5, 2)\n" ..
+                      "huge :: (Int, Int)\nhuge = (0, 9999999)\n")
+      m2:frame({})
+      m2:load("python", "x = " .. case[1] .. "\n")
+      m2:frame({})
+      local st, e = m2:status()
+      expect(st).to_be("error")
+      expect(tostring(e):find(case[2], 1, true) ~= nil).to_be(true, e)
+    end
+  end)
+
   it("builds and partly applies wide constructors and functions", function()
     local m, ok, err = boot([[
 import Kite
@@ -218,7 +265,7 @@ main = sum (map sumW (map (W 1 2 3 4 5 6 7 8 9 10 11 12) [13])) + sum (map (f 1 
       { "x = 'ab'", "exactly one letter" },
       { "x = 'a", "closing '" },
       { "x = 1 $% 2", "I don't know '$%'" },
-      { "import Data.List", "Only 'import Kite'" },
+      { "import Data.List", "Only 'import Kite' and 'import Data.Array'" },
       { "class Foo a where", "not supported" },
       { "main = do\n  x", "do is not supported" },
       { "data T = T { a :: Int }", "Record syntax" },

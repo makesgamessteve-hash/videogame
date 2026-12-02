@@ -128,6 +128,25 @@ view (World n) =
   where r = n `mod` 20
 ```
 
+## Arrays
+
+In einer Liste weit hinten nachzusehen dauert. Ein Array (import Data.Array) findet jedes Element sofort: listArray baut eins, a ! i liest Platz i, a // [(i, x)] macht eine Kopie mit neuen Plätzen, und bounds und elems sagen, was drin ist.
+
+```haskell
+import Kite
+import Data.Array
+
+room :: Array Int Char
+room =
+  listArray (0, 4) "#...#"
+
+opened :: Array Int Char
+opened = room // [(0, '.')]
+
+look :: Int -> Char
+look i = opened ! i
+```
+
 ## Was KITE Haskell weglässt
 
-Eigene Typklassen, do und IO, Records mit { } und andere Module als Kite. Spiele sind hier reine Funktionen, also wirst du sie nicht vermissen.
+Eigene Typklassen, do und IO, Records mit { } und andere Module als Kite und Data.Array. Spiele sind hier reine Funktionen, also wirst du sie nicht vermissen.
