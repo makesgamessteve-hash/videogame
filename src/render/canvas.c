@@ -2,9 +2,16 @@
 #include "core/utf8.h"
 #include <stdlib.h>
 
+/* pixels x0..x1-1 of row y, already clipped: a row at a time is much faster than pixel by pixel */
+static void fill_row(bs_texture *t, int x0, int x1, int y, unsigned c) {
+    unsigned char *p = &t->pixels[((size_t)y * (size_t)t->w + (size_t)x0) * 4];
+    unsigned char r = (unsigned char)(c >> 24), g = (unsigned char)(c >> 16), b = (unsigned char)(c >> 8), a = (unsigned char)c;
+    for (int i = x0; i < x1; i++, p += 4) { p[0] = r; p[1] = g; p[2] = b; p[3] = a; }
+    t->dirty = 1;
+}
+
 void bs_canvas_clear(bs_texture *t, unsigned c) {
-    for (int y = 0; y < t->h; y++)
-        for (int x = 0; x < t->w; x++) bs_texture_set(t, x, y, c);
+    for (int y = 0; y < t->h; y++) fill_row(t, 0, t->w, y, c);
 }
 
 void bs_canvas_pset(bs_texture *t, int x, int y, unsigned c) {
@@ -23,9 +30,10 @@ void bs_canvas_line(bs_texture *t, int x0, int y0, int x1, int y1, unsigned c) {
 }
 
 void bs_canvas_fill(bs_texture *t, int x, int y, int w, int h, unsigned c) {
+    if (!(c & 0xFF)) return;
     int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y, x1 = x + w > t->w ? t->w : x + w, y1 = y + h > t->h ? t->h : y + h;
-    for (int j = y0; j < y1; j++)
-        for (int i = x0; i < x1; i++) bs_canvas_pset(t, i, j, c);
+    if (x1 <= x0) return;
+    for (int j = y0; j < y1; j++) fill_row(t, x0, x1, j, c);
 }
 
 void bs_canvas_rect(bs_texture *t, int x, int y, int w, int h, unsigned c) {

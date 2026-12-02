@@ -271,7 +271,8 @@ for did, sp, ps in DIALOGUE:
     count.append(len(ps))
     whom.append(sp)
     for i, (e, d) in enumerate(ps):
-        key = f"{did.lower()}{i + 1}"
+        key = f"p_{did.lower()}{i + 1}"
+        assert key not in en, f"{key} is used twice"
         en[key], de[key] = wrap(e), wrap(d)
         pages.append(key)
 

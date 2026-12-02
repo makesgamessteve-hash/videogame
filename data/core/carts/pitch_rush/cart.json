@@ -1,0 +1,780 @@
+{
+  "title": "Pitch Rush",
+  "author": "Byte Storm team",
+  "language": "c",
+  "code": "main.c",
+  "machine": "kite32",
+  "genre": "sports",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "title": "PITCH RUSH",
+      "tagline": "Five a side. One cup.",
+      "choose": "Choose your team",
+      "cups": "Cups won:",
+      "bestround": "Best run:",
+      "won": "Cup winners",
+      "keys1": "A pass/tackle B shoot C sprint",
+      "press": "Press A",
+      "cup": "THE CUP",
+      "next": "Next:",
+      "vs": "against",
+      "r0": "Quarter-final",
+      "r1": "Semi-final",
+      "r2": "Final",
+      "kickoff": "KICK-OFF",
+      "goal": "GOAL!",
+      "scored_you": "What a strike!",
+      "scored_them": "They score...",
+      "replay": "REPLAY",
+      "skip": "A: skip",
+      "halftime": "HALF TIME",
+      "fulltime": "FULL TIME",
+      "paused": "PAUSED",
+      "pens": "Penalties",
+      "pk_shoot": "Up/Down: aim   B: shoot",
+      "pk_save": "Up/Down: dive before the kick",
+      "pk_goal": "Scored!",
+      "pk_saved": "Saved!",
+      "pk_miss": "Missed!",
+      "s0": "Speed",
+      "s1": "Shooting",
+      "s2": "Passing",
+      "s3": "Tackling",
+      "s4": "Keeper",
+      "win": "You go through!",
+      "lose": "Knocked out.",
+      "champions": "CUP WINNERS!",
+      "out": "Out of the cup in the",
+      "t0": "Riverside Rockets",
+      "t1": "Northgate Foxes",
+      "t2": "Ironbridge Owls",
+      "t3": "Harbour Hawks",
+      "t4": "Meadow Lions",
+      "t5": "Volt City",
+      "t6": "Granite Bears",
+      "t7": "Dynamo Stars",
+      "a0": "RIV",
+      "a1": "NOR",
+      "a2": "IRO",
+      "a3": "HAR",
+      "a4": "MEA",
+      "a5": "VOL",
+      "a6": "GRA",
+      "a7": "DYN"
+    },
+    "de": {
+      "title": "PITCH RUSH",
+      "tagline": "Fünf gegen fünf. Ein Pokal.",
+      "choose": "Wähle dein Team",
+      "cups": "Pokale:",
+      "bestround": "Bestes Ergebnis:",
+      "won": "Pokalsieger",
+      "keys1": "A Pass/Grätsche B Schuss C Sprint",
+      "press": "A drücken",
+      "cup": "DER POKAL",
+      "next": "Als Nächstes:",
+      "vs": "gegen",
+      "r0": "Viertelfinale",
+      "r1": "Halbfinale",
+      "r2": "Finale",
+      "kickoff": "ANSTOSS",
+      "goal": "TOR!",
+      "scored_you": "Was für ein Schuss!",
+      "scored_them": "Gegentor ...",
+      "replay": "WIEDERHOLUNG",
+      "skip": "A: weiter",
+      "halftime": "HALBZEIT",
+      "fulltime": "ABPFIFF",
+      "paused": "PAUSE",
+      "pens": "Elfmeter",
+      "pk_shoot": "Hoch/Runter: zielen   B: schießen",
+      "pk_save": "Hoch/Runter: vor dem Schuss hechten",
+      "pk_goal": "Drin!",
+      "pk_saved": "Gehalten!",
+      "pk_miss": "Daneben!",
+      "s0": "Tempo",
+      "s1": "Schuss",
+      "s2": "Passen",
+      "s3": "Zweikampf",
+      "s4": "Torwart",
+      "win": "Du bist weiter!",
+      "lose": "Ausgeschieden.",
+      "champions": "POKALSIEGER!",
+      "out": "Raus aus dem Pokal im",
+      "t0": "Riverside Raketen",
+      "t1": "Northgate Füchse",
+      "t2": "Ironbridge Eulen",
+      "t3": "Hafen-Falken",
+      "t4": "Wiesen-Löwen",
+      "t5": "Volt City",
+      "t6": "Granit-Bären",
+      "t7": "Dynamo Sterne",
+      "a0": "RIV",
+      "a1": "NOR",
+      "a2": "IRO",
+      "a3": "HAF",
+      "a4": "WIE",
+      "a5": "VOL",
+      "a6": "GRA",
+      "a7": "DYN"
+    }
+  },
+  "songs": {
+    "title": {
+      "bpm": 128,
+      "steps": 128,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              72,
+              2
+            ],
+            [
+              2,
+              72,
+              2
+            ],
+            [
+              4,
+              76,
+              2
+            ],
+            [
+              6,
+              79,
+              4
+            ],
+            [
+              10,
+              76,
+              2
+            ],
+            [
+              12,
+              79,
+              2
+            ],
+            [
+              14,
+              81,
+              4
+            ],
+            [
+              18,
+              79,
+              4
+            ],
+            [
+              22,
+              77,
+              2
+            ],
+            [
+              24,
+              76,
+              2
+            ],
+            [
+              26,
+              74,
+              4
+            ],
+            [
+              30,
+              76,
+              2
+            ],
+            [
+              32,
+              77,
+              2
+            ],
+            [
+              34,
+              79,
+              8
+            ],
+            [
+              42,
+              72,
+              2
+            ],
+            [
+              44,
+              72,
+              2
+            ],
+            [
+              46,
+              76,
+              2
+            ],
+            [
+              48,
+              79,
+              4
+            ],
+            [
+              52,
+              76,
+              2
+            ],
+            [
+              54,
+              79,
+              2
+            ],
+            [
+              56,
+              84,
+              4
+            ],
+            [
+              60,
+              83,
+              4
+            ],
+            [
+              64,
+              81,
+              2
+            ],
+            [
+              66,
+              79,
+              2
+            ],
+            [
+              68,
+              77,
+              2
+            ],
+            [
+              70,
+              74,
+              2
+            ],
+            [
+              72,
+              72,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              48,
+              4
+            ],
+            [
+              4,
+              48,
+              4
+            ],
+            [
+              8,
+              52,
+              4
+            ],
+            [
+              12,
+              55,
+              4
+            ],
+            [
+              16,
+              53,
+              4
+            ],
+            [
+              20,
+              53,
+              4
+            ],
+            [
+              24,
+              55,
+              4
+            ],
+            [
+              28,
+              55,
+              4
+            ],
+            [
+              32,
+              48,
+              4
+            ],
+            [
+              36,
+              48,
+              4
+            ],
+            [
+              40,
+              52,
+              4
+            ],
+            [
+              44,
+              55,
+              4
+            ],
+            [
+              48,
+              53,
+              4
+            ],
+            [
+              52,
+              53,
+              4
+            ],
+            [
+              56,
+              55,
+              4
+            ],
+            [
+              60,
+              55,
+              4
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              4
+            ],
+            [
+              4,
+              62,
+              4
+            ],
+            [
+              8,
+              36,
+              2
+            ],
+            [
+              10,
+              36,
+              2
+            ],
+            [
+              12,
+              62,
+              4
+            ],
+            [
+              16,
+              36,
+              4
+            ],
+            [
+              20,
+              62,
+              4
+            ],
+            [
+              24,
+              36,
+              2
+            ],
+            [
+              26,
+              36,
+              2
+            ],
+            [
+              28,
+              62,
+              4
+            ],
+            [
+              32,
+              36,
+              4
+            ],
+            [
+              36,
+              62,
+              4
+            ],
+            [
+              40,
+              36,
+              2
+            ],
+            [
+              42,
+              36,
+              2
+            ],
+            [
+              44,
+              62,
+              4
+            ],
+            [
+              48,
+              36,
+              4
+            ],
+            [
+              52,
+              62,
+              4
+            ],
+            [
+              56,
+              36,
+              2
+            ],
+            [
+              58,
+              36,
+              2
+            ],
+            [
+              60,
+              62,
+              4
+            ],
+            [
+              64,
+              36,
+              4
+            ],
+            [
+              68,
+              62,
+              4
+            ],
+            [
+              72,
+              36,
+              2
+            ],
+            [
+              74,
+              36,
+              2
+            ],
+            [
+              76,
+              62,
+              4
+            ],
+            [
+              80,
+              36,
+              4
+            ],
+            [
+              84,
+              62,
+              4
+            ],
+            [
+              88,
+              36,
+              2
+            ],
+            [
+              90,
+              36,
+              2
+            ],
+            [
+              92,
+              62,
+              4
+            ],
+            [
+              96,
+              36,
+              4
+            ],
+            [
+              100,
+              62,
+              4
+            ],
+            [
+              104,
+              36,
+              2
+            ],
+            [
+              106,
+              36,
+              2
+            ],
+            [
+              108,
+              62,
+              4
+            ],
+            [
+              112,
+              36,
+              4
+            ],
+            [
+              116,
+              62,
+              4
+            ],
+            [
+              120,
+              36,
+              2
+            ],
+            [
+              122,
+              36,
+              2
+            ],
+            [
+              124,
+              62,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    "crowd": {
+      "bpm": 110,
+      "steps": 72,
+      "tracks": [
+        {
+          "instrument": "chant",
+          "notes": [
+            [
+              0,
+              55,
+              4
+            ],
+            [
+              4,
+              55,
+              4
+            ],
+            [
+              12,
+              52,
+              4
+            ],
+            [
+              16,
+              55,
+              4
+            ],
+            [
+              20,
+              55,
+              4
+            ],
+            [
+              24,
+              57,
+              8
+            ],
+            [
+              36,
+              55,
+              4
+            ],
+            [
+              40,
+              55,
+              4
+            ],
+            [
+              48,
+              52,
+              4
+            ],
+            [
+              52,
+              55,
+              4
+            ],
+            [
+              56,
+              55,
+              4
+            ],
+            [
+              60,
+              57,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "clap",
+          "notes": [
+            [
+              0,
+              74,
+              2
+            ],
+            [
+              4,
+              74,
+              2
+            ],
+            [
+              8,
+              74,
+              2
+            ],
+            [
+              10,
+              74,
+              2
+            ],
+            [
+              12,
+              74,
+              2
+            ],
+            [
+              16,
+              74,
+              2
+            ],
+            [
+              20,
+              74,
+              2
+            ],
+            [
+              24,
+              74,
+              2
+            ],
+            [
+              26,
+              74,
+              2
+            ],
+            [
+              28,
+              74,
+              2
+            ],
+            [
+              32,
+              74,
+              2
+            ],
+            [
+              36,
+              74,
+              2
+            ],
+            [
+              40,
+              74,
+              2
+            ],
+            [
+              42,
+              74,
+              2
+            ],
+            [
+              44,
+              74,
+              2
+            ],
+            [
+              48,
+              74,
+              2
+            ],
+            [
+              52,
+              74,
+              2
+            ],
+            [
+              56,
+              74,
+              2
+            ],
+            [
+              58,
+              74,
+              2
+            ],
+            [
+              60,
+              74,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "instruments": {
+    "lead": {
+      "wave": "square",
+      "vol": 0.08,
+      "duty": 0.25,
+      "a": 0.01,
+      "d": 0.08,
+      "s": 0.6,
+      "r": 0.08
+    },
+    "bass": {
+      "wave": "triangle",
+      "vol": 0.16,
+      "a": 0.005,
+      "d": 0.06,
+      "s": 0.7,
+      "r": 0.05
+    },
+    "drum": {
+      "wave": "noise",
+      "vol": 0.08,
+      "a": 0.001,
+      "d": 0.04,
+      "s": 0.0,
+      "r": 0.02
+    },
+    "chant": {
+      "wave": "saw",
+      "vol": 0.04,
+      "a": 0.08,
+      "d": 0.2,
+      "s": 0.5,
+      "r": 0.2
+    },
+    "clap": {
+      "wave": "noise",
+      "vol": 0.05,
+      "a": 0.001,
+      "d": 0.03,
+      "s": 0.0,
+      "r": 0.02
+    }
+  }
+}

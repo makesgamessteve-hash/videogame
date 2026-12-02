@@ -99,7 +99,7 @@ struct popup {
 #define D_SHARD1 24
 #define D_SHARD2 25
 #define D_END 26
-const char *PAGES[] = {"intro1", "intro2", "intro3", "intro4", "elder01", "elder02", "elder03", "elder11", "elder12", "elder21", "elder22", "elder31", "elder32", "woman1", "kid1", "guard1", "boy1", "harbor1", "fisher1", "girl1", "sage1", "sage2", "scout1", "sailor1", "rocks1", "fire1", "sealed1", "open1", "boss01", "boss11", "boss21", "boss31", "boss32", "shard01", "shard02", "shard11", "shard21", "shard22", "end1", "end2", "end3", "end4"};
+const char *PAGES[] = {"p_intro1", "p_intro2", "p_intro3", "p_intro4", "p_elder01", "p_elder02", "p_elder03", "p_elder11", "p_elder12", "p_elder21", "p_elder22", "p_elder31", "p_elder32", "p_woman1", "p_kid1", "p_guard1", "p_boy1", "p_harbor1", "p_fisher1", "p_girl1", "p_sage1", "p_sage2", "p_scout1", "p_sailor1", "p_rocks1", "p_fire1", "p_sealed1", "p_open1", "p_boss01", "p_boss11", "p_boss21", "p_boss31", "p_boss32", "p_shard01", "p_shard02", "p_shard11", "p_shard21", "p_shard22", "p_end1", "p_end2", "p_end3", "p_end4"};
 int DLG_FIRST[] = {0, 4, 7, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 36, 38};
 int DLG_COUNT[] = {4, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 4};
 const char *DLG_WHO[] = {"", "sp_elder", "sp_elder", "sp_elder", "sp_elder", "sp_woman", "sp_kid", "sp_guard", "sp_boy", "sp_harbor", "sp_fisher", "sp_girl", "sp_sage", "sp_scout", "sp_sailor", "", "", "", "", "", "sp_tide", "sp_wyrm", "sp_king", "", "", "", ""};
