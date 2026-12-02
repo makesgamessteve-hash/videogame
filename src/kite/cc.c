@@ -56,7 +56,7 @@ typedef struct {
     int nst;
     ctypedef td[64];
     int ntd;
-    csym sym[256];
+    csym sym[1024];
     int nsym;
     clocal loc[200];
     int nloc;
@@ -307,6 +307,12 @@ static int kconst(Cc *c, kv v) {
     return k;
 }
 static int kname(Cc *c, const char *s) { return kconst(c, kvm_str(c->vm, s)); }
+/* field names travel in an 8-bit slot of GETATTR/SETATTR */
+static int kfield(Cc *c, const char *s) {
+    int k = kname(c, s);
+    if (k > 255) fail(c, "This program uses too many different names");
+    return k;
+}
 static void loadk(Cc *c, int r, kv v) { emit(c, K_ABX(OP_LOADK, r, kconst(c, v))); }
 
 static const char *ty_name(Cc *c, cty t) {
@@ -334,7 +340,7 @@ static csym *add_sym(Cc *c, const char *name, skind k) {
         if (s->kind != k) fail(c, "'%s' is already something else", name);
         return s;
     }
-    if (c->nsym == 256) fail(c, "Too many names in this program");
+    if (c->nsym == 1024) fail(c, "Too many names in this program");
     s = &c->sym[c->nsym++];
     SDL_zerop(s);
     SDL_strlcpy(s->name, name, sizeof s->name);
@@ -461,6 +467,7 @@ static void struct_body(Cc *c, int sid) {
             if (s->nf == 32) fail(c, "Too many fields in struct %s", s->name);
             cfield *f = &c->st[sid].f[c->st[sid].nf++];
             SDL_strlcpy(f->name, cur(c)->s, sizeof f->name);
+            kname(c, f->name); /* early, so the globals' set-up finds it in its first 256 constants */
             c->pos++;
             f->t = array_dims(c, t, 0);
             if (f->t.k == TY_STRUCT && f->t.sid == sid) fail(c, "A struct can't contain itself (use a pointer)");
@@ -575,8 +582,7 @@ static cval field(Cc *c, int obj, cty t, int arrow) {
     cstruct *s = &c->st[t.sid];
     for (int i = 0; i < s->nf; i++) {
         if (!SDL_strcmp(s->f[i].name, cur(c)->s)) {
-            int k = kname(c, cur(c)->s);
-            if (k > 255) fail(c, "This program uses too many different names");
+            int k = kfield(c, cur(c)->s);
             c->pos++;
             return (cval){D_ATTR, obj, k, s->f[i].t};
         }
@@ -956,7 +962,7 @@ static void make_default(Cc *c, int dst, cty t) {
         emit(c, K_ABC(OP_MOVE, dst, base, 0));
         for (int i = 0; i < s->nf; i++) {
             make_default(c, base, s->f[i].t);
-            emit(c, K_ABC(OP_SETATTR, dst, kname(c, s->f[i].name), base));
+            emit(c, K_ABC(OP_SETATTR, dst, kfield(c, s->f[i].name), base));
         }
         c->freereg = base;
         break;
@@ -988,12 +994,12 @@ static void initializer(Cc *c, int dst, cty t) {
                 if (i >= s->nf) fail(c, "Too many values for struct %s", s->name);
                 cty ft = s->f[i].t;
                 if (ft.nd || ft.k == TY_STRUCT) {
-                    emit(c, K_ABC(OP_GETATTR, r, dst, kname(c, s->f[i].name)));
+                    emit(c, K_ABC(OP_GETATTR, r, dst, kfield(c, s->f[i].name)));
                     initializer(c, r, ft);
                 } else {
                     cty vt = assign_to(c, r);
                     convert(c, r, vt, ft, "struct value");
-                    emit(c, K_ABC(OP_SETATTR, dst, kname(c, s->f[i].name), r));
+                    emit(c, K_ABC(OP_SETATTR, dst, kfield(c, s->f[i].name), r));
                 }
                 i++;
                 if (!accept(c, ",")) break;
