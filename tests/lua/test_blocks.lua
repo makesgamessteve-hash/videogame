@@ -64,8 +64,9 @@ describe("blocks compiler", function()
         stack = { B("ev_enemy"), B("ct_if", { B("op_cmp", { d.shape == "num" and blk or 1, "<", 2 }) }, { B("ct_if", { d.shape == "bool" and blk or nil }, {}) }) }
       else stack = { B("ev_collect"), blk } end
       local r, key = compile.run({ vars = { "x" }, scripts = { { blocks = stack } } })
-      if d.op == "var_get" or d.op == "var_set" or d.op == "var_change" then
-        expect(key).to_be("blk.err_var")
+      local first = d.args[1] and d.args[1][1]
+      if first == "var" or first == "fn" then
+        expect(key).to_be(first == "var" and "blk.err_var" or "blk.err_fn")
       else
         expect(r ~= nil).to_be(true)
         local m = bs.kite_new()
@@ -74,5 +75,60 @@ describe("blocks compiler", function()
         expect(ok).to_be(true)
       end
     end
+  end)
+
+  it("writes whole KITE-32 games: lists, loops, my blocks, drawing, input and saves", function()
+    local V = function(n) return B("var_get", { n }) end
+    local sum = B("fn_def", { "sum up" })
+    local prog = { vars = { "board", "i", "total", "best", "clicks" }, scripts = {
+      { x = 0, y = 0, blocks = { sum, B("var_set", { "total", 0 }),
+        B("ct_for", { "i", 0, B("op_math", { B("ls_len", { "board" }), "-", 1 }) }, {
+          B("var_change", { "total", B("ls_item", { "board", V("i") }) }) }),
+        B("fn_return", { V("total") }) } },
+      { x = 0, y = 100, blocks = { B("ev_init"), B("var_set", { "board", B("ls_new") }),
+        B("ct_for", { "i", 1, 4 }, { B("ls_add", { "board", B("op_math", { V("i"), "%", 3 }) }) }),
+        B("ls_set", { "board", 0, 5 }),
+        B("ct_while", { B("op_cmp", { V("i"), ">", 0 }) }, { B("var_change", { "i", -1 }) }),
+        B("var_set", { "best", B("var_load", { "best", 7 }) }) } },
+      { x = 0, y = 200, blocks = { B("ev_frame"),
+        B("ct_if", { B("op_or", { B("in_click"), B("in_pressed", { "START" }) }) }, {
+          B("var_change", { "clicks", 1 }), B("var_save", { "best", B("fn_value", { "sum up" }) }) }) } },
+      { x = 0, y = 300, blocks = { B("ev_draw"), B("lk_cls", { 1 }), B("lk_box", { 0, 0, 10, 10, 8 }),
+        B("lk_frame", { 0, 0, 10, 10, 7 }), B("lk_spr", { 0, B("in_mouse_x"), B("in_mouse_y") }),
+        B("lk_write", { B("lk_tr", { "hi" }), 2, 2, 7 }), B("fn_call", { "sum up" }) } },
+    } }
+    local r = compile.run(prog, "Sums")
+    expect(r.code:find("def sum_up():\n    global total, i\n", 1, true) == nil).to_be(true) -- globals are sorted
+    expect(r.code:find("def sum_up():\n    global i, total\n    total = 0\n    for i in range(0, (len(board) - 1) + 1):", 1, true) ~= nil).to_be(true)
+    expect(r.code:find("for i in range(1, 5):\n        board.append((i % 3))", 1, true) ~= nil).to_be(true)
+    expect(r.code:find("board[0] = 5", 1, true) ~= nil).to_be(true)
+    expect(r.code:sub(-9)).to_be("\nstart()\n")
+    local m = bs.kite_new()
+    local ok = cart.boot(m, { info = { title = "t", machine = "kite32", strings = { en = { hi = "Hi" } } }, levels = {},
+      lang = "blocks" }, prog)
+    expect(ok).to_be(true)
+    m:frame({})
+    m:mouse(40, 30, true)
+    m:frame({})
+    expect(m:global("clicks")).to_be(1)
+    expect(m:global("best")).to_be(7)
+    expect(m:global("_save").best).to_be(8) -- 5 + 2 + 0 + 1
+    expect(#m:global("board")).to_be(4)
+  end)
+
+  it("knows which blocks were defined", function()
+    local _, key = compile.run({ scripts = { { blocks = { B("ev_frame"), B("fn_call", { "nope" }) } } } })
+    expect(key).to_be("blk.err_fn")
+    local clash = B("fn_def", { "score" })
+    local _, key2, block = compile.run({ vars = { "score" }, scripts = { { blocks = { clash } } } })
+    expect(key2).to_be("blk.err_fn")
+    expect(block).to_be(clash)
+    local r = compile.run({ scripts = { { blocks = { B("fn_def") } }, { blocks = { B("ev_frame"), B("fn_call", { "my_block" }),
+      B("ct_for", { "x", 0, 1.5 }) } } } })
+    expect(r).to_be(nil)
+    r = compile.run({ vars = { "x" }, scripts = { { blocks = { B("fn_def") } }, { blocks = { B("ev_frame"),
+      B("fn_call", { "my_block" }), B("ct_for", { "x", 0, 1.5 }) } } } })
+    expect(r.code:find("my_block()", 1, true) ~= nil).to_be(true)
+    expect(r.code:find("range(0, 1.5 + 1)", 1, true) ~= nil).to_be(true)
   end)
 end)
