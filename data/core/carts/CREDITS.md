@@ -28,3 +28,5 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `bastion_path` | `cart.json`, `main.scm`, `sprites.png` (from `scripts/tools/art/bastion_path.lua`) |
 | `blaze_barrage` | `cart.json`, `main.asm`, `sprites.png` (from `scripts/tools/art/blaze_barrage.lua`) |
 | `rust_street` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/rust_street.lua`) |
+| `brightmoor` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/brightmoor.lua`) |
+| `deepdelve` | `cart.json`, `main.hs`, `sprites.png` (from `scripts/tools/art/deepdelve.lua`) |
