@@ -626,15 +626,33 @@ static void or_test(C *c, int dst) {
     }
 }
 
+/* code[from, to) turns around so that code[mid, to) comes first (jumps are relative, so each part still works) */
+static void rotate_code(C *c, int from, int mid, int to) {
+    kproto *p = &c->vm->protos[c->proto];
+    int n = to - from, k = mid - from;
+    uint32_t *code = SDL_malloc(sizeof(uint32_t) * (size_t)n);
+    int *lines = SDL_malloc(sizeof(int) * (size_t)n);
+    for (int i = 0; i < n; i++) { code[i] = p->code[from + (i + k) % n]; lines[i] = p->lines[from + (i + k) % n]; }
+    SDL_memcpy(p->code + from, code, sizeof(uint32_t) * (size_t)n);
+    SDL_memcpy(p->lines + from, lines, sizeof(int) * (size_t)n);
+    SDL_free(code);
+    SDL_free(lines);
+}
+
 static void expr(C *c, int dst) {
+    int start = here(c);
     or_test(c, dst);
-    if (accept(c, "if")) { /* a if cond else b  (a is already in dst) */
-        int mark = c->freereg, t = alloc(c);
+    if (accept(c, "if")) { /* a if cond else b: the test runs first, then only a or only b */
+        int mark = c->freereg, t = alloc(c), mid = here(c);
         or_test(c, t);
-        int j = jump(c, OP_JNZ, t);
+        int end = here(c);
+        jump(c, OP_JZ, t);
+        rotate_code(c, start, mid, end + 1); /* a, test, JZ  ->  test, JZ, a */
+        int to_b = start + (end - mid), out = jump(c, OP_JMP, 0);
+        patch(c, to_b, here(c));
         expect(c, "else", "else");
         expr(c, dst);
-        patch(c, j, here(c));
+        patch(c, out, here(c));
         c->freereg = mark;
     }
 }
