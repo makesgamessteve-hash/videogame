@@ -203,6 +203,7 @@ grid = listArray (1, 5) "kite!"
 results :: [String]
 results =
   [ show (sum [1 .. 5000 :: Int], length (replicate 3000 'x'), foldl (+) 0 [1 .. 4000 :: Int])
+  , show (elem 2999 [1 .. 3000 :: Int], any (> 2999) [1 .. 3000 :: Int], all (< 3001) [1 .. 3000 :: Int], or (map (== 0) [1 .. 3000 :: Int]))
   , show (grid ! 1, grid ! 5, bounds grid, elems (grid // [(2, 'I'), (5, '?')]), elems grid)
   , show (listArray (0, 2) [[1], [], [2, 3]] :: Array Int [Int])
   , show (sum (elems (foldl (\a i -> a // [(i `mod` 10, a ! (i `mod` 10) + i)]) (listArray (0, 9) (replicate 10 0)) [1 .. 2000 :: Int])))
@@ -215,6 +216,7 @@ results =
     m:frame({})
     expect(m:global("res")).to_be([[
 (12502500,3000,8002000)
+(True,True,True,False)
 ('k','!',(1,5),"kIte?","kite!")
 array (0,2) [(0,[1]),(1,[]),(2,[2,3])]
 2001000
@@ -238,6 +240,31 @@ array (0,2) [(0,[1]),(1,[]),(2,[2,3])]
       expect(st).to_be("error")
       expect(tostring(e):find(case[2], 1, true) ~= nil).to_be(true, e)
     end
+  end)
+
+  it("runs a KITE-32 app: shapes, texts in the player's language and sounds", function()
+    local m = bs.kite_new()
+    local info = { title = "t", machine = "kite32", strings = { en = { hi = "Hello", you = " you" }, de = { hi = "Hallo", you = " du" } } }
+    local ok, err = cart.boot(m, { info = info, levels = {}, lang = "haskell" }, [[
+import Kite
+appStart :: Int -> Int
+appStart best = best
+appStep :: Pad -> Int -> Int
+appStep p n = if pressed bA p then n + 1 else n
+appBest :: Int -> Int
+appBest n = n
+appDraw :: Int -> [Shape]
+appDraw n = [Fill 1, Phrase ["@hi", "@you", "!" ++ show n] 2 2 7, Label "hi" "" 2 20 7, Tone 440 5 1, Gore 0 40 40]
+]])
+    expect(ok and true or err).to_be(true)
+    for i = 1, 6 do m:frame({ false, false, false, false, i % 2 == 1 }) end -- (the first frame starts the program)
+    local st, e = m:status()
+    expect(st == "error" and e or "fine").to_be("fine")
+    expect(m:global("app_world")).to_be(2)
+    expect(m:global("_save").best).to_be(2)
+    local tex, lit = m:screen(), 0
+    for x = 0, 60 do if bs.texture_get(tex, x, 5) ~= bs.texture_get(tex, 0, 0) then lit = lit + 1 end end
+    expect(lit > 5).to_be(true) -- "Hello you!2" was drawn
   end)
 
   it("builds and partly applies wide constructors and functions", function()

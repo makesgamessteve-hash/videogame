@@ -1891,7 +1891,7 @@ static int cg_prim(H *h, hn *op, hn **args, int dst, int tail) {
     if (!SDL_strcmp(name, "&&") || !SDL_strcmp(name, "||")) {
         cg(h, args[0], dst, 1, 0);
         int j = jump(h, name[0] == '&' ? OP_JZ : OP_JNZ, dst);
-        cg(h, args[1], dst, 1, 0);
+        cg(h, args[1], dst, 1, tail); /* a tail call: any, all and elem walk long lists */
         patch(h, j, here(h));
         h->fn->freereg = a;
         return 1;

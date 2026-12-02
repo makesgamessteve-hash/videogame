@@ -461,7 +461,8 @@ kvm_state kvm_run(kvm *vm, long budget) {
             kv fn = th->v;
             int proto = fn.t == KT_FUNC ? (int)fn.u.i : ((kclos *)fn.u.o)->proto;
             th->state = 1;
-            /* run it above our registers; the result comes back into R[a] */
+            /* run it above our registers (the slot between is cleared for the collector); the result comes back into R[a] */
+            if (f->base + p->nregs < KITE_STACK) vm->stack[f->base + p->nregs] = KNIL;
             if (push_frame(vm, proto, f->base + p->nregs + 1, a) != 0) break;
             vm->frames[vm->nframes - 1].clos = fn.t == KT_CLOS ? (kclos *)fn.u.o : NULL;
             vm->frames[vm->nframes - 1].update = th;
@@ -611,6 +612,7 @@ int kvm_call(kvm *vm, kv fn, kv *args, int nargs, kv *ret, long budget) {
         if (t > base) base = t;
     }
     if (base + nargs + 1 >= KITE_STACK) { kvm_error(vm, "Out of stack"); return -1; }
+    vm->stack[base] = KNIL; /* the result's slot: the collector must not see an old value there */
     for (int i = 0; i < nargs; i++) vm->stack[base + 1 + i] = args[i];
     vm->host_depth = vm->nframes;
     vm->state = KVM_RUNNING;

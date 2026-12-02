@@ -58,6 +58,16 @@ def _hs_draw(shapes):
         elif name == "Label":
             # the cart's text for this key in the player's language, then the extra part
             text(tr(_hstr(s[1])) + _hstr(s[2]), s[3], s[4], s[5])
+        elif name == "Phrase":
+            # parts in a row: "@key" is the cart's text for key, anything else is shown as it is
+            words = ""
+            for part in _hlist(s[1]):
+                p = _hstr(part)
+                words = words + (tr(p.split("@")[1]) if p.startswith("@") else p)
+            text(words, s[2], s[3], s[4])
+        elif name == "Tone":
+            # a sound: frequency, length in hundredths of a second, wave (sine square saw triangle noise)
+            sfx(s[1], s[2] / 100, ["sine", "square", "saw", "triangle", "noise"][s[3] % 5])
 
 
 def on_level_start(number):

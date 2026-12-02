@@ -178,13 +178,18 @@ lookup :: Eq a => a -> [(a, b)] -> Maybe b
 lookup _ [] = Nothing
 lookup k ((k', v):rest) = if k == k' then Just v else lookup k rest
 
+-- written as loops (not with foldr) so they run in constant space on long lists
 and, or :: [Bool] -> Bool
-and = foldr (&&) True
-or = foldr (||) False
+and [] = True
+and (x:xs) = x && and xs
+or [] = False
+or (x:xs) = x || or xs
 
 any, all :: (a -> Bool) -> [a] -> Bool
-any p xs = or (map p xs)
-all p xs = and (map p xs)
+any _ [] = False
+any p (x:xs) = p x || any p xs
+all _ [] = True
+all p (x:xs) = p x && all p xs
 
 maximum, minimum :: Ord a => [a] -> a
 maximum (x:xs) = foldl max x xs
@@ -224,7 +229,7 @@ unwords (w:ws) = w ++ " " ++ unwords ws
 data Shape = Circle Int Int Int Int | Box Int Int Int Int Int | Text String Int Int Int | Line Int Int Int Int Int
            | Sprite Int Int Int | Flip Int Int Int | Big Int Int Int Int | Fill Int | Frame Int Int Int Int Int
            | Point Int Int Int | Ring Int Int Int Int | Label String String Int Int Int
-           | Gore Int Int Int
+           | Gore Int Int Int | Phrase [String] Int Int Int | Tone Int Int Int
 data Effect = Say String | SetSpeed Double | SetHearts Int | Background Int | AddScore Int | Spawn String Int Int
 data Move = Chase Double | Wander Double | Stay
 data Input = Input Bool Bool Bool Bool Bool Bool Double Double
