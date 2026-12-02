@@ -733,14 +733,14 @@ void draw(void) {
         text(tr("keys1"), 52, 60, 6);
         text(tr("keys2"), 52, 70, 6);
         for (int t = 0; t < 3; t++) {
-            int x = 52 + text(tr(track_key(t)), 52, 88 + t * 10, 13);
+            int x = 52 + text(tr(track_key(t)), 52, 80 + t * 10, 13);
             int b = load(t == 0 ? "best0" : t == 1 ? "best1" : "best2", 0);
-            if (b > 0) draw_time(b, 180, 88 + t * 10, 11);
-            else text("-", 180, 88 + t * 10, 5);
+            if (b > 0) draw_time(b, 180, 80 + t * 10, 11);
+            else text("-", 180, 80 + t * 10, 5);
         }
-        int x = 52 + text(tr("champs"), 52, 120, 13);
-        text(str(load("champs", 0)), x + 4, 120, 10);
-        if ((tick / 20) % 2 == 0) centered(tr("press_start"), 150, 10);
+        int x = 52 + text(tr("champs"), 52, 112, 13);
+        text(str(load("champs", 0)), x + 4, 112, 10);
+        if ((tick / 20) % 2 == 0) centered(tr("press_start"), 128, 10);
         return;
     }
     draw_sky();
