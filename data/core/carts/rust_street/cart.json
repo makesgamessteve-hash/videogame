@@ -1,0 +1,649 @@
+{
+  "title": "Rust Street",
+  "author": "Byte Storm team",
+  "language": "c",
+  "code": "main.c",
+  "machine": "kite32",
+  "genre": "beat 'em up",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "title": "RUST STREET",
+      "tagline": "Win back three streets from the gang.",
+      "keys1": "Arrows: walk  A: punch  B: jump",
+      "keys2": "Walk into foes to grab: A, B",
+      "keys3": "A+B or C: special (costs health)",
+      "start": "Press A to fight",
+      "hero": "KAI",
+      "score": "SCORE",
+      "best": "BEST",
+      "hits": "HITS!",
+      "go": "GO",
+      "stage": "STAGE",
+      "stage1": "Harbor Row at dusk",
+      "stage2": "The Neon Market",
+      "stage3": "Foundry Yard",
+      "thug": "THUG",
+      "knife": "BLADE",
+      "heavy": "BRUTE",
+      "runner": "RUNNER",
+      "boss1": "BOLTCUTTER",
+      "boss2": "VIPER JUNE",
+      "boss3": "THE FOREMAN",
+      "paused": "PAUSED",
+      "clear": "STREET CLEAR!",
+      "over": "KAI IS DOWN",
+      "won1": "Rust Street is quiet again.",
+      "won2": "The Foreman's gang is gone.",
+      "new_best": "NEW BEST SCORE!",
+      "again": "A: back to the title"
+    },
+    "de": {
+      "title": "RUST STREET",
+      "tagline": "Hol drei Straßen von der Bande zurück.",
+      "keys1": "Pfeile: gehen  A: Schlag  B: Sprung",
+      "keys2": "In Gegner laufen = packen: A, B",
+      "keys3": "A+B oder C: Spezial (kostet Leben)",
+      "start": "Drück A zum Kämpfen",
+      "hero": "KAI",
+      "score": "PUNKTE",
+      "best": "REKORD",
+      "hits": "TREFFER!",
+      "go": "LOS",
+      "stage": "STUFE",
+      "stage1": "Hafenzeile in der Dämmerung",
+      "stage2": "Der Neonmarkt",
+      "stage3": "Der Gießereihof",
+      "thug": "SCHLÄGER",
+      "knife": "KLINGE",
+      "heavy": "KOLOSS",
+      "runner": "FLITZER",
+      "boss1": "BOLZENSCHNEIDER",
+      "boss2": "VIPER JUNE",
+      "boss3": "DER VORARBEITER",
+      "paused": "PAUSE",
+      "clear": "STRASSE FREI!",
+      "over": "KAI IST AM BODEN",
+      "won1": "Die Rust Street ist wieder ruhig.",
+      "won2": "Die Bande des Vorarbeiters ist weg.",
+      "new_best": "NEUER REKORD!",
+      "again": "A: zurück zum Titel"
+    }
+  },
+  "songs": {
+    "street": {
+      "bpm": 120,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              64,
+              2
+            ],
+            [
+              3,
+              67,
+              2
+            ],
+            [
+              6,
+              69,
+              2
+            ],
+            [
+              8,
+              67,
+              1
+            ],
+            [
+              10,
+              64,
+              2
+            ],
+            [
+              14,
+              62,
+              2
+            ],
+            [
+              16,
+              64,
+              2
+            ],
+            [
+              19,
+              67,
+              2
+            ],
+            [
+              22,
+              71,
+              2
+            ],
+            [
+              24,
+              69,
+              4
+            ],
+            [
+              28,
+              67,
+              4
+            ],
+            [
+              32,
+              64,
+              2
+            ],
+            [
+              35,
+              67,
+              2
+            ],
+            [
+              38,
+              69,
+              2
+            ],
+            [
+              40,
+              72,
+              2
+            ],
+            [
+              42,
+              71,
+              2
+            ],
+            [
+              44,
+              69,
+              2
+            ],
+            [
+              48,
+              67,
+              3
+            ],
+            [
+              51,
+              64,
+              3
+            ],
+            [
+              54,
+              62,
+              2
+            ],
+            [
+              56,
+              64,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              40,
+              2
+            ],
+            [
+              3,
+              40,
+              2
+            ],
+            [
+              6,
+              52,
+              2
+            ],
+            [
+              8,
+              40,
+              2
+            ],
+            [
+              11,
+              40,
+              2
+            ],
+            [
+              14,
+              52,
+              2
+            ],
+            [
+              16,
+              43,
+              2
+            ],
+            [
+              19,
+              43,
+              2
+            ],
+            [
+              22,
+              55,
+              2
+            ],
+            [
+              24,
+              43,
+              2
+            ],
+            [
+              27,
+              43,
+              2
+            ],
+            [
+              30,
+              55,
+              2
+            ],
+            [
+              32,
+              45,
+              2
+            ],
+            [
+              35,
+              45,
+              2
+            ],
+            [
+              38,
+              57,
+              2
+            ],
+            [
+              40,
+              45,
+              2
+            ],
+            [
+              43,
+              45,
+              2
+            ],
+            [
+              46,
+              57,
+              2
+            ],
+            [
+              48,
+              43,
+              2
+            ],
+            [
+              51,
+              43,
+              2
+            ],
+            [
+              54,
+              55,
+              2
+            ],
+            [
+              56,
+              43,
+              2
+            ],
+            [
+              59,
+              43,
+              2
+            ],
+            [
+              62,
+              55,
+              2
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              1
+            ],
+            [
+              4,
+              50,
+              1
+            ],
+            [
+              8,
+              36,
+              1
+            ],
+            [
+              12,
+              50,
+              1
+            ],
+            [
+              16,
+              36,
+              1
+            ],
+            [
+              20,
+              50,
+              1
+            ],
+            [
+              24,
+              36,
+              1
+            ],
+            [
+              28,
+              50,
+              1
+            ],
+            [
+              32,
+              36,
+              1
+            ],
+            [
+              36,
+              50,
+              1
+            ],
+            [
+              40,
+              36,
+              1
+            ],
+            [
+              44,
+              50,
+              1
+            ],
+            [
+              48,
+              36,
+              1
+            ],
+            [
+              52,
+              50,
+              1
+            ],
+            [
+              56,
+              36,
+              1
+            ],
+            [
+              60,
+              50,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "foundry": {
+      "bpm": 132,
+      "steps": 32,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              62,
+              2
+            ],
+            [
+              2,
+              62,
+              1
+            ],
+            [
+              4,
+              65,
+              2
+            ],
+            [
+              7,
+              62,
+              2
+            ],
+            [
+              10,
+              60,
+              2
+            ],
+            [
+              12,
+              61,
+              4
+            ],
+            [
+              16,
+              62,
+              2
+            ],
+            [
+              18,
+              62,
+              1
+            ],
+            [
+              20,
+              65,
+              2
+            ],
+            [
+              23,
+              67,
+              2
+            ],
+            [
+              26,
+              68,
+              2
+            ],
+            [
+              28,
+              67,
+              4
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              38,
+              2
+            ],
+            [
+              3,
+              38,
+              2
+            ],
+            [
+              6,
+              50,
+              2
+            ],
+            [
+              8,
+              38,
+              2
+            ],
+            [
+              11,
+              38,
+              2
+            ],
+            [
+              14,
+              50,
+              2
+            ],
+            [
+              16,
+              37,
+              2
+            ],
+            [
+              19,
+              37,
+              2
+            ],
+            [
+              22,
+              49,
+              2
+            ],
+            [
+              24,
+              37,
+              2
+            ],
+            [
+              27,
+              37,
+              2
+            ],
+            [
+              30,
+              49,
+              2
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              1
+            ],
+            [
+              2,
+              50,
+              1
+            ],
+            [
+              4,
+              36,
+              1
+            ],
+            [
+              6,
+              50,
+              1
+            ],
+            [
+              8,
+              36,
+              1
+            ],
+            [
+              10,
+              50,
+              1
+            ],
+            [
+              12,
+              36,
+              1
+            ],
+            [
+              14,
+              50,
+              1
+            ],
+            [
+              16,
+              36,
+              1
+            ],
+            [
+              18,
+              50,
+              1
+            ],
+            [
+              20,
+              36,
+              1
+            ],
+            [
+              22,
+              50,
+              1
+            ],
+            [
+              24,
+              36,
+              1
+            ],
+            [
+              26,
+              50,
+              1
+            ],
+            [
+              28,
+              36,
+              1
+            ],
+            [
+              30,
+              50,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "instruments": {
+    "lead": {
+      "wave": "saw",
+      "vol": 0.1,
+      "a": 0.01,
+      "d": 0.1,
+      "s": 0.5,
+      "r": 0.1
+    },
+    "bass": {
+      "wave": "square",
+      "vol": 0.16,
+      "duty": 0.5,
+      "a": 0.005,
+      "d": 0.06,
+      "s": 0.6,
+      "r": 0.05
+    },
+    "drum": {
+      "wave": "noise",
+      "vol": 0.12,
+      "a": 0.001,
+      "d": 0.05,
+      "s": 0.0,
+      "r": 0.03
+    }
+  }
+}
