@@ -55,6 +55,13 @@ describe("genre games", function()
     expect(m:global("_save").best > 0).to_be(true)
   end)
 
+  it("Ashen Depths can be won: three generated floors and the Ash King", function()
+    local m, st = play("ashen_depths", require("bot_ashen"), 24000)
+    expect(m:global("state")).to_be(5)
+    expect(st.deaths <= 2).to_be(true)
+    expect(m:global("_save").won).to_be(1)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

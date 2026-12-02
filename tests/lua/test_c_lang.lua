@@ -51,6 +51,15 @@ void update(void) {
       { '#include "kite.h"\nint x = 0;\nvoid update(void) { const char *s = "ab"; x = s[1.5]; }', "Text positions must be whole numbers" },
       { '#include "kite.h"\nint x = 0;\nvoid update(void) { const char *s = "ab"; x = s[x - 1]; }', "outside the text" },
     })
+    -- prototypes with ... take extra numbers, like spr(n, x, y, flip, w, h)
+    run("c", '#include "kite.h"\nvoid draw(void) { spr(0, 1, 2); spr(0, 1, 2, true, 2, 2); }\n', 3)
+    errors("c", {
+      { '#include "kite.h"\nvoid f(int a, ...) { }\n', "Only the KITE's own functions can take ..." },
+      { '#include "kite.h"\nvoid draw(void) { spr(0, 1, 2, "x"); }\n', "the extra values must be numbers" },
+      { '#include "kite.h"\nvoid draw(void) { spr(0, 1); }\n', "needs 3 argument(s)" },
+      { '#include "kite.h"\nvoid draw(void) { cls(1, 2); }\n', "takes 1 argument(s)" },
+      { '#include "kite.h"\nvoid draw(void) { spr(0, 1, 2, 3, 4, 5, 6, 7, 8); }\n', "at most 8 arguments" },
+    })
     local mm = bs.kite_new()
     mm:load("python", "print(_charat(5, 1))")
     mm:frame({})

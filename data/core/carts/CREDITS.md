@@ -19,3 +19,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `starwing_patrol` | `cart.json`, `main.py` (models built in code) |
 | `thistledown_farm` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/thistledown_farm.lua`) |
 | `rooftop_runner` | `cart.json`, `main.scm`, `sprites.png` (from `scripts/tools/art/rooftop_runner.lua`) |
+| `ashen_depths` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/ashen_depths.lua`) |

@@ -47,8 +47,8 @@ void rect(int x, int y, int w, int h, int color);
 void rectfill(int x, int y, int w, int h, int color);
 void circ(int x, int y, int r, int color);
 void circfill(int x, int y, int r, int color);
-void text(const char *s, int x, int y, int color);
-void spr(int n, int x, int y);
+int text(const char *s, int x, int y, int color);   /* returns the width it drew */
+void spr(int n, int x, int y, ...);                 /* more: bool flip, int w, int h (in cells) */
 
 /* --- buttons, sound, time --- */
 bool btn(int b);

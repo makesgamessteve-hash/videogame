@@ -167,8 +167,9 @@ describe("KITE OS", function()
     expect(kos.view).to_be("desktop")
     key("Return")
     expect(kos.view).to_be("carts")
+    for i, c in ipairs(kos.carts) do if c.id == "bug_catcher" then kos.selected = i end end
     key("Return")
-    expect(kos.view).to_be("blocks")             -- the first sample (Bug Catcher) is a Blocks cart
+    expect(kos.view).to_be("blocks")             -- Bug Catcher is a Blocks cart
     key("Escape")
     kos.click(30 + 86 * 4 + 5, 154)                -- Off
     expect(kos.quit).to_be(true)

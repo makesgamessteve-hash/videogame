@@ -32,7 +32,7 @@ typedef struct {
     cty t;               /* var type, or function return type */
     int64_t cval;        /* S_CONST */
     cty params[8];
-    int nparams, defined;
+    int nparams, defined, variadic; /* variadic: more arguments may follow (kite.h's spr(n, x, y, ...)) */
 } csym;
 
 typedef struct { char name[32]; int reg; cty t; } clocal;
@@ -589,16 +589,22 @@ static cty call(Cc *c, csym *fn, int dst) {
     int base = alloc(c), n = 0;
     emit(c, K_ABX(OP_GETG, base, kname(c, fn->name)));
     while (!is_op(cur(c), ")")) {
-        if (n == fn->nparams) fail(c, "%s() takes %d argument(s)", fn->name, fn->nparams);
+        if (n == fn->nparams && !fn->variadic) fail(c, "%s() takes %d argument(s)", fn->name, fn->nparams);
+        if (n == 8) fail(c, "Functions can have at most 8 arguments");
         int r = alloc(c);
         cty t = assign_to(c, r);
-        if (fn->params[n].k == TY_STRUCT && !fn->params[n].nd) fail(c, "Pass structs with a pointer: &value");
-        convert(c, r, t, fn->params[n], fn->name);
+        if (n < fn->nparams) {
+            if (fn->params[n].k == TY_STRUCT && !fn->params[n].nd) fail(c, "Pass structs with a pointer: &value");
+            convert(c, r, t, fn->params[n], fn->name);
+        } else if (!is_num(t) && t.k != TY_BOOL) {
+            fail(c, "%s(): the extra values must be numbers or true/false", fn->name);
+        }
         n++;
         if (!accept(c, ",")) break;
     }
     expect(c, ")");
-    if (n != fn->nparams) fail(c, "%s() needs %d argument(s) but got %d", fn->name, fn->nparams, n);
+    if (n < fn->nparams || (n > fn->nparams && !fn->variadic))
+        fail(c, "%s() needs %d argument(s) but got %d", fn->name, fn->nparams, n);
     emit(c, K_ABC(OP_CALL, base, n, 0));
     if (base != dst) emit(c, K_ABC(OP_MOVE, dst, base, 0));
     c->freereg = base;
@@ -1321,10 +1327,11 @@ static void top_level(Cc *c) {
             if (!fn) fn = add_sym(c, name, S_FUNC);
             cty params[8];
             char pnames[8][32];
-            int n = 0;
+            int n = 0, variadic = 0;
             if (is_name(cur(c), "void") && is_op(peek(c, 1), ")")) c->pos++;
             while (!is_op(cur(c), ")")) {
                 if (n == 8) fail(c, "Functions can have at most 8 parameters");
+                if (accept(c, "...")) { variadic = 1; break; }
                 cty pt = stars(c, base_type(c));
                 pnames[n][0] = 0;
                 if (cur(c)->t == CT_NAME) { SDL_strlcpy(pnames[n], cur(c)->s, 32); c->pos++; }
@@ -1343,9 +1350,11 @@ static void top_level(Cc *c) {
             if (existed && (fn->nparams != n || fn->t.k != t.k)) fail(c, "%s() doesn't match its earlier declaration", name);
             fn->t = t;
             fn->nparams = n;
+            fn->variadic = variadic;
             for (int i = 0; i < n; i++) fn->params[i] = params[i];
             if (is_op(cur(c), "{")) {
                 if (fn->defined) fail(c, "%s() is defined twice", name);
+                if (variadic) fail(c, "Only the KITE's own functions can take ... (write all the parameters)");
                 if (header) fail(c, "kite.h can't define functions");
                 for (int i = 0; i < n; i++) if (!pnames[i][0]) fail(c, "Parameter %d of %s() needs a name", i + 1, name);
                 fn->defined = 1;
