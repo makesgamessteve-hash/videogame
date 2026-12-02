@@ -1453,6 +1453,7 @@ void draw_title(void) {
     spr(0, 100, 136, false, 1, 2);
     spr(2 * 16 + 3, 190, 136, true, 1, 2);
     spr(4 * 16, 214, 140, true, 1, 2);
+    rectfill(60, 96, 200, 26, 0);
     int x = 120 + text(tr("best"), 120, 100, 6);
     text(str(best), x + 4, 100, 10);
     if ((tick / 20) % 2 == 0) center(tr("start"), 112, 7);
