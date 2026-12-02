@@ -22,7 +22,8 @@ function seq.update(p, dt)
   local song = p.song
   local per_sec = (song.bpm or 120) / 60 * 4
   p.time = p.time + dt
-  local target = math.floor(p.time * per_sec)
+  -- the epsilon keeps steps frame-exact: summed 1/60 s ticks land a hair below whole steps
+  local target = math.floor(p.time * per_sec + 1e-6)
   while p.step < target do
     p.step = p.step + 1
     local s = p.step % (song.steps or 64)
