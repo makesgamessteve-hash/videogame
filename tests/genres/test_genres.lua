@@ -62,6 +62,13 @@ describe("genre games", function()
     expect(m:global("_save").won).to_be(1)
   end)
 
+  it("Iron Mercs can be won: four squad missions, turn by turn", function()
+    local m, st = play("iron_mercs", require("bot_iron"), 8000)
+    expect(m:global("app_world")[2]).to_be(6)
+    expect(st.losses <= 3).to_be(true)
+    expect(m:global("_save").best).to_be(4)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

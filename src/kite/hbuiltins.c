@@ -47,6 +47,15 @@ static int h_str(kvm *vm, kv *a, int n, kv *ret, void *ud) {
     return 0;
 }
 
+/* _hl(list): a KITE list as a Haskell list (the glue hands buttons to Haskell this way). */
+static int h_l(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (n != 1 || a[0].t != KT_LIST) return kvm_error(vm, "_hl needs a list");
+    kv out = KNIL;
+    for (int i = KLIST(a[0])->len - 1; i >= 0; i--) out = kpair_new(&vm->heap, KLIST(a[0])->a[i], out);
+    *ret = out;
+    return 0;
+}
+
 static kv chars(kvm *vm, const char *s, int len) {
     kv out = KNIL;
     for (int i = len - 1; i >= 0; i--) out = kpair_new(&vm->heap, kstr_new(&vm->heap, s + i, 1), out);
@@ -236,7 +245,7 @@ static int h_ceil(kvm *vm, kv *a, int n, kv *ret, void *ud) { return h_round(vm,
 
 void khaskell_register(kvm *vm) {
     static const struct { const char *n; knative_fn f; } fns[] = {
-        {"_hforce", h_force}, {"_hlist", h_list}, {"_hstr", h_str}, {"_hs", h_s}, {"_hshow", h_show},
+        {"_hforce", h_force}, {"_hlist", h_list}, {"_hl", h_l}, {"_hstr", h_str}, {"_hs", h_s}, {"_hshow", h_show},
         {"_heq", h_eq}, {"_hcmp", h_cmp}, {"_herror", h_error}, {"_hfloor", h_floor}, {"_hceil", h_ceil}};
     for (size_t i = 0; i < SDL_arraysize(fns); i++) kvm_native(vm, fns[i].n, fns[i].f, NULL);
 }

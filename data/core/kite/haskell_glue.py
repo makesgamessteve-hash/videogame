@@ -38,6 +38,26 @@ def _hs_draw(shapes):
             text(_hstr(s[1]), s[2], s[3], s[4])
         elif name == "Line":
             line(s[1], s[2], s[3], s[4], s[5])
+        elif name == "Sprite":
+            spr(s[1], s[2], s[3])
+        elif name == "Flip":
+            spr(s[1], s[2], s[3], True)
+        elif name == "Big":
+            spr(s[1], s[2], s[3], False, s[4], s[4])
+        elif name == "Fill":
+            cls(s[1])
+        elif name == "Frame":
+            rect(s[1], s[2], s[3], s[4], s[5])
+        elif name == "Point":
+            pset(s[1], s[2], s[3])
+        elif name == "Ring":
+            circ(s[1], s[2], s[3], s[4])
+        elif name == "Gore":
+            if GORE:                     # blood only while the player allows it
+                spr(s[1], s[2], s[3])
+        elif name == "Label":
+            # the cart's text for this key in the player's language, then the extra part
+            text(tr(_hstr(s[1])) + _hstr(s[2]), s[3], s[4], s[5])
 
 
 def on_level_start(number):
@@ -48,8 +68,35 @@ def on_level_start(number):
         _hs_effects(hs_start(number))
 
 
+app_world = None
+
+
+def _hs_pad():
+    held = []
+    pressed = []
+    for i in range(9):
+        held.append(btn(i))
+        pressed.append(btnp(i))
+    return [_hcnames.index("Pad"), _hl(held), _hl(pressed), mouse_x(), mouse_y(), mouse_btnp(0)]
+
+
+def _app_update():
+    # KITE-32 Haskell apps: the world is a pure value; each frame it steps with the pad
+    global app_world
+    if app_world is None:
+        app_world = _hforce(hs_appStart(load("best", 0)))
+    app_world = _hforce(hs_appStep(_hs_pad(), app_world))
+    if defined("hs_appBest"):
+        b = _hforce(hs_appBest(app_world))
+        if b > load("best", 0):
+            save("best", b)
+
+
 def update():
     global hs_world
+    if defined("hs_appStep"):
+        _app_update()
+        return
     if defined("hs_step") and hs_world is not None and player is not None:
         inp = [_hcnames.index("Input"), btn(LEFT), btn(RIGHT), btn(UP), btn(DOWN), btn(A), btn(B),
                player.x / TILE, player.y / TILE]
@@ -57,6 +104,9 @@ def update():
 
 
 def draw():
+    if defined("hs_appDraw") and app_world is not None:
+        _hs_draw(hs_appDraw(app_world))
+        return
     if defined("hs_view") and hs_world is not None:
         _hs_draw(hs_view(hs_world))
     if defined("hs_picture"):

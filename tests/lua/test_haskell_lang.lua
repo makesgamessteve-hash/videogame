@@ -193,6 +193,23 @@ defeat _ = [AddScore 100]
     expect((m:status())).to_be("running")
   end)
 
+  it("builds and partly applies wide constructors and functions", function()
+    local m, ok, err = boot([[
+import Kite
+data W = W Int Int Int Int Int Int Int Int Int Int Int Int Int
+f :: Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int
+f a b c d e g i j k l = a + b + c + d + e + g + i + j + k + l
+sumW :: W -> Int
+sumW (W a b c d e g i j k l n o p) = a + b + c + d + e + g + i + j + k + l + n + o + p
+main = sum (map sumW (map (W 1 2 3 4 5 6 7 8 9 10 11 12) [13])) + sum (map (f 1 2 3 4 5 6 7 8 9) [10])
+]])
+    expect(ok and true or err).to_be(true)
+    m:frame({})
+    m:load("python", "x = _hforce(hs_main)\n")
+    m:frame({})
+    expect(m:global("x")).to_be(91 + 55)
+  end)
+
   it("explains mistakes kindly", function()
     errors({
       { "x = 1\n\ty = 2", "spaces, not tabs" },
@@ -207,7 +224,7 @@ defeat _ = [AddScore 100]
       { "data T = T { a :: Int }", "Record syntax" },
       { "data t = T", "type's name" },
       { "data T = t", "constructor name" },
-      { "data T = A Int Int Int Int Int Int Int Int Int", "at most 8 fields" },
+      { "data T = A Int Int Int Int Int Int Int Int Int Int Int Int Int Int Int Int Int", "at most 16 fields" },
       { "data T = A\ndata T = B", "defined twice" },
       { "data T = A\ndata U = A", "defined twice" },
       { "type t = Int", "type's name" },

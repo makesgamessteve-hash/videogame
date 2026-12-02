@@ -1371,7 +1371,7 @@ static void data_constructors(H *h, hn *d) {
         hn *cn = d->kid[c];
         if (find_con(h, cn->name)) hfail(h, cn->line, "The constructor %s is defined twice", cn->name);
         if (h->ncons == 256) hfail(h, cn->line, "Too many constructors");
-        if (cn->n > 8) hfail(h, cn->line, "A constructor can have at most 8 fields");
+        if (cn->n > 16) hfail(h, cn->line, "A constructor can have at most 16 fields");
         hcon *k = &h->cons[h->ncons];
         SDL_strlcpy(k->name, cn->name, NAMELEN);
         SDL_strlcpy(k->type, d->name, NAMELEN);
@@ -1993,7 +1993,7 @@ static hn *mk_lambda_for(H *h, hn *headnode, int n) {
     /* \a1 .. an -> head a1 .. an */
     hn *lam = node(h, E_LAM, headnode->line);
     hn *body = headnode;
-    char names[8][NAMELEN];
+    char names[16][NAMELEN];
     for (int i = 0; i < n; i++) {
         fresh_name(h, names[i]);
         add(h, lam, named(h, P_VAR, headnode->line, names[i]));
@@ -2031,7 +2031,7 @@ static int cg_app(H *h, hn *e, int dst, int tail) {
         if (kind == 3) {
             cg_prim(h, head, args, dst);
         } else if (kind == 4) {
-            int regs[8];
+            int regs[16];
             int mark = h->fn->freereg;
             for (int i = 0; i < arity; i++) { regs[i] = alloc(h); cg_lazy(h, args[i], regs[i]); }
             build_con(h, head->name, tag, regs, arity, dst);
@@ -2074,7 +2074,7 @@ static int cg_app(H *h, hn *e, int dst, int tail) {
         return 1;
     }
     if (kind && arity > 0) { /* partial application */
-        int fnr = alloc(h), regs[8];
+        int fnr = alloc(h), regs[16]; /* up to 16 parameters or fields */
         if (kind == 1) getg_hs(h, fnr, head->name);
         else load_var(h, &v, fnr);
         for (int i = 0; i < n; i++) { regs[i] = alloc(h); cg_lazy(h, args[i], regs[i]); }
