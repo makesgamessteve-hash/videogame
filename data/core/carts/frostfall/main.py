@@ -11,7 +11,7 @@ W = 64
 H = 64
 T = 16
 WIN_DAY = 11          # the rescue searches from the morning of day 11 (ten days survived)
-MIN_FRAMES = 10       # frames per game minute while awake
+MIN_FRAMES = 12       # frames per game minute while awake
 REST_SPEED = 3.0      # game minutes per frame while resting at night (by day: one)
 BAG_MAX = 40          # how many of one thing the bag holds
 
@@ -280,7 +280,7 @@ def make_world():
 def reset_player():
     global px, py, face, walk, warm, food, water, stam, hp, inv, day, mins, weather, weather_left, torch_lit
     global torch_left, resting, fish_t, fish_i, hit_i, hit_n, swing_t, fires, chests, regrow, animals, signal_lit
-    global hurt_t, cause, last_bite, sick, rescue_t, prev_night, opened, sig_i
+    global hurt_t, cause, rescue_t, prev_night, opened, sig_i
     px = 0
     py = 0
     face = 0
@@ -314,8 +314,6 @@ def reset_player():
     signal_lit = False
     hurt_t = 0
     cause = ""
-    last_bite = 0
-    sick = 0
     rescue_t = 0
     prev_night = False
     opened = 0
@@ -506,7 +504,7 @@ def stop_rest(key):
 
 # ---------------- using things ----------------
 def act():
-    global swing_t, stam, fish_t, fish_i, hit_i, hit_n, state, menu_sel, opened, signal_lit, sig_i
+    global swing_t, stam, fish_t, fish_i, state, menu_sel, menu_fire, menu_chest, opened, signal_lit, sig_i
     a = nearest_animal(24)
     t = tile_ahead()
     i = idx(t[0], t[1])
@@ -515,10 +513,10 @@ def act():
         menu_sel = 0
         if k == FIRE:
             state = "fire"
-            fire_i_set(i)
+            menu_fire = i
         else:
             state = "chest"
-            chest_i_set(i)
+            menu_chest = i
         sfx(660, 0.04, "triangle")
         return
     if a is None and k == SIGNAL and btnp(A):
@@ -679,7 +677,7 @@ def kill(a):
 
 
 def use_item(name):
-    global food, water, hp, warm, torch_lit, torch_left, sick, state
+    global food, water, hp, warm
     if name == "snow":
         water = min(100, water + 8)
         warm = max(0, warm - 5)
@@ -694,7 +692,6 @@ def use_item(name):
         hp = clamp(hp + f[2], 0, 100)
         if f[2] < 0:
             say("sick", "")
-            sick = 60
             if hp <= 0:
                 die("cause_food_sick")
         else:
@@ -766,16 +763,6 @@ def toggle_torch():
 
 
 # ---------------- the fire and the chest ----------------
-def fire_i_set(i):
-    global menu_fire
-    menu_fire = i
-
-
-def chest_i_set(i):
-    global menu_chest
-    menu_chest = i
-
-
 def fire_options():
     out = ["f_wood", "f_meat", "f_fish", "f_snow"]
     if rest_near_fire(menu_fire) >= 0:
@@ -860,7 +847,7 @@ def chest_move(name, n):
 
 # ---------------- the world going on ----------------
 def world(dt):
-    global mins, day, weather, weather_left, warm, food, water, stam, hp, torch_left, torch_lit, prev_night, sick
+    global mins, day, weather, weather_left, warm, food, water, stam, hp, torch_left, torch_lit, prev_night
     global hurt_t, state, rescue_t
     old = mins
     mins += dt
@@ -962,7 +949,6 @@ def warmth_rate():
 
 
 def morning():
-    global best
     for r in regrow:
         if r[2] <= day and (tile[r[0]] == BARE or tile[r[0]] == CFLOOR):
             tile[r[0]] = r[1]
@@ -1272,7 +1258,7 @@ def any_key():
 
 
 def play_input():
-    global px, py, face, walk, state, menu_sel, fish_t, swing_t, stam, sick
+    global px, py, face, walk, state, menu_sel, fish_t, swing_t, stam
     if swing_t > 0:
         swing_t -= 1
     dx = (1 if btn(RIGHT) else 0) - (1 if btn(LEFT) else 0)
