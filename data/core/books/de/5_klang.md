@@ -40,3 +40,5 @@ def update():
 ## Ein Lied abspielen
 
 Ein Modul spielt eines seiner Lieder mit music und hält es mit music() an.
+
+Musik hält Schritt mit den Bildern: bei 60 Bildern pro Sekunde dauert ein Schritt 900 / bpm Bilder. Nimm ein bpm wie 150 (6 Bilder) oder 180 (5 Bilder), dann kann ein Rhythmusspiel Bilder zählen und bleibt im Takt.

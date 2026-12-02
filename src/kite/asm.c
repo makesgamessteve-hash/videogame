@@ -159,7 +159,7 @@ static int instruction(A *a, const char *op, arg *x, int n) {
         int with_result = !SDL_strcasecmp(op, "CALL"), f = with_result;
         if (with_result && (n < 2 || x[0].k != A_REG)) return aerr(a, "CALL needs a result register first, like CALL R1, %s", "name");
         if (n <= f || x[f].k != A_NAME) return aerr(a, "%s needs the name of a function", op);
-        if (n - f - 1 > 7) return aerr(a, "%s can pass at most 7 values", op);
+        if (n - f - 1 > 8) return aerr(a, "%s can pass at most 8 values", op); /* sspr takes 8 */
         emit(a, K_ABX(OP_GETG, SCRATCH, kvm_const(a->vm, a->proto, kvm_str(a->vm, x[f].s))));
         for (int i = f + 1; i < n; i++) {
             int dst = SCRATCH + i - f;
@@ -256,11 +256,12 @@ int kite_assemble(kvm *vm, const char *src, char *err, int errsz, int *line) {
         char op[16] = {0};
         int n = 0;
         while ((SDL_isalpha(*s)) && n < 15) op[n++] = *s++;
-        arg x[8];
+        arg x[10]; /* CALL Rd, name and 8 values */
         int na = 0, r;
-        while (na < 8 && (r = parse_arg(a, (const char **)&s, &x[na])) > 0) na++;
+        while (na < 10 && (r = parse_arg(a, (const char **)&s, &x[na])) > 0) na++;
         if (r < 0) { rc = -1; break; }
-        if (na == 8 && parse_arg(a, (const char **)&s, &x[7]) > 0) { rc = aerr(a, "Too many operands%s", ""); break; }
+        arg extra;
+        if (na == 10 && parse_arg(a, (const char **)&s, &extra) > 0) { rc = aerr(a, "Too many operands%s", ""); break; }
         rc = instruction(a, op, x, na);
     }
     for (int i = 0; i < a->nfix && rc == 0; i++) {
@@ -276,7 +277,7 @@ int kite_assemble(kvm *vm, const char *src, char *err, int errsz, int *line) {
     }
     if (rc == 0) {
         kvm_emit(vm, a->proto, K_ABC(OP_HALT, 0, 0, 0), a->line);
-        vm->protos[a->proto].nregs = SCRATCH + 8;
+        vm->protos[a->proto].nregs = SCRATCH + 9;
         rc = a->proto;
     }
     SDL_free(a);

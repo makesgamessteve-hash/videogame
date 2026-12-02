@@ -6,6 +6,7 @@ data Shape = Circle Int Int Int Int | Box Int Int Int Int Int | Text String Int 
            | Sprite Int Int Int | Flip Int Int Int | Big Int Int Int Int | Fill Int | Frame Int Int Int Int Int
            | Point Int Int Int | Ring Int Int Int Int | Label String String Int Int Int
            | Gore Int Int Int | Phrase [String] Int Int Int | Tone Int Int Int
+           | Strip [Int] Int Int
 data Effect = Say String | SetSpeed Double | SetHearts Int | Background Int | AddScore Int | Spawn String Int Int
 data Move = Chase Double | Wander Double | Stay
 data Input = Input Bool Bool Bool Bool Bool Bool Double Double

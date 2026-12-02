@@ -30,7 +30,16 @@ def _hs_effects(effects):
 def _hs_draw(shapes):
     for s in _hlist(shapes):
         name = _hs_name(s)
-        if name == "Circle":
+        if name == "Sprite":  # the most common shape first
+            spr(s[1], s[2], s[3])
+        elif name == "Strip":
+            # a row of sprites 16 pixels apart, like a row of a map; negative numbers and ones off the screen are skipped
+            x = s[2]
+            for n in _hlist(s[1]):
+                if n >= 0 and x > -16 and x < 320:
+                    spr(n, x, s[3])
+                x += 16
+        elif name == "Circle":
             circfill(s[1], s[2], s[3], s[4])
         elif name == "Box":
             rectfill(s[1], s[2], s[3], s[4], s[5])
@@ -38,8 +47,6 @@ def _hs_draw(shapes):
             text(_hstr(s[1]), s[2], s[3], s[4])
         elif name == "Line":
             line(s[1], s[2], s[3], s[4], s[5])
-        elif name == "Sprite":
-            spr(s[1], s[2], s[3])
         elif name == "Flip":
             spr(s[1], s[2], s[3], True)
         elif name == "Big":

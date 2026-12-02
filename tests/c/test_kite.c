@@ -199,10 +199,10 @@ UTEST(assembler, programs) {
         "  JEQ R6, 84, ok\n  SYS print, \"bad\"\nok: JLT 1, 2, ok2\nok2: JGT 2, 1, ok3\nok3: JLE 1, 1, ok4\nok4: JGE 1, 1, ok5\n"
         "ok5: JNE 1, 2, ok6\nok6: FRAME\n  NOT R7, 0\n  NEG R8, 5\n  LEN R9, \"abc\"\n  SYS print, R7, R8, R9\n"
         "  NEWLIST R10, R1, 2\n  GETI R11, R10, 1\n  SETI R10, 0, 9\n  SYS print, R10, R11\n"
-        "  MOV R12, 0x10\n  LOADK R13, 2.5\n  ADD R14, R12, R13\n  SYS print, R14\n  JZ 0, end\n  JMP end\n  NOP\n"
+        "  MOV R12, 0x10\n  LOADK R13, 2.5\n  ADD R14, R12, R13\n  SYS print, R14\n  CALL R15, max, 1, 2, 3, 4, 5, 6, 7, 8\n  SYS print, R15\n  JZ 0, end\n  JMP end\n  NOP\n"
         "end: HALT\ndouble: ADD R6, R6, R6\n  RTS\n";
     ASSERT_EQ(0, run_lang(1, misc, e, 100000));
-    ASSERT_STREQ("42 is the answer\n84\nTrue -5 3\n[9, 7] 7\n18.5\n", out);
+    ASSERT_STREQ("42 is the answer\n84\nTrue -5 3\n[9, 7] 7\n18.5\n8\n", out);
 }
 
 UTEST(assembler, errors) {
@@ -220,7 +220,9 @@ UTEST(assembler, errors) {
     ASSERT_EQ(1, run_lang(1, "ADD 1, R0, R0", e, 100));
     ASSERT_EQ(1, run_lang(1, "SYS 5", e, 100));
     ASSERT_EQ(1, run_lang(1, "CALL print, 1", e, 100));
-    ASSERT_EQ(1, run_lang(1, "SYS f, 1, 2, 3, 4, 5, 6, 7, 8", e, 100));
+    ASSERT_EQ(1, run_lang(1, "SYS f, 1, 2, 3, 4, 5, 6, 7, 8, 9", e, 100));
+    ASSERT_EQ(1, run_lang(1, "CALL R0, f, 1, 2, 3, 4, 5, 6, 7, 8, 9", e, 100));
+    ASSERT_TRUE(strstr(e, "Too many operands") != NULL);
     ASSERT_EQ(1, run_lang(1, "JMP 5", e, 100));
     ASSERT_EQ(1, run_lang(1, "NEWLIST R0, 1, 2", e, 100));
     ASSERT_EQ(1, run_lang(1, "HALT R0", e, 100));

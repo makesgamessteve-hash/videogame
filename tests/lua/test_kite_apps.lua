@@ -29,6 +29,17 @@ describe("sequencer", function()
     local d = seq.new({ tracks = {} })
     seq.update(d, 0.5)
   end)
+
+  it("keeps steps frame-exact at 60 frames a second", function()
+    -- at 150 bpm a step is 6 frames: step s must start on tick 6 * s, even after minutes
+    local p = seq.new({ bpm = 150, steps = 4096, tracks = {} })
+    local late = 0
+    for n = 1, 60 * 120 do
+      seq.update(p, 1 / 60)
+      if n % 6 == 0 and p.step ~= n // 6 then late = late + 1 end
+    end
+    expect(late).to_be(0)
+  end)
 end)
 
 describe("ui", function()

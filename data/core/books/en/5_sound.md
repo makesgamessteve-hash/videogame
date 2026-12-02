@@ -40,3 +40,5 @@ def update():
 ## Playing a song
 
 A cart plays one of its songs with music, and stops with music().
+
+Music keeps time with the frames: at 60 frames a second, a step lasts 900 / bpm frames. Pick a bpm like 150 (6 frames) or 180 (5 frames) and a rhythm game can count frames to stay on the beat.
