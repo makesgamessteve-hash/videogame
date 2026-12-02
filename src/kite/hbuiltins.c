@@ -163,6 +163,18 @@ static void show(kvm *vm, kv v, char *buf, size_t size, int prec) {
     case KT_LIST: {
         klist *l = KLIST(v);
         if (!l->len || l->a[0].t != KT_INT) break;
+        if (l->a[0].u.i == -4) { /* an array, as GHC shows it: array (lo,hi) [(lo,x),...] */
+            SDL_snprintf(tmp, sizeof tmp, "%sarray (%lld,%lld) [", prec > 10 ? "(" : "", (long long)l->a[1].u.i, (long long)l->a[2].u.i);
+            put(buf, size, tmp);
+            for (int i = 3; i < l->len; i++) {
+                SDL_snprintf(tmp, sizeof tmp, "%s(%lld,", i > 3 ? "," : "", (long long)(l->a[1].u.i + i - 3));
+                put(buf, size, tmp);
+                show(vm, l->a[i], buf, size, 0);
+                put(buf, size, ")");
+            }
+            put(buf, size, prec > 10 ? "])" : "]");
+            return;
+        }
         if (l->a[0].u.i < 0) { /* tuple */
             put(buf, size, "(");
             for (int i = 1; i < l->len; i++) { if (i > 1) put(buf, size, ","); show(vm, l->a[i], buf, size, 0); }
@@ -243,9 +255,114 @@ static int h_round(kvm *vm, kv *a, int n, kv *ret, int up) {
 static int h_floor(kvm *vm, kv *a, int n, kv *ret, void *ud) { return h_round(vm, a, n, ret, 0); }
 static int h_ceil(kvm *vm, kv *a, int n, kv *ret, void *ud) { return h_round(vm, a, n, ret, 1); }
 
+/* ---- Data.Array with Int indices: a KITE list [-4, lo, hi, elements...] (tag -4 marks an array) ---- */
+static int arr_int(kvm *vm, kv *v, const char *what) {
+    if (kvm_force(vm, v)) return -1;
+    return v->t == KT_INT ? 0 : kvm_error(vm, "%s needs whole numbers", what);
+}
+
+static int is_arr(kv v) { return v.t == KT_LIST && KLIST(v)->len >= 3 && KLIST(v)->a[0].t == KT_INT && KLIST(v)->a[0].u.i == -4; }
+
+/* a Haskell tuple of two */
+static int is_pair(kv v) { return v.t == KT_LIST && KLIST(v)->len == 3 && KLIST(v)->a[0].t == KT_INT && KLIST(v)->a[0].u.i == -1; }
+
+/* the first argument, forced: 0 when it is an array */
+static int arr_arg(kvm *vm, kv *a, int n, int want, const char *what) {
+    if (n != want) return kvm_error(vm, "%s needs %d arguments", what, want);
+    if (kvm_force(vm, &a[0])) return -1;
+    return is_arr(a[0]) ? 0 : kvm_error(vm, "%s needs an array", what);
+}
+
+/* listArray (lo, hi) xs: the elements stay lazy */
+static int h_listarray(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (n != 2) return kvm_error(vm, "listArray needs 2 arguments");
+    if (kvm_force(vm, &a[0])) return -1;
+    if (!is_pair(a[0])) return kvm_error(vm, "listArray needs (first, last)");
+    klist *b = KLIST(a[0]);
+    if (arr_int(vm, &b->a[1], "listArray") || arr_int(vm, &b->a[2], "listArray")) return -1;
+    int64_t lo = b->a[1].u.i, size = b->a[2].u.i - lo + 1;
+    if (size < 0) size = 0;
+    if (size > 1000000) return kvm_error(vm, "This array is too big");
+    int64_t have = 0; /* force the spine first: running Haskell code may collect garbage */
+    for (kv *x = &a[1]; have < size; x = &KPAIR(*x)->cdr, have++) {
+        if (kvm_force(vm, x)) return -1;
+        if (x->t != KT_PAIR) break;
+    }
+    if (have < size) return kvm_error(vm, "listArray needs %lld elements but got %lld", (long long)size, (long long)have);
+    *ret = klist_new(&vm->heap, (int)size + 3);
+    klist *l = KLIST(*ret);
+    klist_push(&vm->heap, l, kv_int(-4));
+    klist_push(&vm->heap, l, kv_int(lo));
+    klist_push(&vm->heap, l, kv_int(lo + size - 1));
+    kv x = a[1];
+    for (int64_t i = 0; i < size; i++) {
+        klist_push(&vm->heap, l, KPAIR(x)->car);
+        x = KPAIR(x)->cdr;
+    }
+    return 0;
+}
+
+static int arr_slot(kvm *vm, kv arr, kv *i, int64_t *slot) {
+    if (arr_int(vm, i, "!")) return -1;
+    klist *l = KLIST(arr);
+    if (i->u.i < l->a[1].u.i || i->u.i > l->a[2].u.i)
+        return kvm_error(vm, "Array index %lld is outside %lld..%lld", (long long)i->u.i, (long long)l->a[1].u.i, (long long)l->a[2].u.i);
+    *slot = 3 + i->u.i - l->a[1].u.i;
+    return 0;
+}
+
+static int h_index(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    int64_t slot;
+    if (arr_arg(vm, a, n, 2, "!")) return -1;
+    if (arr_slot(vm, a[0], &a[1], &slot)) return -1;
+    if (kvm_force(vm, &KLIST(a[0])->a[slot])) return -1;
+    *ret = KLIST(a[0])->a[slot];
+    return 0;
+}
+
+/* arr // [(i, v)]: a new array, the old one stays as it was; unlike GHC the new values are evaluated */
+static int h_update(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (arr_arg(vm, a, n, 2, "//")) return -1;
+    for (kv *x = &a[1];; x = &KPAIR(*x)->cdr) {
+        if (kvm_force(vm, x)) return -1;
+        if (x->t != KT_PAIR) break;
+        if (kvm_force(vm, &KPAIR(*x)->car)) return -1;
+        if (!is_pair(KPAIR(*x)->car)) return kvm_error(vm, "// needs a list of (place, value)");
+        int64_t slot; /* the new values are computed now, so long chains of updates never nest too deeply */
+        if (arr_slot(vm, a[0], &KLIST(KPAIR(*x)->car)->a[1], &slot) || kvm_force(vm, &KLIST(KPAIR(*x)->car)->a[2])) return -1;
+    }
+    klist *old = KLIST(a[0]);
+    *ret = klist_new(&vm->heap, old->len);
+    klist *l = KLIST(*ret);
+    for (int i = 0; i < old->len; i++) klist_push(&vm->heap, l, old->a[i]);
+    for (kv x = a[1]; x.t == KT_PAIR; x = KPAIR(x)->cdr) {
+        klist *p = KLIST(KPAIR(x)->car);
+        l->a[3 + p->a[1].u.i - l->a[1].u.i] = p->a[2];
+    }
+    return 0;
+}
+
+static int h_bounds(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (arr_arg(vm, a, n, 1, "bounds")) return -1;
+    *ret = klist_new(&vm->heap, 3);
+    klist_push(&vm->heap, KLIST(*ret), kv_int(-1));
+    klist_push(&vm->heap, KLIST(*ret), KLIST(a[0])->a[1]);
+    klist_push(&vm->heap, KLIST(*ret), KLIST(a[0])->a[2]);
+    return 0;
+}
+
+static int h_elems(kvm *vm, kv *a, int n, kv *ret, void *ud) {
+    if (arr_arg(vm, a, n, 1, "elems")) return -1;
+    kv out = KNIL;
+    for (int i = KLIST(a[0])->len - 1; i >= 3; i--) out = kpair_new(&vm->heap, KLIST(a[0])->a[i], out);
+    *ret = out;
+    return 0;
+}
+
 void khaskell_register(kvm *vm) {
     static const struct { const char *n; knative_fn f; } fns[] = {
         {"_hforce", h_force}, {"_hlist", h_list}, {"_hl", h_l}, {"_hstr", h_str}, {"_hs", h_s}, {"_hshow", h_show},
-        {"_heq", h_eq}, {"_hcmp", h_cmp}, {"_herror", h_error}, {"_hfloor", h_floor}, {"_hceil", h_ceil}};
+        {"_heq", h_eq}, {"_hcmp", h_cmp}, {"_herror", h_error}, {"_hfloor", h_floor}, {"_hceil", h_ceil},
+        {"_hlistarray", h_listarray}, {"_hindex", h_index}, {"_hupdate", h_update}, {"_hbounds", h_bounds}, {"_helems", h_elems}};
     for (size_t i = 0; i < SDL_arraysize(fns); i++) kvm_native(vm, fns[i].n, fns[i].f, NULL);
 }

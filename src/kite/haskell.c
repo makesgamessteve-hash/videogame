@@ -937,7 +937,7 @@ static hn *data_decl(H *h, int line) {
 static hn *decl(H *h, int top) {
     int line = line_of(h);
     if (top && accept(h, "import")) {
-        if (!tok_is(cur(h), "Kite")) hfail(h, line, "Only 'import Kite' works on the KITE-16");
+        if (!tok_is(cur(h), "Kite") && !tok_is(cur(h), "Data.Array")) /* Data.Array is in the prelude */ hfail(h, line, "Only 'import Kite' and 'import Data.Array' work on the KITE-16");
         h->pos++;
         return NULL;
     }
@@ -1613,7 +1613,8 @@ typedef struct {
 
 static const char *PRIMS[] = {"+", "-", "*", "/", "div", "mod", "quot", "rem", "^", "**", "negate", "abs", "==", "/=", "<",
                               "<=", ">", ">=", "fromIntegral", "truncate", "round", "floor", "ceiling", "sqrt", "sin",
-                              "cos", "atan2", "pi", "show", "error", "seq", "not", "&&", "||", NULL};
+                              "cos", "atan2", "pi", "show", "error", "seq", "not", "&&", "||", "listArray", "!", "//",
+                              "bounds", "elems", NULL};
 static int prim_index(const char *name) {
     for (int i = 0; PRIMS[i]; i++) if (!SDL_strcmp(PRIMS[i], name)) return i;
     return -1;
@@ -1880,7 +1881,7 @@ static int simple_type(hty *t) {
 static int is_double(hty *t) { t = prune(t); return t->k == TC && !SDL_strcmp(t->name, "Double"); }
 
 /* A fully applied primitive. op: the E_VAR node (its type tells == on numbers from == on lists). */
-static int cg_prim(H *h, hn *op, hn **args, int dst) {
+static int cg_prim(H *h, hn *op, hn **args, int dst, int tail) {
     const char *name = op->name;
     hty *ft = prune(op->ty);
     hty *argt = ft && ft->k == TC && ft->n ? ft->a[0] : NULL;
@@ -1890,14 +1891,14 @@ static int cg_prim(H *h, hn *op, hn **args, int dst) {
     if (!SDL_strcmp(name, "&&") || !SDL_strcmp(name, "||")) {
         cg(h, args[0], dst, 1, 0);
         int j = jump(h, name[0] == '&' ? OP_JZ : OP_JNZ, dst);
-        cg(h, args[1], dst, 1, 0);
+        cg(h, args[1], dst, 1, tail); /* a tail call: any, all and elem walk long lists */
         patch(h, j, here(h));
         h->fn->freereg = a;
         return 1;
     }
     if (!SDL_strcmp(name, "seq")) {
         cg(h, args[0], a, 1, 0);
-        cg(h, args[1], dst, 1, 0);
+        cg(h, args[1], dst, 1, tail); /* a tail call: foldl-style loops run in constant space */
         h->fn->freereg = a;
         return 1;
     }
@@ -1936,11 +1937,14 @@ static int cg_prim(H *h, hn *op, hn **args, int dst) {
         h->fn->freereg = a;
         return 1;
     }
-    if (!SDL_strcmp(name, "quot") || !SDL_strcmp(name, "rem") || !SDL_strcmp(name, "atan2")) {
+    static const char *binary[][2] = {{"quot", "_cdiv"}, {"rem", "_cmod"}, {"atan2", "atan2"}, {"listArray", "_hlistarray"},
+                                      {"!", "_hindex"}, {"//", "_hupdate"}};
+    for (size_t i = 0; i < SDL_arraysize(binary); i++) {
+        if (SDL_strcmp(name, binary[i][0])) continue;
         b = alloc(h);
         cg(h, args[1], b, 1, 0);
         int ab[2] = {a, b};
-        call_native(h, dst, name[0] == 'q' ? "_cdiv" : name[0] == 'r' ? "_cmod" : "atan2", ab, 2);
+        call_native(h, dst, binary[i][1], ab, 2);
         h->fn->freereg = a;
         return 1;
     }
@@ -1954,7 +1958,8 @@ static int cg_prim(H *h, hn *op, hn **args, int dst) {
     } else {
         static const char *natives[][2] = {{"abs", "abs"}, {"truncate", "int"}, {"round", "round"}, {"floor", "_hfloor"},
                                           {"ceiling", "_hceil"}, {"sqrt", "sqrt"}, {"sin", "sin"}, {"cos", "cos"},
-                                          {"show", "_hshow"}, {"error", "_herror"}};
+                                          {"show", "_hshow"}, {"error", "_herror"}, {"bounds", "_hbounds"},
+                                          {"elems", "_helems"}};
         for (size_t i = 0; i < SDL_arraysize(natives); i++)
             if (!SDL_strcmp(name, natives[i][0])) call_native(h, dst, natives[i][1], &a, 1);
     }
@@ -1965,7 +1970,7 @@ static int cg_prim(H *h, hn *op, hn **args, int dst) {
 static int prim_arity(const char *name) {
     if (!SDL_strcmp(name, "pi")) return 0;
     static const char *unary[] = {"negate", "abs", "fromIntegral", "truncate", "round", "floor", "ceiling", "sqrt", "sin",
-                                  "cos", "show", "error", "not", NULL};
+                                  "cos", "show", "error", "not", "bounds", "elems", NULL};
     for (int i = 0; unary[i]; i++) if (!SDL_strcmp(unary[i], name)) return 1;
     return 2;
 }
@@ -2029,7 +2034,7 @@ static int cg_app(H *h, hn *e, int dst, int tail) {
     }
     if (kind && n >= arity && arity > 0) {
         if (kind == 3) {
-            cg_prim(h, head, args, dst);
+            cg_prim(h, head, args, dst, tail && n == arity);
         } else if (kind == 4) {
             int regs[16];
             int mark = h->fn->freereg;
@@ -2566,7 +2571,7 @@ int kite_compile_haskell(kvm *vm, const char *prelude, const char *src, char *er
         {".", 9, 1}, {"!!", 9, 0}, {"^", 8, 1}, {"**", 8, 1}, {"*", 7, 0}, {"/", 7, 0}, {"div", 7, 0}, {"mod", 7, 0},
         {"quot", 7, 0}, {"rem", 7, 0}, {"+", 6, 0}, {"-", 6, 0}, {":", 5, 1}, {"++", 5, 1}, {"==", 4, 2}, {"/=", 4, 2},
         {"<", 4, 2}, {"<=", 4, 2}, {">", 4, 2}, {">=", 4, 2}, {"elem", 4, 2}, {"notElem", 4, 2}, {"&&", 3, 1},
-        {"||", 2, 1}, {"$", 0, 1}, {"seq", 0, 1}};
+        {"||", 2, 1}, {"$", 0, 1}, {"seq", 0, 1}, {"!", 9, 0}, {"//", 9, 0}};
     if (setjmp(h->jb) == 0) {
         for (size_t i = 0; i < SDL_arraysize(FIX); i++) add_fix(h, FIX[i].op, FIX[i].p, FIX[i].a);
         h->parsing_pre = 1;

@@ -22,9 +22,18 @@ seq :: a -> b -> b
 not :: Bool -> Bool
 (&&), (||) :: Bool -> Bool -> Bool
 
+-- Data.Array with Int indices (import Data.Array): listArray (lo, hi) xs, a ! i, a // [(i, x)], bounds, elems.
+-- Looking up takes one step, however big the array is. Unlike GHC, // computes the new values right away.
+data Array i e = KiteArray
+listArray :: (Int, Int) -> [e] -> Array Int e
+(!) :: Array Int e -> Int -> e
+(//) :: Array Int e -> [(Int, e)] -> Array Int e
+bounds :: Array Int e -> (Int, Int)
+elems :: Array Int e -> [e]
+
 infixr 9 .
 infixr 0 $
-infixl 9 !!
+infixl 9 !!, !, //
 infixr 5 ++
 
 data Maybe a = Nothing | Just a
@@ -169,13 +178,18 @@ lookup :: Eq a => a -> [(a, b)] -> Maybe b
 lookup _ [] = Nothing
 lookup k ((k', v):rest) = if k == k' then Just v else lookup k rest
 
+-- written as loops (not with foldr) so they run in constant space on long lists
 and, or :: [Bool] -> Bool
-and = foldr (&&) True
-or = foldr (||) False
+and [] = True
+and (x:xs) = x && and xs
+or [] = False
+or (x:xs) = x || or xs
 
 any, all :: (a -> Bool) -> [a] -> Bool
-any p xs = or (map p xs)
-all p xs = and (map p xs)
+any _ [] = False
+any p (x:xs) = p x || any p xs
+all _ [] = True
+all p (x:xs) = p x && all p xs
 
 maximum, minimum :: Ord a => [a] -> a
 maximum (x:xs) = foldl max x xs
@@ -215,7 +229,7 @@ unwords (w:ws) = w ++ " " ++ unwords ws
 data Shape = Circle Int Int Int Int | Box Int Int Int Int Int | Text String Int Int Int | Line Int Int Int Int Int
            | Sprite Int Int Int | Flip Int Int Int | Big Int Int Int Int | Fill Int | Frame Int Int Int Int Int
            | Point Int Int Int | Ring Int Int Int Int | Label String String Int Int Int
-           | Gore Int Int Int
+           | Gore Int Int Int | Phrase [String] Int Int Int | Tone Int Int Int
 data Effect = Say String | SetSpeed Double | SetHearts Int | Background Int | AddScore Int | Spawn String Int Int
 data Move = Chase Double | Wander Double | Stay
 data Input = Input Bool Bool Bool Bool Bool Bool Double Double

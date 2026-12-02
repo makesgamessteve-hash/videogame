@@ -50,6 +50,7 @@ UTEST(python, control_flow) {
     PY_OUT("for a, b in [[1, 2], [3, 4]]: print(a + b)", "3\n7\n");
     PY_OUT("if 1 < 2 < 3: print('chain')\nif not (1 < 3 < 2): print('no')", "chain\nno\n");
     PY_OUT("print(1 if True else 2, 1 if False else 2)", "1 2\n");
+    PY_OUT("n = 0\nprint(10 // n if n > 0 else 5, (1 if n else 2) if n == 0 and True else 3, [n] if n else [])", "5 2 []\n");
     PY_OUT("print(0 or 5, 3 and 4, None or 'x', 0 and 1)", "5 4 x 0\n");
     PY_OUT("print(2 in [1, 2], 'a' in {'a': 1}, 'b' not in 'abc', 3 is None, 3 is not None)", "True True False False True\n");
     PY_OUT("x = 1; y = 2; print(x + y)", "3\n");

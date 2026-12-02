@@ -193,6 +193,80 @@ defeat _ = [AddScore 100]
     expect((m:status())).to_be("running")
   end)
 
+  it("runs long loops in constant space and has Data.Array (same output as GHC)", function()
+    local m, ok, err = boot([==[
+import Kite
+import Data.Array
+grid :: Array Int Char
+grid = listArray (1, 5) "kite!"
+
+results :: [String]
+results =
+  [ show (sum [1 .. 5000 :: Int], length (replicate 3000 'x'), foldl (+) 0 [1 .. 4000 :: Int])
+  , show (elem 2999 [1 .. 3000 :: Int], any (> 2999) [1 .. 3000 :: Int], all (< 3001) [1 .. 3000 :: Int], or (map (== 0) [1 .. 3000 :: Int]))
+  , show (grid ! 1, grid ! 5, bounds grid, elems (grid // [(2, 'I'), (5, '?')]), elems grid)
+  , show (listArray (0, 2) [[1], [], [2, 3]] :: Array Int [Int], bounds (listArray (1, 0) [] :: Array Int Int), Just grid)
+  , show (sum (elems (foldl (\a i -> a // [(i `mod` 10, a ! (i `mod` 10) + i)]) (listArray (0, 9) (replicate 10 0)) [1 .. 2000 :: Int])))
+  ]
+]==])
+    expect(ok and true or err).to_be(true)
+    m:budget(10000000) -- well past the 200 calls deep a non-tail loop could go
+    m:frame({})
+    m:load("python", "out = []\nfor s in _hlist(hs_results):\n    out.append(_hstr(s))\nres = '\\n'.join(out) + '\\n'\n")
+    m:frame({})
+    expect(m:global("res")).to_be([[
+(12502500,3000,8002000)
+(True,True,True,False)
+('k','!',(1,5),"kIte?","kite!")
+(array (0,2) [(0,[1]),(1,[]),(2,[2,3])],(1,0),Just (array (1,5) [(1,'k'),(2,'i'),(3,'t'),(4,'e'),(5,'!')]))
+2001000
+]])
+    errors({
+      { "import Data.Array\nmain = listArray (0, 3) [1, 2] ! 0", "needs 4 elements but got 2" },
+      { "import Data.Array\nmain = listArray (0, 1) [1, 2] ! 2", "outside 0..1" },
+      { "import Data.Array\nmain = elems (listArray (0, 1) [1, 2] // [(-1, 0)])", "outside 0..1" },
+      { "import Data.Array\nmain = listArray (0, 1) \"ab\" ! True", "expected" },
+    })
+    for _, case in ipairs({ { "_hindex(1, 2)", "! needs an array" }, { "_hbounds()", "bounds needs 1 arguments" },
+                            { "_hlistarray(1)", "listArray needs 2 arguments" }, { "_hlistarray(1, None)", "(first, last)" },
+                            { "_hlistarray(_hforce(hs_bad), None)", "whole numbers" }, { "_hlistarray(_hforce(hs_huge), None)", "too big" },
+                            { "_hupdate(_hforce(hs_grid), _hl([1]))", "(place, value)" } }) do
+      local m2 = boot("import Data.Array\ngrid :: Array Int Int\ngrid = listArray (0, 0) [0]\nbad :: (Double, Int)\nbad = (1.5, 2)\n" ..
+                      "huge :: (Int, Int)\nhuge = (0, 9999999)\n")
+      m2:frame({})
+      m2:load("python", "x = " .. case[1] .. "\n")
+      m2:frame({})
+      local st, e = m2:status()
+      expect(st).to_be("error")
+      expect(tostring(e):find(case[2], 1, true) ~= nil).to_be(true, e)
+    end
+  end)
+
+  it("runs a KITE-32 app: shapes, texts in the player's language and sounds", function()
+    local m = bs.kite_new()
+    local info = { title = "t", machine = "kite32", strings = { en = { hi = "Hello", you = " you" }, de = { hi = "Hallo", you = " du" } } }
+    local ok, err = cart.boot(m, { info = info, levels = {}, lang = "haskell" }, [[
+import Kite
+appStart :: Int -> Int
+appStart best = best
+appStep :: Pad -> Int -> Int
+appStep p n = if pressed bA p then n + 1 else n
+appBest :: Int -> Int
+appBest n = n
+appDraw :: Int -> [Shape]
+appDraw n = [Fill 1, Phrase ["@hi", "@you", "!" ++ show n] 2 2 7, Label "hi" "" 2 20 7, Tone 440 5 1, Gore 0 40 40]
+]])
+    expect(ok and true or err).to_be(true)
+    for i = 1, 6 do m:frame({ false, false, false, false, i % 2 == 1 }) end -- (the first frame starts the program)
+    local st, e = m:status()
+    expect(st == "error" and e or "fine").to_be("fine")
+    expect(m:global("app_world")).to_be(2)
+    expect(m:global("_save").best).to_be(2)
+    local tex, lit = m:screen(), 0
+    for x = 0, 60 do if bs.texture_get(tex, x, 5) ~= bs.texture_get(tex, 0, 0) then lit = lit + 1 end end
+    expect(lit > 5).to_be(true) -- "Hello you!2" was drawn
+  end)
+
   it("builds and partly applies wide constructors and functions", function()
     local m, ok, err = boot([[
 import Kite
@@ -218,7 +292,7 @@ main = sum (map sumW (map (W 1 2 3 4 5 6 7 8 9 10 11 12) [13])) + sum (map (f 1 
       { "x = 'ab'", "exactly one letter" },
       { "x = 'a", "closing '" },
       { "x = 1 $% 2", "I don't know '$%'" },
-      { "import Data.List", "Only 'import Kite'" },
+      { "import Data.List", "Only 'import Kite' and 'import Data.Array'" },
       { "class Foo a where", "not supported" },
       { "main = do\n  x", "do is not supported" },
       { "data T = T { a :: Int }", "Record syntax" },
