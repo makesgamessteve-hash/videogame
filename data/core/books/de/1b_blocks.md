@@ -104,7 +104,7 @@ def on_collect(thing):
 
 Grüne Blöcke wissen über das Spiel Bescheid: Punkte, Herzen, die Levelnummer, wo du bist, wie weit ein Gegner weg ist und ob der Boss noch da ist. Lass Gegner dich jagen, gib Punkte, lass Dinge erscheinen oder spring ins nächste Level.
 
-Hellgrüne Rechen-Blöcke rechnen: + - * /, Zufallszahlen, Vergleiche mit < > = und Wörter verbinden.
+Hellgrüne Rechen-Blöcke rechnen: + - * /, Zufallszahlen, Vergleiche mit < > =, Wörter verbinden und Text zu einem Wert machen, den du in einer Liste aufheben kannst.
 
 ```python
 from kite import *

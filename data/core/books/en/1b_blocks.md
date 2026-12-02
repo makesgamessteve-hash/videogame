@@ -104,7 +104,7 @@ def on_collect(thing):
 
 Green blocks know about the game: points, hearts, the level number, where you are, how far away an enemy is, and whether the boss is still there. Make enemies chase you, add points, make things appear, or jump to the next level.
 
-Light green Maths blocks calculate: + - * /, random numbers, compare with < > =, and join words together.
+Light green Maths blocks calculate: + - * /, random numbers, compare with < > =, join words together, and make text a value you can keep in a list.
 
 ```python
 from kite import *
