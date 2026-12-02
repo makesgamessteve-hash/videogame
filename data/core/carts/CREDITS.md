@@ -35,3 +35,5 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `frostfall` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/frostfall.lua`) |
 | `beat_forge` | `cart.json`, `main.asm`, `sprites.png` (from `scripts/tools/art/beat_forge.lua`); songs from `tools/carts/beat_forge.py` |
 | `shadow_ledger` | `cart.json`, `main.hs`, `sprites.png` (from `scripts/tools/art/shadow_ledger.lua`) |
+| `shardbound` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/shardbound.lua`) |
+| `pitch_rush` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/pitch_rush.lua`) |
