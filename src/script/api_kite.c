@@ -198,6 +198,16 @@ static void push_kv(lua_State *L, kv v, int depth) {
             lua_rawseti(L, -2, i + 1);
         }
         break;
+    case KT_PAIR: { /* a Scheme list becomes a Lua array (an improper tail is left out) */
+        if (depth > 8) { lua_pushnil(L); break; }
+        lua_newtable(L);
+        int i = 0;
+        for (kv p = v; p.t == KT_PAIR && i < 100000; p = KPAIR(p)->cdr) {
+            push_kv(L, KPAIR(p)->car, depth + 1);
+            lua_rawseti(L, -2, ++i);
+        }
+        break;
+    }
     case KT_DICT: case KT_OBJ: {
         if (depth > 8) { lua_pushnil(L); break; }
         kdict *d = KDICT(v);

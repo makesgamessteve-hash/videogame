@@ -47,6 +47,14 @@ describe("genre games", function()
     expect(st0.toggle).to_be(false)
   end)
 
+  it("Rooftop Runner can be won: four generated runs over the roofs", function()
+    local m, st = play("rooftop_runner", require("bot_runner"), 12000)
+    expect(m:global("state")).to_be("won")
+    expect(m:global("deaths") <= 15).to_be(true)
+    expect(m:global("chips") > 20).to_be(true)
+    expect(m:global("_save").best > 0).to_be(true)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

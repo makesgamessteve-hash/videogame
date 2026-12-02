@@ -22,7 +22,7 @@
 (define (circ x y r c) #t)
 (define (circfill x y r c) #t)
 (define (text s x y c) #t)
-(define (spr n x y) #t)
+(define (spr . args) #t)
 (define (btn b) #f)
 (define (btnp b) #f)
 (define (sfx f d w) #t)

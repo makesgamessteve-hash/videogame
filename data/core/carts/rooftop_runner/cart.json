@@ -1,0 +1,51 @@
+{
+  "title": "Rooftop Runner",
+  "author": "Byte Storm team",
+  "language": "scheme",
+  "code": "main.scm",
+  "machine": "kite32",
+  "genre": "platformer",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "title": "ROOFTOP RUNNER",
+      "tagline": "Four night runs across the city.",
+      "keys1": "Left/Right: run  A: jump",
+      "keys2": "Jump off walls. Land on enemies.",
+      "best": "Best time:",
+      "press": "Press A",
+      "run": "Run",
+      "falls": "Falls",
+      "checkpoint": "Checkpoint!",
+      "name0": "Run 1: Old Town Roofs",
+      "name1": "Run 2: The Guard Patrol",
+      "name2": "Run 3: Drone Alley",
+      "name3": "Run 4: Tower District",
+      "goal": "Reach the antenna, grab chips.",
+      "cleared": "Run complete!",
+      "time": "Seconds:",
+      "won": "All chips delivered. You won!",
+      "paused": "PAUSED"
+    },
+    "de": {
+      "title": "ROOFTOP RUNNER",
+      "tagline": "Vier Nachtläufe über die Stadt.",
+      "keys1": "Links/Rechts: rennen A: springen",
+      "keys2": "Spring von Wänden, auf Gegner.",
+      "best": "Bestzeit:",
+      "press": "Drück A",
+      "run": "Lauf",
+      "falls": "Stürze",
+      "checkpoint": "Kontrollpunkt!",
+      "name0": "Lauf 1: Altstadtdächer",
+      "name1": "Lauf 2: Die Wachstreife",
+      "name2": "Lauf 3: Drohnengasse",
+      "name3": "Lauf 4: Turmviertel",
+      "goal": "Zur Antenne, Chips sammeln.",
+      "cleared": "Lauf geschafft!",
+      "time": "Sekunden:",
+      "won": "Alle Chips geliefert. Gewonnen!",
+      "paused": "PAUSE"
+    }
+  }
+}
