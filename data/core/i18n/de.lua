@@ -188,6 +188,7 @@ return {
   ["blk.fn_value"] = "Ergebnis von {1}",
   ["blk.fn_return"] = "melde {1}",
   ["blk.err_fn"] = "Wähle einen Block von 'definiere' (mit einem Namen, den keine Variable hat).",
+  ["blk.op_len"] = "Zeichen in {1}",
   ["blk.err_num"] = "Dieser Block braucht eine Zahl.",
   ["blk.err_var"] = "Wähle eine Variable für diesen Block.",
   ["blk.err_thing"] = "Dieser Block geht nur unter 'wie Gegner laufen', 'einsammeln' oder 'repariert'.",
