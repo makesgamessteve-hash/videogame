@@ -32,3 +32,4 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `deepdelve` | `cart.json`, `main.hs`, `sprites.png` (from `scripts/tools/art/deepdelve.lua`) |
 | `hollow_lantern` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/hollow_lantern.lua`) |
 | `wrenhaven_letters` | `cart.json`, `main.blocks`, `sprites.png` (from `scripts/tools/art/wrenhaven_letters.lua`) |
+| `frostfall` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/frostfall.lua`) |
