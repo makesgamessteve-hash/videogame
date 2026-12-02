@@ -4,7 +4,7 @@ Blocks are the easiest way to make a game. You do not type anything: you drag co
 
 ## How blocks work
 
-- Pick a colour at the top left: Events, Player, Looks, Sound, Control, Variables, Game or Maths.
+- Pick a colour at the top left: Events, Player, Looks, Sound, Control, Variables, Game, Maths, Input, Lists or My blocks.
 - Drag a block into the big space on the right.
 - Drop it under another block and it snaps on.
 - Tap a white field to change a number or a word. Tap a dark field to choose something else.
@@ -114,6 +114,41 @@ def enemy_think(thing):
         chase(thing, 2)
     else:
         wander(thing, 1)
+```
+
+## Big games
+
+Blocks can make whole KITE-32 games too. Gem Cascade is one: open it and look!
+
+- when the game starts: once, before anything else.
+- Lists keep many numbers in one variable. Items count from 0.
+- My blocks: define a block once, then use do or result of anywhere. Report gives back a number.
+- for i from 0 to 9, and while: loops that count or wait.
+- Input knows the mouse and the C, D and START buttons.
+- save and saved remember things after the game is switched off.
+
+```python
+from kite import *
+
+board = 0
+i = 0
+
+def biggest():
+    global best, i
+    best = 0
+    for i in range(0, 4):
+        if board[i] > best:
+            best = board[i]
+    return best
+
+def start():
+    global board, i
+    board = []
+    for i in range(0, 4):
+        board.append(i * 3)
+    print(biggest())
+
+start()
 ```
 
 ## Ready for text?

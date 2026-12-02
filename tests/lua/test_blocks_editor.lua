@@ -183,6 +183,7 @@ describe("blocks editor", function()
     local B = function(op, args) return { op = op, args = args or {} } end
     local bad = B("var_set", { "ghost", 1 })
     local e = E.new(json.encode({ scripts = { { x = 10, y = 10, blocks = { B("ev_frame"), bad } } } }), INFO)
+    e.cat = "sound"
     drag(e, 100, 255, 100, 205)            -- empty palette space scrolls the palette
     expect(e.pal_top).to_be(50)
     drag(e, 400, 200, 380, 190)            -- empty workspace pans
@@ -235,5 +236,19 @@ describe("blocks editor", function()
     bs.input_end_step()
     e:pointer({ x = 0, y = 0 }, {})
     expect(e.pad_cursor).to_be(false)
+  end)
+
+  it("offers the blocks made with define", function()
+    local B = function(op, args) return { op = op, args = args or {} } end
+    local call = B("fn_call", { "jump" })
+    local e = E.new(json.encode({ scripts = { { x = 10, y = 10, blocks = { B("fn_def", { "jump" }) } },
+      { x = 10, y = 60, blocks = { B("fn_def", { "spin" }) } }, { x = 10, y = 110, blocks = { B("ev_frame"), call } } } }), INFO)
+    e.cat = "funcs"
+    local pl = e:palette_layout()
+    expect(pl.boxes[2].block.args[1]).to_be("jump")
+    call = e.program.scripts[3].blocks[2]
+    e:open_field(slot(e, call, 1))
+    expect(call.args[1]).to_be("spin")
+    e:draw(bs.texture_new(480, 270))
   end)
 end)

@@ -4,7 +4,7 @@ Mit Blöcken baust du am leichtesten ein Spiel. Du tippst nichts: Du ziehst bunt
 
 ## So gehen Blöcke
 
-- Wähle oben links eine Farbe: Ereignisse, Spieler, Aussehen, Klang, Steuerung, Variablen, Spiel oder Rechnen.
+- Wähle oben links eine Farbe: Ereignisse, Spieler, Aussehen, Klang, Steuerung, Variablen, Spiel, Rechnen, Eingabe, Listen oder Meine Blöcke.
 - Zieh einen Block in die große Fläche rechts.
 - Lass ihn unter einem anderen Block los, dann rastet er ein.
 - Tippe auf ein weißes Feld, um eine Zahl oder ein Wort zu ändern. Tippe auf ein dunkles Feld, um etwas anderes zu wählen.
@@ -114,6 +114,41 @@ def enemy_think(thing):
         chase(thing, 2)
     else:
         wander(thing, 1)
+```
+
+## Große Spiele
+
+Mit Blöcken kannst du auch ganze KITE-32-Spiele bauen. Juwelen-Kaskade ist eins: öffne es und schau hinein!
+
+- wenn das Spiel startet: einmal, vor allem anderen.
+- Listen halten viele Zahlen in einer Variablen. Elemente zählen ab 0.
+- Meine Blöcke: definiere einen Block einmal und nutze ihn mit mache oder Ergebnis von überall. Melde gibt eine Zahl zurück.
+- für i von 0 bis 9, und solange: Schleifen, die zählen oder warten.
+- Eingabe kennt die Maus und die Tasten C, D und START.
+- speichere und gespeichert merken sich Dinge, auch wenn das Spiel aus ist.
+
+```python
+from kite import *
+
+board = 0
+i = 0
+
+def biggest():
+    global best, i
+    best = 0
+    for i in range(0, 4):
+        if board[i] > best:
+            best = board[i]
+    return best
+
+def start():
+    global board, i
+    board = []
+    for i in range(0, 4):
+        board.append(i * 3)
+    print(biggest())
+
+start()
 ```
 
 ## Bereit für Text?

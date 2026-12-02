@@ -12,6 +12,8 @@ E.__index = E
 
 local PAL_W, TOP, ROW, INDENT, SNAP = 170, 20, 14, 10, 12
 local TEXT, DARK, FIELD, PANEL, BG, RED = 0xFFFFFFFF, 0x101828FF, 0xF2F2F2FF, 0x1D2B53FF, 0x151C30FF, 0xFF004DFF
+-- height of the category tabs, two per row
+local TABS_H = ((#defs.categories + 1) // 2) * 10 + 6
 local NUMPAD = { "7", "8", "9", "4", "5", "6", "1", "2", "3", "-", "0", ".", "<-", "OK" }
 
 local function darker(c)
@@ -230,10 +232,11 @@ end
 -- Palette entries for the current category, laid out from y.
 function E:palette_layout()
   local out = { boxes = {}, slots = {}, drops = {} }
-  local y = TOP + 46 - self.pal_top
+  local y = TOP + TABS_H - self.pal_top
   for _, d in ipairs(defs.of_category(self.cat)) do
     local b = { op = d.op, args = {} }
     if d.args[1] and d.args[1][1] == "var" then b.args[1] = self.program.vars[1] end
+    if d.args[1] and d.args[1][1] == "fn" then b.args[1] = self:functions()[1] end
     local lay = { boxes = {}, slots = {}, drops = {} }
     local bottom = self:layout_list({ b }, 4, y, lay)
     for _, box in ipairs(lay.boxes) do box.palette = true; out.boxes[#out.boxes + 1] = box end
@@ -295,7 +298,7 @@ function E:draw(cv)
       pal:fill(pl.new_var.x, pl.new_var.y - TOP, pl.new_var.w, pl.new_var.h, 0x2A3550FF)
       pal:text("+ " .. i18n.t("blk.new_var"), pl.new_var.x + 2, pl.new_var.y - TOP + 2, TEXT)
     end
-    pal:fill(0, 0, a.pal.w, 42, PANEL)
+    pal:fill(0, 0, a.pal.w, TABS_H - 4, PANEL)
     for _, tab in ipairs(self:tabs()) do
       pal:fill(tab.x, tab.y - TOP, tab.w, tab.h - 1, tab.id == self.cat and tab.color or darker(tab.color))
       pal:text(i18n.t("blk.cat." .. tab.id):sub(1, 10), tab.x + 2, tab.y - TOP + 1, TEXT)
@@ -351,6 +354,7 @@ function E:open_field(slot)
   end
   local options
   if kind == "var" then options = self.program.vars
+  elseif kind == "fn" then options = self:functions()
   elseif kind == "thing" then
     options = {}
     for code in pairs(self.info.things or {}) do options[#options + 1] = code end
@@ -365,6 +369,16 @@ function E:open_field(slot)
   slot.block.args = slot.block.args or {}
   slot.block.args[slot.slot] = options[i % #options + 1]
   self.dirty = true
+end
+
+-- Names of the blocks made with "define", in workspace order.
+function E:functions()
+  local out = {}
+  for _, s in ipairs(self.program.scripts) do
+    local hat = s.blocks[1]
+    if hat and hat.op == "fn_def" then out[#out + 1] = tostring(arg_value(hat, 1)) end
+  end
+  return out
 end
 
 function E:ask_new_var()
