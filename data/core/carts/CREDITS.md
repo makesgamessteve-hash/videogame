@@ -22,3 +22,5 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `ashen_depths` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/ashen_depths.lua`) |
 | `iron_mercs` | `cart.json`, `main.hs`, `sprites.png` (from `scripts/tools/art/iron_mercs.lua`) |
 | `ages_of_ember` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/ages_of_ember.lua`) |
+| `turbo_horizon` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/turbo_horizon.lua`) |
+| `ember_fist` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/ember_fist.lua`) |
