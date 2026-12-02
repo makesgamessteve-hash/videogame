@@ -28,7 +28,8 @@ local function encode(v, out)
       return escapes[c] or string.format("\\u%04x", c:byte())
     end) .. '"'
   elseif tv == "table" then
-    if next(v) ~= nil and is_array(v) then
+    local mt = getmetatable(v)
+    if (mt and mt.__jsonarray) or (next(v) ~= nil and is_array(v)) then
       out[#out + 1] = "["
       for i, x in ipairs(v) do
         if i > 1 then out[#out + 1] = "," end

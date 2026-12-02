@@ -33,12 +33,13 @@ describe("KITE-32", function()
   it("keeps a cart's saves in the player's files", function()
     local m = bs.kite_new()
     bs.user_remove("saves/k32_test.json")
-    local c = tiny("print(load('best', 0))\nsave('best', load('best', 0) + 5)\n")
+    local c = tiny("print(load('best', 0))\nsave('best', load('best', 0) + 5)\nsave('bag', [])\n")
     cart.boot(m, c)
     m:frame({})
     expect(cart.persist(m, c)).to_be(true)
     expect(cart.persist(m, c)).to_be(false)                -- nothing new
     expect(json.decode(bs.user_read("saves/k32_test.json")).best).to_be(5)
+    expect(bs.user_read("saves/k32_test.json"):find('"bag":[]', 1, true) ~= nil).to_be(true) -- still a list
     cart.boot(m, c)
     m:frame({})
     expect(last(m)).to_be("5")                       -- the next play remembers

@@ -69,6 +69,16 @@ describe("genre games", function()
     expect(m:global("_save").best).to_be(4)
   end)
 
+  it("Ages of Ember can be won: cities, research and the Ember Spire", function()
+    local m = play("ages_of_ember", require("bot_ember"), 30000)
+    expect(m:global("result")).to_be("spire")
+    local mine = 0
+    for _, c in ipairs(m:global("cities")) do if c.o == 0 then mine = mine + 1 end end
+    expect(mine >= 3).to_be(true)
+    expect(m:global("_save").best > 300).to_be(true)
+    expect(m:global("_save").wins).to_be(1)
+  end)
+
   it("every sprite sheet is drawn from its art source", function()
     local lib = require("tools.art.lib")
     local n = 0

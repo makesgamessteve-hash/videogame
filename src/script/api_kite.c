@@ -193,6 +193,7 @@ static void push_kv(lua_State *L, kv v, int depth) {
     case KT_LIST:
         if (depth > 8) { lua_pushnil(L); break; }
         lua_createtable(L, KLIST(v)->len, 0);
+        if (KLIST(v)->len == 0) luaL_setmetatable(L, "json.array"); /* so an empty list saves as [] */
         for (int i = 0; i < KLIST(v)->len; i++) {
             push_kv(L, KLIST(v)->a[i], depth + 1);
             lua_rawseti(L, -2, i + 1);
@@ -327,6 +328,10 @@ void bs_api_kite_register(lua_State *L) {
                                        {"console", m_console}, {"print", m_print}, {"disasm", m_disasm},
                                        {"global", m_global}, {"set_global", m_set_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames},
                                        {"model", m_model}, {"mouse", m_mouse}, {"save_dirty", m_save_dirty}, {NULL, NULL}};
+    luaL_newmetatable(L, "json.array"); /* json.lua writes tables with this metatable as arrays */
+    lua_pushboolean(L, 1);
+    lua_setfield(L, -2, "__jsonarray");
+    lua_pop(L, 1);
     luaL_newmetatable(L, MACHINE_MT);
     lua_newtable(L);
     luaL_setfuncs(L, methods, 0);
