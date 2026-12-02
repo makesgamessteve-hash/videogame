@@ -24,3 +24,7 @@ generated `sprites.png` are CC BY 4.0, Copyright (c) 2026 Steve.
 | `ages_of_ember` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/ages_of_ember.lua`) |
 | `turbo_horizon` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/turbo_horizon.lua`) |
 | `ember_fist` | `cart.json`, `main.py`, `sprites.png` (from `scripts/tools/art/ember_fist.lua`) |
+| `gem_cascade` | `cart.json`, `main.blocks`, `sprites.png` (from `scripts/tools/art/gem_cascade.lua`) |
+| `bastion_path` | `cart.json`, `main.scm`, `sprites.png` (from `scripts/tools/art/bastion_path.lua`) |
+| `blaze_barrage` | `cart.json`, `main.asm`, `sprites.png` (from `scripts/tools/art/blaze_barrage.lua`) |
+| `rust_street` | `cart.json`, `main.c`, `sprites.png` (from `scripts/tools/art/rust_street.lua`) |
