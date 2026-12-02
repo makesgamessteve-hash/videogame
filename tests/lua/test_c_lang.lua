@@ -30,6 +30,28 @@ local function errors(lang, cases)
 end
 
 describe("KITE C", function()
+  it("has room for big games: hundreds of names, and a clear error past 1024", function()
+    local src = { '#include "kite.h"' }
+    for i = 1, 600 do src[#src + 1] = "int g" .. i .. " = " .. i .. ";" end
+    src[#src + 1] = "int sum = 0;\nvoid update(void) { sum = g1 + g600; }"
+    expect(run("c", table.concat(src, "\n")):global("sum")).to_be(601)
+    local many = {}
+    for i = 1, 1030 do many[#many + 1] = "int h" .. i .. ";" end
+    errors("c", { { table.concat(many, "\n"), "Too many names" } })
+  end)
+
+  it("keeps struct fields right after hundreds of texts", function()
+    local words = {}
+    for i = 1, 300 do words[#words + 1] = '"w' .. i .. '"' end
+    local m = run("c", '#include "kite.h"\nstruct p { int t; int n; };\n'
+      .. "const char *W[] = {" .. table.concat(words, ", ") .. "};\n"
+      .. "struct p ps[3];\nint got = 0;\nvoid update(void) { ps[1].t = 7; got = ps[1].t + ps[2].n; }")
+    expect(m:global("got")).to_be(7)
+    local late = '#include "kite.h"\nconst char *W[] = {' .. table.concat(words, ", ") .. "};\n"
+      .. "struct q { int zz; };\nstruct q v;"
+    errors("c", { { late, "too many different names" } })
+  end)
+
   it("reads letters of a text like real C", function()
     local m = run("c", [[
 #include "kite.h"

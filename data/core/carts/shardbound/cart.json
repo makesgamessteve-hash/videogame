@@ -1,0 +1,2484 @@
+{
+  "title": "Shardbound",
+  "author": "Byte Storm team",
+  "language": "c",
+  "code": "main.c",
+  "machine": "kite32",
+  "genre": "rpg",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "title": "SHARDBOUND",
+      "tagline": "Three shards. One long night.",
+      "new": "New journey",
+      "continue": "Continue",
+      "cleared": "Cleared:",
+      "best": "Fastest:",
+      "min": "min",
+      "keys": "A choose  B back/run  START menu",
+      "press": "Press A",
+      "time": "Time:",
+      "end1": "The Hollow King fades like a shadow\nat noon.",
+      "end2": "The three shards fly together. The\nDawn Crystal is whole again.",
+      "over": "The party has fallen...",
+      "over2": "A: wake at the last inn",
+      "over3": "A: back to the title",
+      "rest": "Rest and save",
+      "leave": "Leave",
+      "inn": "The inn",
+      "rested": "Rested. Journey saved.",
+      "arms_tip": "Better gear replaces old.",
+      "arms_tip2": "Armour fits all three.",
+      "g": "G",
+      "atk": "ATK",
+      "def": "DEF",
+      "mag": "MAG",
+      "lv": "Lv",
+      "found": "Found:",
+      "found_gold": "Found gold:",
+      "ko": "KO",
+      "crit": "Critical!",
+      "weak": "Weak!",
+      "miss": "Miss",
+      "sleep": "Sleep",
+      "cured": "Cured",
+      "poison": "Poison",
+      "bite": "Venom Bite",
+      "lull": "Lullaby",
+      "breath0": "Dark Wave",
+      "breath1": "Fire Breath",
+      "breath2": "Tidal Wave",
+      "attack": "Attack",
+      "defend": "Defend",
+      "woke": "wakes up",
+      "asleep": "is asleep",
+      "noescape": "No escape!",
+      "c0": "Attack",
+      "c1": "Skill",
+      "c2": "Item",
+      "c3": "Defend",
+      "c4": "Run",
+      "appear": "Monsters",
+      "appear2": "appear!",
+      "guardian": "A guardian",
+      "guardian2": "blocks you!",
+      "victory": "Victory!",
+      "xp": "XP",
+      "lvup": "reaches level",
+      "fled": "You got away!",
+      "fallen": "Everyone has fallen...",
+      "n0": "Brann",
+      "n1": "Lyra",
+      "n2": "Tamsin",
+      "m0": "The Vale of Dawn",
+      "m1": "Brindle",
+      "m2": "Saltmere",
+      "m3": "The Mossy Cave",
+      "m4": "The Sunken Temple",
+      "m5": "Ember Peak",
+      "m6": "The Hollow Spire",
+      "w0": "Rusty Blade",
+      "w1": "Iron Sword",
+      "w2": "Steel Saber",
+      "w3": "Rune Sword",
+      "w4": "Ash Wand",
+      "w5": "Oak Staff",
+      "w6": "Coral Rod",
+      "w7": "Star Rod",
+      "w8": "Wood Mace",
+      "w9": "Bronze Mace",
+      "w10": "Silver Mace",
+      "w11": "Dawn Mace",
+      "a0": "Cloth",
+      "a1": "Leather Armour",
+      "a2": "Chain Mail",
+      "a3": "Mithril Mail",
+      "i0": "Potion",
+      "i1": "Ether",
+      "i2": "Antidote",
+      "i3": "Hi-Potion",
+      "i4": "Feather",
+      "k0": "Power Hit",
+      "k1": "Cleave",
+      "k2": "Breaker",
+      "k3": "Fire",
+      "k4": "Ice",
+      "k5": "Bolt",
+      "k6": "Slumber",
+      "k7": "Inferno",
+      "k8": "Blizzard",
+      "k9": "Tempest",
+      "k10": "Heal",
+      "k11": "Cure",
+      "k12": "Mend All",
+      "k13": "Revive",
+      "k14": "Holy",
+      "e0": "Gloop",
+      "e1": "Thorn Rat",
+      "e2": "Dust Moth",
+      "e3": "Cave Bat",
+      "e4": "Spore Cap",
+      "e5": "Mud Crawler",
+      "e6": "Marsh Toad",
+      "e7": "Sand Wisp",
+      "e8": "Reed Stalker",
+      "e9": "Coral Crab",
+      "e10": "Drowned Guard",
+      "e11": "Siren Eel",
+      "e12": "Ember Imp",
+      "e13": "Rock Golem",
+      "e14": "Ash Hound",
+      "e15": "Shade Knight",
+      "e16": "Void Eye",
+      "e17": "Frost Wraith",
+      "e18": "Mossback",
+      "e19": "Tidecaller",
+      "e20": "Cinder Wyrm",
+      "e21": "Hollow King",
+      "sp_elder": "Elder Maren",
+      "sp_woman": "Innkeeper Fen",
+      "sp_kid": "Little Pip",
+      "sp_guard": "Guard Oslo",
+      "sp_harbor": "Harbour Master",
+      "sp_fisher": "Fisher Ada",
+      "sp_girl": "Nell",
+      "sp_sage": "Old Sage",
+      "sp_scout": "Scout Rook",
+      "sp_sailor": "Sailor Bo",
+      "sp_boy": "Tib",
+      "sp_tide": "Tidecaller",
+      "sp_wyrm": "Cinder Wyrm",
+      "sp_king": "Hollow King",
+      "sp_brann": "Brann",
+      "intro1": "Long ago the Dawn Crystal kept the\nnight short. Then the Hollow King\nbroke it.",
+      "intro2": "Its three shards fell to the land:\ninto a mossy cave, a sunken temple\nand a burning peak.",
+      "intro3": "Now the Hollow King stirs in his\nSpire, and every night is longer\nthan the last.",
+      "intro4": "In the village of Brindle, three\nfriends answer the Elder's call:\nBrann, Lyra and Tamsin.",
+      "elder01": "Brann, Lyra, Tamsin. You came. Only\nthe three shards can seal the Spire\nagain.",
+      "elder02": "The first lies in the Mossy Cave,\nnorth of the village, past the\nwoods.",
+      "elder03": "Buy gear at the smith and rest at\nthe inn. Fen writes your journey\ndown there.",
+      "elder11": "The Earth Shard! The quake cleared\nthe east bridge. Go east to Saltmere\nby the sea.",
+      "elder12": "The second shard sleeps in the\nSunken Temple, out in the bay past\nthe town.",
+      "elder21": "Two shards! The fire wall on the\nmountain road must have died down by\nnow.",
+      "elder22": "Ember Peak holds the last shard, far\nup in the north-east highlands.",
+      "elder31": "All three! The Spire stands in the\nhighlands, past the old fire wall.",
+      "elder32": "Bring the morning back, children.\nBrindle believes in you.",
+      "woman1": "Tired? Rest at my inn. I write down\nyour journey, so you can always come\nback to it.",
+      "kid1": "Lyra, can you really throw fire? The\ncave monsters are all slimy. Slimy\nthings burn!",
+      "guard1": "Monsters hide in grass and woods. On\nthe roads you can walk in peace.",
+      "boy1": "Press START to see your party.\nTamsin can heal you there, and you\ncan drink potions!",
+      "harbor1": "The Temple sank in a single night.\nNow a Tidecaller sings there, and\nships run aground.",
+      "fisher1": "Siren eels sing you to sleep.\nTamsin's Cure wakes a sleeper, and\nso does a good hit.",
+      "girl1": "Crabs and drowned knights hate\nlightning. My dad says so, and he is\nalways right.",
+      "sage1": "Fire lives in the Peak, so its\ncreatures fear the cold.",
+      "sage2": "And the Hollow King? Only holy light\ncan hurt him. Your healer knows it,\nin time.",
+      "scout1": "Past the fire wall lie the\nhighlands. The beasts up there are\nstrong. Train first.",
+      "sailor1": "No ship sails while the Temple\nsings. Buy Feathers: they wake\nfriends who fell.",
+      "rocks1": "Fallen rocks block the bridge.\nPerhaps the power of a shard could\nmove them.",
+      "fire1": "A wall of fire blocks the mountain\nroad. It burns far too hot to pass.",
+      "sealed1": "A seal of black glass closes the\nSpire. Three lights are missing in\nit.",
+      "open1": "The three shards shine. The black\nseal cracks and falls away.",
+      "boss01": "The moss heaves. A huge shell rises\nfrom the dark: Mossback, keeper of\nthe Earth Shard!",
+      "boss11": "Sleep, little ones... The sea takes\neveryone who listens to my song.",
+      "boss21": "Ashes! You will be ashes on my\nmountain, like all who came before!",
+      "boss31": "So the shards came back to me. Give\nthem here, and your night will be\ngentle.",
+      "boss32": "Never. Lyra, Tamsin: together!",
+      "shard01": "You found the Earth Shard! Far to\nthe east, the ground trembles.",
+      "shard02": "Rocks tumble from the east bridge.\nThe road to Saltmere is open.",
+      "shard11": "You found the Tide Shard! Far away,\nthe fire wall on the mountain road\ndies down.",
+      "shard21": "You found the Flame Shard! All three\nshine together now.",
+      "shard22": "The Hollow Spire waits in the\nhighlands, close to the peak.",
+      "end3": "Morning light pours over Brindle,\nSaltmere and the highlands.",
+      "end4": "Brann, Lyra and Tamsin walk home.\nThe nights are short again."
+    },
+    "de": {
+      "title": "SHARDBOUND",
+      "tagline": "Drei Splitter. Eine lange Nacht.",
+      "new": "Neue Reise",
+      "continue": "Weiterspielen",
+      "cleared": "Geschafft:",
+      "best": "Schnellste:",
+      "min": "Min",
+      "keys": "A wählen  B zurück/rennen  START Menü",
+      "press": "A drücken",
+      "time": "Zeit:",
+      "end1": "Der Hohle König verblasst wie ein\nSchatten am Mittag.",
+      "end2": "Die drei Splitter fliegen zusammen.\nDer Kristall der Morgenröte ist\nwieder ganz.",
+      "over": "Die Gruppe ist gefallen ...",
+      "over2": "A: im letzten Gasthaus erwachen",
+      "over3": "A: zurück zum Titel",
+      "rest": "Ausruhen und sichern",
+      "leave": "Gehen",
+      "inn": "Das Gasthaus",
+      "rested": "Ausgeruht. Reise gesichert.",
+      "arms_tip": "Neues ersetzt das Alte.",
+      "arms_tip2": "Rüstung passt allen drei.",
+      "g": "G",
+      "atk": "ANG",
+      "def": "VER",
+      "mag": "MAG",
+      "lv": "St",
+      "found": "Gefunden:",
+      "found_gold": "Gold gefunden:",
+      "ko": "K.O.",
+      "crit": "Volltreffer!",
+      "weak": "Schwach!",
+      "miss": "Daneben",
+      "sleep": "Schlaf",
+      "cured": "Geheilt",
+      "poison": "Gift",
+      "bite": "Giftbiss",
+      "lull": "Schlaflied",
+      "breath0": "Dunkle Welle",
+      "breath1": "Feueratem",
+      "breath2": "Flutwelle",
+      "attack": "Angriff",
+      "defend": "Verteidigen",
+      "woke": "wacht auf",
+      "asleep": "schläft",
+      "noescape": "Keine Flucht!",
+      "c0": "Angriff",
+      "c1": "Technik",
+      "c2": "Gegenstand",
+      "c3": "Verteidigen",
+      "c4": "Fliehen",
+      "appear": "Monster",
+      "appear2": "erscheinen!",
+      "guardian": "Ein Wächter",
+      "guardian2": "stellt sich!",
+      "victory": "Sieg!",
+      "xp": "EP",
+      "lvup": "erreicht Stufe",
+      "fled": "Entkommen!",
+      "fallen": "Alle sind gefallen ...",
+      "n0": "Brann",
+      "n1": "Lyra",
+      "n2": "Tamsin",
+      "m0": "Das Tal der Morgenröte",
+      "m1": "Brindle",
+      "m2": "Saltmere",
+      "m3": "Die Moos-Höhle",
+      "m4": "Der versunkene Tempel",
+      "m5": "Glutgipfel",
+      "m6": "Die Hohle Spitze",
+      "w0": "Rostige Klinge",
+      "w1": "Eisenschwert",
+      "w2": "Stahlsäbel",
+      "w3": "Runenschwert",
+      "w4": "Eschenstab",
+      "w5": "Eichenstab",
+      "w6": "Korallenstab",
+      "w7": "Sternenstab",
+      "w8": "Holzkeule",
+      "w9": "Bronzekeule",
+      "w10": "Silberkeule",
+      "w11": "Morgenkeule",
+      "a0": "Stoff",
+      "a1": "Lederrüstung",
+      "a2": "Kettenhemd",
+      "a3": "Mithrilhemd",
+      "i0": "Heiltrank",
+      "i1": "Äther",
+      "i2": "Gegengift",
+      "i3": "Großtrank",
+      "i4": "Feder",
+      "k0": "Wuchthieb",
+      "k1": "Rundschlag",
+      "k2": "Brecher",
+      "k3": "Feuer",
+      "k4": "Eis",
+      "k5": "Blitz",
+      "k6": "Schlummer",
+      "k7": "Inferno",
+      "k8": "Schneesturm",
+      "k9": "Gewitter",
+      "k10": "Heilen",
+      "k11": "Reinigen",
+      "k12": "Alle heilen",
+      "k13": "Erwecken",
+      "k14": "Heilig",
+      "e0": "Glibber",
+      "e1": "Dornratte",
+      "e2": "Staubmotte",
+      "e3": "Höhlenfleder",
+      "e4": "Sporenhut",
+      "e5": "Schlammkriech",
+      "e6": "Sumpfkröte",
+      "e7": "Sandirrlicht",
+      "e8": "Schilfjäger",
+      "e9": "Korallenkrebs",
+      "e10": "Ertrunkener",
+      "e11": "Sirenenaal",
+      "e12": "Glutkobold",
+      "e13": "Felsgolem",
+      "e14": "Aschehund",
+      "e15": "Schattenhüter",
+      "e16": "Leerenauge",
+      "e17": "Frostgeist",
+      "e18": "Moosrücken",
+      "e19": "Flutruferin",
+      "e20": "Glutwurm",
+      "e21": "Hohler König",
+      "sp_elder": "Älteste Maren",
+      "sp_woman": "Wirtin Fen",
+      "sp_kid": "Klein Pip",
+      "sp_guard": "Wache Oslo",
+      "sp_harbor": "Hafenmeister",
+      "sp_fisher": "Fischerin Ada",
+      "sp_girl": "Nell",
+      "sp_sage": "Alter Weiser",
+      "sp_scout": "Späher Rook",
+      "sp_sailor": "Matrose Bo",
+      "sp_boy": "Tib",
+      "sp_tide": "Flutruferin",
+      "sp_wyrm": "Glutwurm",
+      "sp_king": "Hohler König",
+      "sp_brann": "Brann",
+      "intro1": "Einst hielt der Kristall der\nMorgenröte die Nächte kurz. Dann\nzerbrach ihn der Hohle König.",
+      "intro2": "Drei Splitter fielen ins Land: in\neine Moos-Höhle, einen versunkenen\nTempel und einen Glutgipfel.",
+      "intro3": "Nun regt sich der Hohle König in\nseiner Spitze, und jede Nacht wird\nlänger.",
+      "intro4": "Im Dorf Brindle folgen drei Freunde\ndem Ruf der Ältesten: Brann, Lyra\nund Tamsin.",
+      "elder01": "Brann, Lyra, Tamsin. Ihr seid da.\nNur die drei Splitter können die\nSpitze versiegeln.",
+      "elder02": "Der erste liegt in der Moos-Höhle,\nnördlich vom Dorf, hinter dem Wald.",
+      "elder03": "Kauft Ausrüstung beim Schmied und\nruht im Gasthaus. Fen schreibt eure\nReise dort auf.",
+      "elder11": "Der Erdsplitter! Das Beben hat die\nOstbrücke frei gemacht. Geht nach\nSaltmere am Meer.",
+      "elder12": "Der zweite Splitter ruht im\nversunkenen Tempel, draußen in der\nBucht hinter der Stadt.",
+      "elder21": "Zwei Splitter! Die Feuerwand an der\nBergstraße muss inzwischen erloschen\nsein.",
+      "elder22": "Der Glutgipfel hütet den letzten\nSplitter, hoch oben im Nordosten.",
+      "elder31": "Alle drei! Die Spitze steht im\nHochland, hinter der alten\nFeuerwand.",
+      "elder32": "Bringt den Morgen zurück, Kinder.\nBrindle glaubt an euch.",
+      "woman1": "Müde? Ruht in meinem Gasthaus. Ich\nschreibe eure Reise auf, dann könnt\nihr immer zurück.",
+      "kid1": "Lyra, kannst du echt Feuer werfen?\nDie Höhlenmonster sind schleimig.\nSchleim brennt!",
+      "guard1": "Monster verstecken sich in Gras und\nWald. Auf den Straßen geht man in\nRuhe.",
+      "boy1": "Drück START für deine Gruppe. Tamsin\nkann dort heilen, und du kannst\nTränke trinken!",
+      "harbor1": "Der Tempel sank in einer Nacht. Nun\nsingt dort eine Flutruferin, und\nSchiffe laufen auf.",
+      "fisher1": "Sirenenaale singen dich in den\nSchlaf. Tamsins Reinigen weckt\nSchläfer, ein Treffer auch.",
+      "girl1": "Krebse und Ertrunkene hassen Blitze.\nSagt mein Papa, und der hat immer\nrecht.",
+      "sage1": "Im Gipfel wohnt das Feuer, darum\nfürchten seine Wesen die Kälte.",
+      "sage2": "Und der Hohle König? Nur heiliges\nLicht verletzt ihn. Eure Heilerin\nlernt es noch.",
+      "scout1": "Hinter der Feuerwand liegt das\nHochland. Die Bestien dort sind\nstark. Trainiert vorher.",
+      "sailor1": "Kein Schiff fährt, solange der\nTempel singt. Kauft Federn: Sie\nwecken gefallene Freunde.",
+      "rocks1": "Felsen versperren die Brücke.\nVielleicht kann die Kraft eines\nSplitters sie bewegen.",
+      "fire1": "Eine Feuerwand versperrt die\nBergstraße. Sie brennt viel zu heiß.",
+      "sealed1": "Ein Siegel aus schwarzem Glas\nverschließt die Spitze. Drei Lichter\nfehlen darin.",
+      "open1": "Die drei Splitter leuchten. Das\nschwarze Siegel bricht und fällt ab.",
+      "boss01": "Das Moos hebt sich. Ein riesiger\nPanzer steigt auf: Moosrücken, Hüter\ndes Erdsplitters!",
+      "boss11": "Schlaft, ihr Kleinen ... Das Meer\nholt jeden, der meinem Lied lauscht.",
+      "boss21": "Asche! Ihr werdet Asche auf meinem\nBerg, wie alle vor euch!",
+      "boss31": "Die Splitter kommen also zu mir\nzurück. Gebt sie her, dann wird eure\nNacht sanft.",
+      "boss32": "Niemals. Lyra, Tamsin: zusammen!",
+      "shard01": "Ihr habt den Erdsplitter! Weit im\nOsten bebt die Erde.",
+      "shard02": "Felsen rollen von der Ostbrücke. Der\nWeg nach Saltmere ist frei.",
+      "shard11": "Ihr habt den Flutsplitter! Weit weg\nerlischt die Feuerwand an der\nBergstraße.",
+      "shard21": "Ihr habt den Flammensplitter! Nun\nleuchten alle drei zusammen.",
+      "shard22": "Die Hohle Spitze wartet im Hochland,\nnahe beim Gipfel.",
+      "end3": "Morgenlicht flutet über Brindle,\nSaltmere und das Hochland.",
+      "end4": "Brann, Lyra und Tamsin gehen heim.\nDie Nächte sind wieder kurz."
+    }
+  },
+  "songs": {
+    "title": {
+      "bpm": 84,
+      "steps": 128,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              76,
+              4
+            ],
+            [
+              4,
+              79,
+              4
+            ],
+            [
+              8,
+              83,
+              8
+            ],
+            [
+              16,
+              81,
+              4
+            ],
+            [
+              20,
+              79,
+              4
+            ],
+            [
+              24,
+              76,
+              8
+            ],
+            [
+              32,
+              74,
+              4
+            ],
+            [
+              36,
+              76,
+              4
+            ],
+            [
+              40,
+              79,
+              4
+            ],
+            [
+              44,
+              81,
+              4
+            ],
+            [
+              48,
+              79,
+              16
+            ],
+            [
+              64,
+              76,
+              4
+            ],
+            [
+              68,
+              79,
+              4
+            ],
+            [
+              72,
+              83,
+              8
+            ],
+            [
+              80,
+              86,
+              4
+            ],
+            [
+              84,
+              83,
+              4
+            ],
+            [
+              88,
+              81,
+              8
+            ],
+            [
+              96,
+              79,
+              4
+            ],
+            [
+              100,
+              81,
+              4
+            ],
+            [
+              104,
+              83,
+              4
+            ],
+            [
+              108,
+              79,
+              4
+            ],
+            [
+              112,
+              76,
+              16
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              52,
+              16
+            ],
+            [
+              16,
+              48,
+              16
+            ],
+            [
+              32,
+              50,
+              16
+            ],
+            [
+              48,
+              52,
+              16
+            ],
+            [
+              64,
+              52,
+              16
+            ],
+            [
+              80,
+              48,
+              16
+            ],
+            [
+              96,
+              50,
+              16
+            ],
+            [
+              112,
+              52,
+              16
+            ]
+          ]
+        }
+      ]
+    },
+    "field": {
+      "bpm": 116,
+      "steps": 256,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              67,
+              2
+            ],
+            [
+              2,
+              72,
+              2
+            ],
+            [
+              4,
+              76,
+              4
+            ],
+            [
+              8,
+              74,
+              2
+            ],
+            [
+              10,
+              72,
+              2
+            ],
+            [
+              12,
+              74,
+              4
+            ],
+            [
+              16,
+              76,
+              2
+            ],
+            [
+              18,
+              79,
+              2
+            ],
+            [
+              20,
+              81,
+              4
+            ],
+            [
+              24,
+              79,
+              8
+            ],
+            [
+              32,
+              81,
+              2
+            ],
+            [
+              34,
+              79,
+              2
+            ],
+            [
+              36,
+              76,
+              4
+            ],
+            [
+              40,
+              74,
+              2
+            ],
+            [
+              42,
+              72,
+              2
+            ],
+            [
+              44,
+              74,
+              4
+            ],
+            [
+              48,
+              76,
+              2
+            ],
+            [
+              50,
+              74,
+              2
+            ],
+            [
+              52,
+              72,
+              4
+            ],
+            [
+              56,
+              72,
+              8
+            ],
+            [
+              64,
+              76,
+              2
+            ],
+            [
+              66,
+              77,
+              2
+            ],
+            [
+              68,
+              79,
+              4
+            ],
+            [
+              72,
+              81,
+              2
+            ],
+            [
+              74,
+              79,
+              2
+            ],
+            [
+              76,
+              76,
+              4
+            ],
+            [
+              80,
+              77,
+              2
+            ],
+            [
+              82,
+              76,
+              2
+            ],
+            [
+              84,
+              74,
+              4
+            ],
+            [
+              88,
+              74,
+              8
+            ],
+            [
+              96,
+              72,
+              2
+            ],
+            [
+              98,
+              74,
+              2
+            ],
+            [
+              100,
+              76,
+              4
+            ],
+            [
+              104,
+              79,
+              2
+            ],
+            [
+              106,
+              76,
+              2
+            ],
+            [
+              108,
+              74,
+              4
+            ],
+            [
+              112,
+              72,
+              4
+            ],
+            [
+              116,
+              71,
+              4
+            ],
+            [
+              120,
+              72,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              48,
+              4
+            ],
+            [
+              4,
+              55,
+              4
+            ],
+            [
+              8,
+              48,
+              4
+            ],
+            [
+              12,
+              55,
+              4
+            ],
+            [
+              16,
+              53,
+              4
+            ],
+            [
+              20,
+              60,
+              4
+            ],
+            [
+              24,
+              55,
+              4
+            ],
+            [
+              28,
+              50,
+              4
+            ],
+            [
+              32,
+              48,
+              4
+            ],
+            [
+              36,
+              55,
+              4
+            ],
+            [
+              40,
+              48,
+              4
+            ],
+            [
+              44,
+              55,
+              4
+            ],
+            [
+              48,
+              53,
+              4
+            ],
+            [
+              52,
+              60,
+              4
+            ],
+            [
+              56,
+              55,
+              4
+            ],
+            [
+              60,
+              50,
+              4
+            ],
+            [
+              64,
+              48,
+              4
+            ],
+            [
+              68,
+              55,
+              4
+            ],
+            [
+              72,
+              48,
+              4
+            ],
+            [
+              76,
+              55,
+              4
+            ],
+            [
+              80,
+              53,
+              4
+            ],
+            [
+              84,
+              60,
+              4
+            ],
+            [
+              88,
+              55,
+              4
+            ],
+            [
+              92,
+              50,
+              4
+            ],
+            [
+              96,
+              48,
+              4
+            ],
+            [
+              100,
+              55,
+              4
+            ],
+            [
+              104,
+              48,
+              4
+            ],
+            [
+              108,
+              55,
+              4
+            ],
+            [
+              112,
+              53,
+              4
+            ],
+            [
+              116,
+              60,
+              4
+            ],
+            [
+              120,
+              55,
+              4
+            ],
+            [
+              124,
+              50,
+              4
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              4
+            ],
+            [
+              4,
+              62,
+              4
+            ],
+            [
+              8,
+              36,
+              4
+            ],
+            [
+              12,
+              62,
+              4
+            ],
+            [
+              16,
+              36,
+              4
+            ],
+            [
+              20,
+              62,
+              4
+            ],
+            [
+              24,
+              36,
+              4
+            ],
+            [
+              28,
+              62,
+              4
+            ],
+            [
+              32,
+              36,
+              4
+            ],
+            [
+              36,
+              62,
+              4
+            ],
+            [
+              40,
+              36,
+              4
+            ],
+            [
+              44,
+              62,
+              4
+            ],
+            [
+              48,
+              36,
+              4
+            ],
+            [
+              52,
+              62,
+              4
+            ],
+            [
+              56,
+              36,
+              4
+            ],
+            [
+              60,
+              62,
+              4
+            ],
+            [
+              64,
+              36,
+              4
+            ],
+            [
+              68,
+              62,
+              4
+            ],
+            [
+              72,
+              36,
+              4
+            ],
+            [
+              76,
+              62,
+              4
+            ],
+            [
+              80,
+              36,
+              4
+            ],
+            [
+              84,
+              62,
+              4
+            ],
+            [
+              88,
+              36,
+              4
+            ],
+            [
+              92,
+              62,
+              4
+            ],
+            [
+              96,
+              36,
+              4
+            ],
+            [
+              100,
+              62,
+              4
+            ],
+            [
+              104,
+              36,
+              4
+            ],
+            [
+              108,
+              62,
+              4
+            ],
+            [
+              112,
+              36,
+              4
+            ],
+            [
+              116,
+              62,
+              4
+            ],
+            [
+              120,
+              36,
+              4
+            ],
+            [
+              124,
+              62,
+              4
+            ],
+            [
+              128,
+              36,
+              4
+            ],
+            [
+              132,
+              62,
+              4
+            ],
+            [
+              136,
+              36,
+              4
+            ],
+            [
+              140,
+              62,
+              4
+            ],
+            [
+              144,
+              36,
+              4
+            ],
+            [
+              148,
+              62,
+              4
+            ],
+            [
+              152,
+              36,
+              4
+            ],
+            [
+              156,
+              62,
+              4
+            ],
+            [
+              160,
+              36,
+              4
+            ],
+            [
+              164,
+              62,
+              4
+            ],
+            [
+              168,
+              36,
+              4
+            ],
+            [
+              172,
+              62,
+              4
+            ],
+            [
+              176,
+              36,
+              4
+            ],
+            [
+              180,
+              62,
+              4
+            ],
+            [
+              184,
+              36,
+              4
+            ],
+            [
+              188,
+              62,
+              4
+            ],
+            [
+              192,
+              36,
+              4
+            ],
+            [
+              196,
+              62,
+              4
+            ],
+            [
+              200,
+              36,
+              4
+            ],
+            [
+              204,
+              62,
+              4
+            ],
+            [
+              208,
+              36,
+              4
+            ],
+            [
+              212,
+              62,
+              4
+            ],
+            [
+              216,
+              36,
+              4
+            ],
+            [
+              220,
+              62,
+              4
+            ],
+            [
+              224,
+              36,
+              4
+            ],
+            [
+              228,
+              62,
+              4
+            ],
+            [
+              232,
+              36,
+              4
+            ],
+            [
+              236,
+              62,
+              4
+            ],
+            [
+              240,
+              36,
+              4
+            ],
+            [
+              244,
+              62,
+              4
+            ],
+            [
+              248,
+              36,
+              4
+            ],
+            [
+              252,
+              62,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    "town": {
+      "bpm": 96,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              72,
+              3
+            ],
+            [
+              3,
+              74,
+              1
+            ],
+            [
+              4,
+              76,
+              4
+            ],
+            [
+              8,
+              79,
+              4
+            ],
+            [
+              12,
+              76,
+              4
+            ],
+            [
+              16,
+              77,
+              3
+            ],
+            [
+              19,
+              76,
+              1
+            ],
+            [
+              20,
+              74,
+              4
+            ],
+            [
+              24,
+              72,
+              8
+            ],
+            [
+              32,
+              69,
+              3
+            ],
+            [
+              35,
+              71,
+              1
+            ],
+            [
+              36,
+              72,
+              4
+            ],
+            [
+              40,
+              76,
+              4
+            ],
+            [
+              44,
+              74,
+              4
+            ],
+            [
+              48,
+              72,
+              3
+            ],
+            [
+              51,
+              71,
+              1
+            ],
+            [
+              52,
+              72,
+              12
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              48,
+              8
+            ],
+            [
+              8,
+              45,
+              8
+            ],
+            [
+              16,
+              41,
+              8
+            ],
+            [
+              24,
+              43,
+              8
+            ],
+            [
+              32,
+              45,
+              8
+            ],
+            [
+              40,
+              41,
+              8
+            ],
+            [
+              48,
+              43,
+              8
+            ],
+            [
+              56,
+              48,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    "dungeon": {
+      "bpm": 88,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              69,
+              4
+            ],
+            [
+              4,
+              72,
+              4
+            ],
+            [
+              8,
+              71,
+              4
+            ],
+            [
+              12,
+              64,
+              4
+            ],
+            [
+              16,
+              69,
+              4
+            ],
+            [
+              20,
+              72,
+              2
+            ],
+            [
+              22,
+              74,
+              2
+            ],
+            [
+              24,
+              76,
+              8
+            ],
+            [
+              32,
+              77,
+              4
+            ],
+            [
+              36,
+              76,
+              4
+            ],
+            [
+              40,
+              74,
+              4
+            ],
+            [
+              44,
+              72,
+              4
+            ],
+            [
+              48,
+              71,
+              4
+            ],
+            [
+              52,
+              68,
+              4
+            ],
+            [
+              56,
+              69,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              45,
+              8
+            ],
+            [
+              8,
+              45,
+              8
+            ],
+            [
+              16,
+              41,
+              8
+            ],
+            [
+              24,
+              40,
+              8
+            ],
+            [
+              32,
+              38,
+              8
+            ],
+            [
+              40,
+              40,
+              8
+            ],
+            [
+              48,
+              40,
+              8
+            ],
+            [
+              56,
+              45,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    "battle": {
+      "bpm": 150,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              69,
+              2
+            ],
+            [
+              2,
+              69,
+              2
+            ],
+            [
+              4,
+              72,
+              2
+            ],
+            [
+              6,
+              76,
+              2
+            ],
+            [
+              8,
+              74,
+              2
+            ],
+            [
+              10,
+              72,
+              2
+            ],
+            [
+              12,
+              71,
+              2
+            ],
+            [
+              14,
+              67,
+              2
+            ],
+            [
+              16,
+              69,
+              2
+            ],
+            [
+              18,
+              69,
+              2
+            ],
+            [
+              20,
+              72,
+              2
+            ],
+            [
+              22,
+              76,
+              2
+            ],
+            [
+              24,
+              79,
+              4
+            ],
+            [
+              28,
+              76,
+              4
+            ],
+            [
+              32,
+              77,
+              2
+            ],
+            [
+              34,
+              77,
+              2
+            ],
+            [
+              36,
+              76,
+              2
+            ],
+            [
+              38,
+              74,
+              2
+            ],
+            [
+              40,
+              72,
+              2
+            ],
+            [
+              42,
+              74,
+              2
+            ],
+            [
+              44,
+              76,
+              2
+            ],
+            [
+              46,
+              72,
+              2
+            ],
+            [
+              48,
+              71,
+              2
+            ],
+            [
+              50,
+              68,
+              2
+            ],
+            [
+              52,
+              71,
+              2
+            ],
+            [
+              54,
+              74,
+              2
+            ],
+            [
+              56,
+              76,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              45,
+              2
+            ],
+            [
+              2,
+              57,
+              2
+            ],
+            [
+              4,
+              45,
+              2
+            ],
+            [
+              6,
+              57,
+              2
+            ],
+            [
+              8,
+              45,
+              2
+            ],
+            [
+              10,
+              57,
+              2
+            ],
+            [
+              12,
+              45,
+              2
+            ],
+            [
+              14,
+              57,
+              2
+            ],
+            [
+              16,
+              45,
+              2
+            ],
+            [
+              18,
+              57,
+              2
+            ],
+            [
+              20,
+              45,
+              2
+            ],
+            [
+              22,
+              57,
+              2
+            ],
+            [
+              24,
+              45,
+              2
+            ],
+            [
+              26,
+              57,
+              2
+            ],
+            [
+              28,
+              45,
+              2
+            ],
+            [
+              30,
+              57,
+              2
+            ],
+            [
+              32,
+              41,
+              2
+            ],
+            [
+              34,
+              53,
+              2
+            ],
+            [
+              36,
+              41,
+              2
+            ],
+            [
+              38,
+              53,
+              2
+            ],
+            [
+              40,
+              41,
+              2
+            ],
+            [
+              42,
+              53,
+              2
+            ],
+            [
+              44,
+              41,
+              2
+            ],
+            [
+              46,
+              53,
+              2
+            ],
+            [
+              48,
+              40,
+              2
+            ],
+            [
+              50,
+              52,
+              2
+            ],
+            [
+              52,
+              40,
+              2
+            ],
+            [
+              54,
+              52,
+              2
+            ],
+            [
+              56,
+              40,
+              2
+            ],
+            [
+              58,
+              52,
+              2
+            ],
+            [
+              60,
+              40,
+              2
+            ],
+            [
+              62,
+              52,
+              2
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              2
+            ],
+            [
+              2,
+              36,
+              2
+            ],
+            [
+              4,
+              62,
+              2
+            ],
+            [
+              6,
+              36,
+              2
+            ],
+            [
+              8,
+              36,
+              2
+            ],
+            [
+              10,
+              36,
+              2
+            ],
+            [
+              12,
+              62,
+              2
+            ],
+            [
+              14,
+              36,
+              2
+            ],
+            [
+              16,
+              36,
+              2
+            ],
+            [
+              18,
+              36,
+              2
+            ],
+            [
+              20,
+              62,
+              2
+            ],
+            [
+              22,
+              36,
+              2
+            ],
+            [
+              24,
+              36,
+              2
+            ],
+            [
+              26,
+              36,
+              2
+            ],
+            [
+              28,
+              62,
+              2
+            ],
+            [
+              30,
+              36,
+              2
+            ],
+            [
+              32,
+              36,
+              2
+            ],
+            [
+              34,
+              36,
+              2
+            ],
+            [
+              36,
+              62,
+              2
+            ],
+            [
+              38,
+              36,
+              2
+            ],
+            [
+              40,
+              36,
+              2
+            ],
+            [
+              42,
+              36,
+              2
+            ],
+            [
+              44,
+              62,
+              2
+            ],
+            [
+              46,
+              36,
+              2
+            ],
+            [
+              48,
+              36,
+              2
+            ],
+            [
+              50,
+              36,
+              2
+            ],
+            [
+              52,
+              62,
+              2
+            ],
+            [
+              54,
+              36,
+              2
+            ],
+            [
+              56,
+              36,
+              2
+            ],
+            [
+              58,
+              36,
+              2
+            ],
+            [
+              60,
+              62,
+              2
+            ],
+            [
+              62,
+              36,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    "boss": {
+      "bpm": 160,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              74,
+              2
+            ],
+            [
+              2,
+              74,
+              2
+            ],
+            [
+              4,
+              77,
+              2
+            ],
+            [
+              6,
+              74,
+              2
+            ],
+            [
+              8,
+              80,
+              4
+            ],
+            [
+              12,
+              81,
+              4
+            ],
+            [
+              16,
+              74,
+              2
+            ],
+            [
+              18,
+              74,
+              2
+            ],
+            [
+              20,
+              77,
+              2
+            ],
+            [
+              22,
+              74,
+              2
+            ],
+            [
+              24,
+              84,
+              4
+            ],
+            [
+              28,
+              81,
+              4
+            ],
+            [
+              32,
+              82,
+              2
+            ],
+            [
+              34,
+              81,
+              2
+            ],
+            [
+              36,
+              79,
+              2
+            ],
+            [
+              38,
+              77,
+              2
+            ],
+            [
+              40,
+              76,
+              2
+            ],
+            [
+              42,
+              77,
+              2
+            ],
+            [
+              44,
+              79,
+              2
+            ],
+            [
+              46,
+              76,
+              2
+            ],
+            [
+              48,
+              74,
+              2
+            ],
+            [
+              50,
+              73,
+              2
+            ],
+            [
+              52,
+              74,
+              2
+            ],
+            [
+              54,
+              76,
+              2
+            ],
+            [
+              56,
+              74,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              38,
+              2
+            ],
+            [
+              2,
+              50,
+              2
+            ],
+            [
+              4,
+              38,
+              2
+            ],
+            [
+              6,
+              50,
+              2
+            ],
+            [
+              8,
+              38,
+              2
+            ],
+            [
+              10,
+              50,
+              2
+            ],
+            [
+              12,
+              38,
+              2
+            ],
+            [
+              14,
+              50,
+              2
+            ],
+            [
+              16,
+              38,
+              2
+            ],
+            [
+              18,
+              50,
+              2
+            ],
+            [
+              20,
+              38,
+              2
+            ],
+            [
+              22,
+              50,
+              2
+            ],
+            [
+              24,
+              38,
+              2
+            ],
+            [
+              26,
+              50,
+              2
+            ],
+            [
+              28,
+              38,
+              2
+            ],
+            [
+              30,
+              50,
+              2
+            ],
+            [
+              32,
+              34,
+              2
+            ],
+            [
+              34,
+              46,
+              2
+            ],
+            [
+              36,
+              34,
+              2
+            ],
+            [
+              38,
+              46,
+              2
+            ],
+            [
+              40,
+              33,
+              2
+            ],
+            [
+              42,
+              45,
+              2
+            ],
+            [
+              44,
+              33,
+              2
+            ],
+            [
+              46,
+              45,
+              2
+            ],
+            [
+              48,
+              38,
+              2
+            ],
+            [
+              50,
+              50,
+              2
+            ],
+            [
+              52,
+              38,
+              2
+            ],
+            [
+              54,
+              50,
+              2
+            ],
+            [
+              56,
+              38,
+              2
+            ],
+            [
+              58,
+              50,
+              2
+            ],
+            [
+              60,
+              38,
+              2
+            ],
+            [
+              62,
+              50,
+              2
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              2
+            ],
+            [
+              2,
+              62,
+              2
+            ],
+            [
+              4,
+              36,
+              2
+            ],
+            [
+              6,
+              62,
+              2
+            ],
+            [
+              8,
+              36,
+              2
+            ],
+            [
+              10,
+              62,
+              2
+            ],
+            [
+              12,
+              36,
+              2
+            ],
+            [
+              14,
+              62,
+              2
+            ],
+            [
+              16,
+              36,
+              2
+            ],
+            [
+              18,
+              62,
+              2
+            ],
+            [
+              20,
+              36,
+              2
+            ],
+            [
+              22,
+              62,
+              2
+            ],
+            [
+              24,
+              36,
+              2
+            ],
+            [
+              26,
+              62,
+              2
+            ],
+            [
+              28,
+              36,
+              2
+            ],
+            [
+              30,
+              62,
+              2
+            ],
+            [
+              32,
+              36,
+              2
+            ],
+            [
+              34,
+              62,
+              2
+            ],
+            [
+              36,
+              36,
+              2
+            ],
+            [
+              38,
+              62,
+              2
+            ],
+            [
+              40,
+              36,
+              2
+            ],
+            [
+              42,
+              62,
+              2
+            ],
+            [
+              44,
+              36,
+              2
+            ],
+            [
+              46,
+              62,
+              2
+            ],
+            [
+              48,
+              36,
+              2
+            ],
+            [
+              50,
+              62,
+              2
+            ],
+            [
+              52,
+              36,
+              2
+            ],
+            [
+              54,
+              62,
+              2
+            ],
+            [
+              56,
+              36,
+              2
+            ],
+            [
+              58,
+              62,
+              2
+            ],
+            [
+              60,
+              36,
+              2
+            ],
+            [
+              62,
+              62,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "instruments": {
+    "lead": {
+      "wave": "square",
+      "vol": 0.08,
+      "duty": 0.25,
+      "a": 0.01,
+      "d": 0.08,
+      "s": 0.6,
+      "r": 0.08
+    },
+    "bass": {
+      "wave": "triangle",
+      "vol": 0.18,
+      "a": 0.005,
+      "d": 0.06,
+      "s": 0.7,
+      "r": 0.05
+    },
+    "drum": {
+      "wave": "noise",
+      "vol": 0.08,
+      "a": 0.001,
+      "d": 0.04,
+      "s": 0.0,
+      "r": 0.02
+    }
+  }
+}
