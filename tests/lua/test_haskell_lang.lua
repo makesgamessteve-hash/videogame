@@ -267,6 +267,29 @@ appDraw n = [Fill 1, Phrase ["@hi", "@you", "!" ++ show n] 2 2 7, Label "hi" "" 
     expect(lit > 5).to_be(true) -- "Hello you!2" was drawn
   end)
 
+  it("draws a Strip: a row of sprites 16 pixels apart, skipping gaps", function()
+    local m = bs.kite_new()
+    local sheet = bs.texture_new(128, 16)
+    for y = 0, 15 do for x = 0, 15 do bs.texture_set(sheet, x, y, 0xFF0000FF) end end
+    local ok, err = cart.boot(m, { info = { title = "t", machine = "kite32" }, levels = {}, lang = "haskell", sprites = bs.png_encode(sheet) }, [[
+import Kite
+appStart :: Int -> Int
+appStart best = best
+appStep :: Pad -> Int -> Int
+appStep _ n = n
+appDraw :: Int -> [Shape]
+appDraw _ = [Fill 0, Strip [0, -1, 0] (-20) 10, Strip [0] 400 10]
+]])
+    expect(ok and true or err).to_be(true)
+    for _ = 1, 3 do m:frame({}) end
+    expect(m:status()).to_be("running")
+    local tex = m:screen()
+    local bg = bs.texture_get(tex, 0, 0)
+    expect(bs.texture_get(tex, 5, 12)).to_be(bg)            -- the first sprite (x -20) is off the screen, -4 is a gap
+    expect(bs.texture_get(tex, 15, 12) ~= bg).to_be(true)   -- the third one sits at x 12
+    expect(bs.texture_get(tex, 30, 12)).to_be(bg)
+  end)
+
   it("builds and partly applies wide constructors and functions", function()
     local m, ok, err = boot([[
 import Kite
