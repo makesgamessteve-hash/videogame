@@ -1,0 +1,855 @@
+{
+  "title": "Blaze Barrage",
+  "author": "Byte Storm team",
+  "language": "asm",
+  "code": "main.asm",
+  "machine": "kite32",
+  "genre": "shmup",
+  "sprites": "sprites.png",
+  "strings": {
+    "en": {
+      "title": "BLAZE BARRAGE",
+      "tagline": "Three stages. Three burning cores.",
+      "keys1": "Arrows: fly   A: fire   B: bomb",
+      "keys2": "P capsule: wider shots  START: pause",
+      "start": "Press A to launch",
+      "score": "SCORE",
+      "hi": "HI",
+      "stage": "STAGE",
+      "stage1": "The Cinder Belt",
+      "stage2": "Magma Reach",
+      "stage3": "Heart of the Blaze",
+      "warning": "WARNING: A CORE IS COMING",
+      "core1": "HIVE CORE",
+      "core2": "CLAW CORE",
+      "core3": "BLAZE CORE",
+      "clear": "STAGE CLEAR!",
+      "power": "POWER UP!",
+      "bombup": "BOMB +1",
+      "paused": "PAUSED",
+      "over": "GAME OVER",
+      "won1": "The last core goes dark.",
+      "won2": "The sky is quiet again.",
+      "newhi": "NEW HIGH SCORE!",
+      "again": "A: back to the title"
+    },
+    "de": {
+      "title": "BLAZE BARRAGE",
+      "tagline": "Drei Stufen. Drei brennende Kerne.",
+      "keys1": "Pfeile: fliegen  A: Feuer  B: Bombe",
+      "keys2": "P-Kapsel: Streuschuss  START: Pause",
+      "start": "Drück A zum Start",
+      "score": "PUNKTE",
+      "hi": "REKORD",
+      "stage": "STUFE",
+      "stage1": "Der Schlackengürtel",
+      "stage2": "Die Magmaweite",
+      "stage3": "Das Herz der Glut",
+      "warning": "ACHTUNG: EIN KERN NAHT",
+      "core1": "STOCK-KERN",
+      "core2": "KRALLEN-KERN",
+      "core3": "GLUT-KERN",
+      "clear": "STUFE GESCHAFFT!",
+      "power": "MEHR FEUERKRAFT!",
+      "bombup": "BOMBE +1",
+      "paused": "PAUSE",
+      "over": "SPIEL VORBEI",
+      "won1": "Der letzte Kern erlischt.",
+      "won2": "Der Himmel ist wieder still.",
+      "newhi": "NEUER REKORD!",
+      "again": "A: zurück zum Titel"
+    }
+  },
+  "sounds": {
+    "shot": {
+      "wave": "square",
+      "freq": 880,
+      "dur": 0.04,
+      "vol": 0.12,
+      "slide": -400,
+      "duty": 0.25
+    },
+    "boom": {
+      "wave": "noise",
+      "freq": 180,
+      "dur": 0.18,
+      "vol": 0.3,
+      "slide": -120
+    },
+    "bigboom": {
+      "wave": "noise",
+      "freq": 90,
+      "dur": 0.6,
+      "vol": 0.45,
+      "slide": -60,
+      "r": 0.3
+    },
+    "bomb": {
+      "wave": "saw",
+      "freq": 120,
+      "dur": 0.7,
+      "vol": 0.4,
+      "slide": 600
+    },
+    "warn": {
+      "wave": "square",
+      "freq": 330,
+      "dur": 0.9,
+      "vol": 0.3,
+      "slide": -110,
+      "duty": 0.5
+    },
+    "ring": {
+      "wave": "triangle",
+      "freq": 520,
+      "dur": 0.12,
+      "vol": 0.2,
+      "slide": -300
+    },
+    "zap": {
+      "wave": "saw",
+      "freq": 700,
+      "dur": 0.08,
+      "vol": 0.15,
+      "slide": -500
+    },
+    "power": {
+      "wave": "triangle",
+      "freq": 500,
+      "dur": 0.35,
+      "vol": 0.3,
+      "slide": 900
+    }
+  },
+  "songs": {
+    "stage": {
+      "bpm": 138,
+      "steps": 64,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              69,
+              2
+            ],
+            [
+              2,
+              72,
+              2
+            ],
+            [
+              4,
+              76,
+              4
+            ],
+            [
+              8,
+              74,
+              2
+            ],
+            [
+              10,
+              72,
+              2
+            ],
+            [
+              12,
+              71,
+              4
+            ],
+            [
+              16,
+              69,
+              2
+            ],
+            [
+              18,
+              72,
+              2
+            ],
+            [
+              20,
+              77,
+              4
+            ],
+            [
+              24,
+              76,
+              2
+            ],
+            [
+              26,
+              74,
+              2
+            ],
+            [
+              28,
+              72,
+              4
+            ],
+            [
+              32,
+              74,
+              2
+            ],
+            [
+              34,
+              76,
+              2
+            ],
+            [
+              36,
+              77,
+              4
+            ],
+            [
+              40,
+              79,
+              2
+            ],
+            [
+              42,
+              77,
+              2
+            ],
+            [
+              44,
+              76,
+              4
+            ],
+            [
+              48,
+              74,
+              3
+            ],
+            [
+              51,
+              72,
+              3
+            ],
+            [
+              54,
+              71,
+              2
+            ],
+            [
+              56,
+              69,
+              8
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              45,
+              2
+            ],
+            [
+              2,
+              45,
+              2
+            ],
+            [
+              4,
+              57,
+              2
+            ],
+            [
+              6,
+              45,
+              2
+            ],
+            [
+              8,
+              45,
+              2
+            ],
+            [
+              10,
+              45,
+              2
+            ],
+            [
+              12,
+              57,
+              2
+            ],
+            [
+              14,
+              45,
+              2
+            ],
+            [
+              16,
+              41,
+              2
+            ],
+            [
+              18,
+              41,
+              2
+            ],
+            [
+              20,
+              53,
+              2
+            ],
+            [
+              22,
+              41,
+              2
+            ],
+            [
+              24,
+              41,
+              2
+            ],
+            [
+              26,
+              41,
+              2
+            ],
+            [
+              28,
+              53,
+              2
+            ],
+            [
+              30,
+              41,
+              2
+            ],
+            [
+              32,
+              43,
+              2
+            ],
+            [
+              34,
+              43,
+              2
+            ],
+            [
+              36,
+              55,
+              2
+            ],
+            [
+              38,
+              43,
+              2
+            ],
+            [
+              40,
+              43,
+              2
+            ],
+            [
+              42,
+              43,
+              2
+            ],
+            [
+              44,
+              55,
+              2
+            ],
+            [
+              46,
+              43,
+              2
+            ],
+            [
+              48,
+              40,
+              2
+            ],
+            [
+              50,
+              40,
+              2
+            ],
+            [
+              52,
+              52,
+              2
+            ],
+            [
+              54,
+              40,
+              2
+            ],
+            [
+              56,
+              40,
+              2
+            ],
+            [
+              58,
+              40,
+              2
+            ],
+            [
+              60,
+              52,
+              2
+            ],
+            [
+              62,
+              40,
+              2
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              1
+            ],
+            [
+              4,
+              48,
+              1
+            ],
+            [
+              8,
+              36,
+              1
+            ],
+            [
+              12,
+              48,
+              1
+            ],
+            [
+              16,
+              36,
+              1
+            ],
+            [
+              20,
+              48,
+              1
+            ],
+            [
+              24,
+              36,
+              1
+            ],
+            [
+              28,
+              48,
+              1
+            ],
+            [
+              32,
+              36,
+              1
+            ],
+            [
+              36,
+              48,
+              1
+            ],
+            [
+              40,
+              36,
+              1
+            ],
+            [
+              44,
+              48,
+              1
+            ],
+            [
+              48,
+              36,
+              1
+            ],
+            [
+              52,
+              48,
+              1
+            ],
+            [
+              56,
+              36,
+              1
+            ],
+            [
+              60,
+              48,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "core": {
+      "bpm": 160,
+      "steps": 32,
+      "tracks": [
+        {
+          "instrument": "lead",
+          "notes": [
+            [
+              0,
+              64,
+              1
+            ],
+            [
+              2,
+              64,
+              1
+            ],
+            [
+              3,
+              67,
+              1
+            ],
+            [
+              6,
+              70,
+              2
+            ],
+            [
+              8,
+              69,
+              1
+            ],
+            [
+              10,
+              67,
+              1
+            ],
+            [
+              12,
+              63,
+              4
+            ],
+            [
+              16,
+              64,
+              1
+            ],
+            [
+              18,
+              64,
+              1
+            ],
+            [
+              19,
+              67,
+              1
+            ],
+            [
+              22,
+              71,
+              2
+            ],
+            [
+              24,
+              72,
+              2
+            ],
+            [
+              26,
+              71,
+              2
+            ],
+            [
+              28,
+              70,
+              4
+            ]
+          ]
+        },
+        {
+          "instrument": "bass",
+          "notes": [
+            [
+              0,
+              40,
+              1
+            ],
+            [
+              1,
+              40,
+              1
+            ],
+            [
+              2,
+              40,
+              1
+            ],
+            [
+              3,
+              40,
+              1
+            ],
+            [
+              4,
+              52,
+              1
+            ],
+            [
+              5,
+              40,
+              1
+            ],
+            [
+              6,
+              40,
+              1
+            ],
+            [
+              7,
+              40,
+              1
+            ],
+            [
+              8,
+              40,
+              1
+            ],
+            [
+              9,
+              40,
+              1
+            ],
+            [
+              10,
+              40,
+              1
+            ],
+            [
+              11,
+              40,
+              1
+            ],
+            [
+              12,
+              52,
+              1
+            ],
+            [
+              13,
+              40,
+              1
+            ],
+            [
+              14,
+              40,
+              1
+            ],
+            [
+              15,
+              40,
+              1
+            ],
+            [
+              16,
+              39,
+              1
+            ],
+            [
+              17,
+              39,
+              1
+            ],
+            [
+              18,
+              39,
+              1
+            ],
+            [
+              19,
+              39,
+              1
+            ],
+            [
+              20,
+              51,
+              1
+            ],
+            [
+              21,
+              39,
+              1
+            ],
+            [
+              22,
+              39,
+              1
+            ],
+            [
+              23,
+              39,
+              1
+            ],
+            [
+              24,
+              39,
+              1
+            ],
+            [
+              25,
+              39,
+              1
+            ],
+            [
+              26,
+              39,
+              1
+            ],
+            [
+              27,
+              39,
+              1
+            ],
+            [
+              28,
+              51,
+              1
+            ],
+            [
+              29,
+              39,
+              1
+            ],
+            [
+              30,
+              39,
+              1
+            ],
+            [
+              31,
+              39,
+              1
+            ]
+          ]
+        },
+        {
+          "instrument": "drum",
+          "notes": [
+            [
+              0,
+              36,
+              1
+            ],
+            [
+              2,
+              50,
+              1
+            ],
+            [
+              4,
+              36,
+              1
+            ],
+            [
+              6,
+              50,
+              1
+            ],
+            [
+              8,
+              36,
+              1
+            ],
+            [
+              10,
+              50,
+              1
+            ],
+            [
+              12,
+              36,
+              1
+            ],
+            [
+              14,
+              50,
+              1
+            ],
+            [
+              16,
+              36,
+              1
+            ],
+            [
+              18,
+              50,
+              1
+            ],
+            [
+              20,
+              36,
+              1
+            ],
+            [
+              22,
+              50,
+              1
+            ],
+            [
+              24,
+              36,
+              1
+            ],
+            [
+              26,
+              50,
+              1
+            ],
+            [
+              28,
+              36,
+              1
+            ],
+            [
+              30,
+              50,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "instruments": {
+    "lead": {
+      "wave": "square",
+      "vol": 0.12,
+      "duty": 0.25,
+      "a": 0.01,
+      "d": 0.08,
+      "s": 0.5,
+      "r": 0.08
+    },
+    "bass": {
+      "wave": "triangle",
+      "vol": 0.22,
+      "a": 0.005,
+      "d": 0.05,
+      "s": 0.7,
+      "r": 0.05
+    },
+    "drum": {
+      "wave": "noise",
+      "vol": 0.12,
+      "a": 0.001,
+      "d": 0.04,
+      "s": 0.0,
+      "r": 0.03
+    }
+  }
+}

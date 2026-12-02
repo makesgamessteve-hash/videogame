@@ -117,6 +117,7 @@ Canvas methods (on textures from `bs.texture_new`): `tex:clear(c)`, `tex:pset(x,
 | `m:console()` / `m:print(s)` | The console text. |
 | `m:disasm()` | Assembly listing of the compiled program. |
 | `m:global(name)` / `m:set_global(name, v)` | Read or set a program global. |
+| `m:peek(addr)` | Read one word of the program's RAM (what LOAD and peek see). |
 | `m:budget(n)` | Instructions per frame. |
 | `m:music()` | The song the program asked for since the last call. |
 | `m:frames()` | Frames run so far. |
