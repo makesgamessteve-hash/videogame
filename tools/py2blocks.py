@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turn a small KITE Python program into a KITE Blocks program (main.blocks), for building big
-Blocks carts by hand-writing them as text first. Usage: py2blocks.py SOURCE.py OUT.blocks
+Blocks carts by hand-writing them as text first. Usage: py2blocks.py SOURCE.py [MORE.py ...] OUT.blocks
+(several sources are joined in order, e.g. a hand-written game and a generated script table).
 
 The source uses only what the blocks palette has: functions without parameters (all variables are
 global), numbers, lists in variables, if/elif/else, for i in range(a, b), while, return, and the
@@ -68,7 +69,7 @@ class Conv:
         if isinstance(e, ast.Compare):
             if len(e.ops) != 1:
                 self.fail(e, "one comparison at a time")
-            a, b, op = self.expr(e.left), self.expr(e.comparators[0]), type(e.ops[0])
+            a, b, op = self.val(e.left), self.val(e.comparators[0]), type(e.ops[0])
             if op is ast.Lt: return self.B("op_cmp", a, "<", b)
             if op is ast.Gt: return self.B("op_cmp", a, ">", b)
             if op is ast.Eq: return self.B("op_cmp", a, "=", b)
@@ -98,6 +99,11 @@ class Conv:
                 return self.B(EXPR[f], *args)
         self.fail(e, "no block for " + ast.dump(e)[:60])
 
+    def val(self, e):
+        # a value for a number slot: words become a "text" block there
+        v = self.expr(e)
+        return self.B("op_text", v) if isinstance(v, str) else v
+
     def body(self, stmts):
         out = []
         for s in stmts:
@@ -110,8 +116,8 @@ class Conv:
         if isinstance(s, ast.Assign):
             t = s.targets[0]
             if isinstance(t, ast.Subscript):
-                return [self.B("ls_set", self.var(t.value.id), self.expr(t.slice), self.expr(s.value))]
-            return [self.B("var_set", self.var(t.id), self.expr(s.value))]
+                return [self.B("ls_set", self.var(t.value.id), self.expr(t.slice), self.val(s.value))]
+            return [self.B("var_set", self.var(t.id), self.val(s.value))]
         if isinstance(s, ast.AugAssign):
             t = s.target
             if isinstance(t, ast.Name) and isinstance(s.op, ast.Add):
@@ -120,7 +126,7 @@ class Conv:
         if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
             c = s.value
             if isinstance(c.func, ast.Attribute) and c.func.attr == "append":
-                return [self.B("ls_add", self.var(c.func.value.id), self.expr(c.args[0]))]
+                return [self.B("ls_add", self.var(c.func.value.id), self.val(c.args[0]))]
             f, args = c.func.id, [self.expr(a) for a in c.args]
             if f in self.funcs:
                 return [self.B("fn_call", f)]
@@ -175,7 +181,7 @@ def convert(src):
 
 
 if __name__ == "__main__":
-    prog = convert(open(sys.argv[1], encoding="utf-8").read())
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
+    prog = convert("\n".join(open(src, encoding="utf-8").read() for src in sys.argv[1:-1]))
+    with open(sys.argv[-1], "w", encoding="utf-8") as f:
         json.dump(prog, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{sys.argv[2]}: {len(prog['scripts'])} scripts, {len(prog['vars'])} variables")
+    print(f"{sys.argv[-1]}: {len(prog['scripts'])} scripts, {len(prog['vars'])} variables")

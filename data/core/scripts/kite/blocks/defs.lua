@@ -173,6 +173,7 @@ add("operators", "op_or", "bool", { { "bool" }, { "bool" } }, function(a) return
 add("operators", "op_not", "bool", { { "bool" } }, function(a) return "(not " .. a[1] .. ")" end)
 add("operators", "op_len", "num", { { "text", "Hi" } }, function(a) return "len(" .. S(a[1]) .. ")" end)
 add("operators", "op_join", "num", { { "text", "Hi " }, { "text", "1" } }, function(a) return "(" .. S(a[1]) .. " + " .. S(a[2]) .. ")" end)
+add("operators", "op_text", "num", { { "text", "Hi" } }, function(a) return S(a[1]) end) -- words as a value (e.g. in a list)
 
 defs.quote = q
 

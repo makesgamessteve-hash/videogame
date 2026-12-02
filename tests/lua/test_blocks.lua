@@ -80,14 +80,15 @@ describe("blocks compiler", function()
   it("writes whole KITE-32 games: lists, loops, my blocks, drawing, input and saves", function()
     local V = function(n) return B("var_get", { n }) end
     local sum = B("fn_def", { "sum up" })
-    local prog = { vars = { "board", "i", "total", "best", "clicks" }, scripts = {
+    local prog = { vars = { "board", "i", "total", "best", "clicks", "word" }, scripts = {
       { x = 0, y = 0, blocks = { sum, B("var_set", { "total", 0 }),
         B("ct_for", { "i", 0, B("op_math", { B("ls_len", { "board" }), "-", 1 }) }, {
           B("var_change", { "total", B("ls_item", { "board", V("i") }) }) }),
         B("fn_return", { V("total") }) } },
       { x = 0, y = 100, blocks = { B("ev_init"), B("var_set", { "board", B("ls_new") }),
         B("ct_for", { "i", 1, 4 }, { B("ls_add", { "board", B("op_math", { V("i"), "%", 3 }) }) }),
-        B("ls_set", { "board", 0, 5 }),
+        B("ls_set", { "board", 0, 5 }), B("var_set", { "word", B("op_text", { "p1" }) }),
+        B("var_set", { "word", B("op_text", { B("ls_len", { "board" }) }) }),
         B("ct_while", { B("op_cmp", { V("i"), ">", 0 }) }, { B("var_change", { "i", -1 }) }),
         B("var_set", { "best", B("var_load", { "best", 7 }) }) } },
       { x = 0, y = 200, blocks = { B("ev_frame"),
@@ -102,6 +103,7 @@ describe("blocks compiler", function()
     expect(r.code:find("def sum_up():\n    global i, total\n    total = 0\n    for i in range(0, (len(board) - 1) + 1):", 1, true) ~= nil).to_be(true)
     expect(r.code:find("for i in range(1, 5):\n        board.append((i % 3))", 1, true) ~= nil).to_be(true)
     expect(r.code:find("board[0] = 5", 1, true) ~= nil).to_be(true)
+    expect(r.code:find('word = "p1"\n    word = str(len(board))\n', 1, true) ~= nil).to_be(true) -- words as values
     expect(r.code:sub(-9)).to_be("\nstart()\n")
     local m = bs.kite_new()
     local ok = cart.boot(m, { info = { title = "t", machine = "kite32", strings = { en = { hi = "Hi" } } }, levels = {},

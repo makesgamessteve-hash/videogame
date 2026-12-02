@@ -189,6 +189,7 @@ return {
   ["blk.fn_return"] = "report {1}",
   ["blk.err_fn"] = "Pick a block made with 'define' (and give it a name no variable has).",
   ["blk.op_len"] = "letters in {1}",
+  ["blk.op_text"] = "text {1}",
   ["blk.err_num"] = "This block needs a number.",
   ["blk.err_var"] = "Pick a variable for this block.",
   ["blk.err_thing"] = "This block only works under 'how enemies move', 'collect' or 'fixed'.",
