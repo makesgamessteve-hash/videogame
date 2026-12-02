@@ -251,6 +251,15 @@ static int m_set_global(lua_State *L) {
     return 0;
 }
 
+/* Read one word of the program's RAM (what LOAD and peek see), e.g. an assembler game's tables. */
+static int m_peek(lua_State *L) {
+    kite_machine *m = check_m(L);
+    lua_Integer addr = luaL_checkinteger(L, 2);
+    luaL_argcheck(L, addr >= 0 && addr < KITE_RAM, 2, "no such memory address");
+    lua_pushinteger(L, (lua_Integer)m->vm.ram[addr]);
+    return 1;
+}
+
 static int m_budget(lua_State *L) { check_m(L)->budget = (long)luaL_checkinteger(L, 2); return 0; }
 static int m_frames(lua_State *L) { lua_pushinteger(L, check_m(L)->frame); return 1; }
 
@@ -326,7 +335,7 @@ void bs_api_kite_register(lua_State *L) {
     static const luaL_Reg methods[] = {{"reset", m_reset}, {"sprites", m_sprites}, {"json", m_json}, {"load", m_load},
                                        {"frame", m_frame}, {"screen", m_screen}, {"status", m_status},
                                        {"console", m_console}, {"print", m_print}, {"disasm", m_disasm},
-                                       {"global", m_global}, {"set_global", m_set_global}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames},
+                                       {"global", m_global}, {"set_global", m_set_global}, {"peek", m_peek}, {"budget", m_budget}, {"music", m_music}, {"frames", m_frames},
                                        {"model", m_model}, {"mouse", m_mouse}, {"save_dirty", m_save_dirty}, {NULL, NULL}};
     luaL_newmetatable(L, "json.array"); /* json.lua writes tables with this metatable as arrays */
     lua_pushboolean(L, 1);
